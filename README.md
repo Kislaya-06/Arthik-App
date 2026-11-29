@@ -63,7 +63,7 @@ Log expenses and income without typing them.
 - **Review management.** Swipe to delete a pending review, or Clear All (with confirmation).
 - **Reset learned rules.** Clears learned merchant categories and ignore rules; tracked accounts and past transactions stay.
 
-> Beta is rolling out gradually, starting with people who used Arthik before v2.0. It is controlled server-side (no app update needed to widen it).
+> Beta is open to every user and stays off until they set it up. The audience is controlled server-side (no app update needed to change it).
 
 ### Core
 - 🧾 **Expense & income tracking** — custom spring keypad (with calculator), Cash / UPI / Card, categories, notes with suggestions.
@@ -215,7 +215,7 @@ eas update --branch preview --environment preview --message "Fix: …"   # OTA f
 ```
 Release assets: **`Arthik-vX.Y.Z.apk`** (required, used by force-update links) **+ `Arthik.apk`** (same file, powers the always-latest link). Tag `vX.Y.Z`.
 Force-update everyone: update the `version_control` row in `app_config` (min version + the versioned direct APK link).
-Widen the Automatic Logging Beta: set `feature_flags.autolog.audience` to `all`.
+Automatic Logging Beta audience: `feature_flags.autolog.audience` (current: `all`).
 
 ---
 

@@ -178,6 +178,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 
 | Feature | Detail |
 |---|---|
+| Availability | Beta, open to all users (server audience `all` since 29 Nov 2026); off until the user sets it up. |
 | Native Android Integration | Local Kotlin module (`modules/arthik-autolog`): `SmsReceiver` (broadcast receiver), `PaymentNotificationListener` (allow-listed email apps), `EventQueue`, and `AutoLogHeadlessService`. |
 | Exclusive Authoritative Sources (Option A) | **Bank SMS** and **Bank Transaction Emails** (Gmail, Outlook, Samsung Email, Yahoo Mail, Proton Mail) are the exclusive inputs. Third-party payment app notifications (GPay, PhonePe, Paytm) are excluded to prevent duplicate review noise. |
 | 100% On-Device Privacy | Raw SMS and email alert bodies are parsed strictly on-device using regex tokenizers and template hashing; zero raw communication text ever touches the network or cloud. |

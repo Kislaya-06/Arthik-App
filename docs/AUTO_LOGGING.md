@@ -56,7 +56,7 @@ Bank Email ──► Listener.kt ────┤   drops personal senders, OTPs,
 | `src/lib/quickCategoryPick.ts`, `src/lib/quickCategories.ts` | The user's most used expense categories for those buttons; saved on the phone so they exist while the app is closed. |
 | `src/features/autoLog/store.ts` | Zustand UI snapshot (not persisted). |
 | `src/features/autoLog/remote.ts` | `autolog_profiles` table (no message content). |
-| `src/features/autoLog/rollout.ts` | Beta rollout: `app_config.feature_flags.autolog` audience, existing-user detection, one-time intro. |
+| `src/features/autoLog/rollout.ts` | Beta rollout: `app_config.feature_flags.autolog` audience, existing-user detection, one-time intro. Live audience: `all` (since 29 Nov 2026); off until the user sets it up. |
 | `src/screens/autolog/*` | Center, Setup, Welcome Back, Pending Review, Accounts, Info/Privacy, Email. |
 | `src/components/autolog/*` | Shared UI, ReviewSheet, WhyLoggedCard, HomeBanner, Gate, EmailSourceInfo, RenameAccountSheet, AutostartGuideCard. |
 | `modules/arthik-autolog/jvm-test/` | JVM unit tests for `FinancialFilter.kt` (the native privacy gate, no Android types), run with `npm run test:native`. Outside the native module and never packaged, so it needs no new APK. |
