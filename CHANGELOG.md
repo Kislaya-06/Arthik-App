@@ -13,6 +13,10 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Changed
+- **Automatic Logging (Beta) for everyone**: the server rollout audience is now `all` (set on 29 Nov 2026, no app
+  update needed). It stays off until the user sets it up. The FAQ answer says so (OTA).
+- **Fix: Automatic Logging FAQ (OTA)**: the answers no longer say payment-app notifications are read. The sources are
+  bank SMS and, if turned on, bank alert emails.
 - **Refactor: one home for repeated money totals (OTA)**: per-day and date-range totals, outside "new money", the
   income balance and most paise rounding now use shared functions. No figure changes.
 - **Simpler money rules (OTA)**: Gullak is now one running balance. When a budget ends, also at a switch, the

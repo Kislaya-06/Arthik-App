@@ -23,10 +23,11 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'Truer Insights & Savings 📊',
+    title: ota?.title || 'Automatic Logging for Everyone ⚡',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Automatic Logging (Beta) for everyone: every account, new or old, can now use it. It stays off until you turn it on from Profile → Automatic Logging. Help now correctly says it uses bank SMS and bank emails, not payment app notifications',
           'Matching Savings Numbers: a week or month\'s savings now show on the day it ended on every screen, recaps count only finished days, and chart totals and the discipline score handle rupees and paise correctly',
           'Truer Insights Charts: yearly and monthly charts and the discipline score now use the budget you really had on each day, so changing your budget or switching to Pure Mode no longer changes your past',
           'Simpler Gullak: leftover budget goes to Gullak whenever a budget ends (or carry it forward), switching to Pure Mode and back is clearer, there is no paused allowance, a 7+ day break asks you what to count, and some Gullak calculations are fixed (you get a note if your number changes)',

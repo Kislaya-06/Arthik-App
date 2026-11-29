@@ -279,6 +279,7 @@ WHERE key = 'feature_flags';
 SELECT count(*) FILTER (WHERE enabled) AS active, count(*) AS ever_set_up FROM public.autolog_profiles;
 ```
 Audience: `existing` (older users only) · `all` · `none` (kill switch; people who already set it up keep it).
+Current value: `all` (since 29 Nov 2026). Automatic Logging stays off until the user sets it up.
 
 ---
 
