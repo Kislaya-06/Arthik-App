@@ -88,7 +88,7 @@ src/
 │                 budgetCalculations.ts, homeCalculations.ts, heroDetails.ts, heroRing.ts (Home ring real % + second lap, UX-004), moneyWaterfall.ts, transferRules.ts,
 │                 cadenceSwitch.ts, vaultSpendingGuard.ts, notificationPolicy.ts, notificationService.ts,
 │                 notificationSync.ts, authLinkHandler.ts, amountKeypad.ts, budgetModeUtils.ts, splitLedger.ts,
-│                 insights/ (habits, forecast, moneyFlows, yearStory: pure helpers of the 2026-11-25 Insights sections, INS-007..011),
+│                 insights/ (habits, forecast, moneyFlows, yearStory: pure helpers of the 2026-11-25 Insights sections, INS-007..011; dateRange: custom date range insights, INS-012),
 │                 savingsHistoryGroups.ts (Savings history week / month groups + totals, display only), notificationGroups.ts (Notifications date sections + `stackRepeatedNotifications`: 3+ Gullak savings in a row fold into one row that opens; nothing removed),
 │                 homeNetworkPill.ts (Home offline / syncing pill waits while the top OfflineBanner is on screen),
 │                 allowancePauses.ts (days with no budget: skipped stretches and old pauses, INS-004), streakCalendarData.ts, absence.ts (days the app was closed + few-days-left notice, ROL-004), removalCheck.ts (the one delete check for every screen), periods/allTimeBudget.ts, quickCategoryPick.ts + quickCategories.ts (top categories for the notification buttons), quickAdd.ts (Add again list + time-of-day category pre-pick), whatsNewTour.ts (tour id + steps; next release: new TOUR_ID), asyncStorageList.ts (locked list helpers `changeStoredList` / `removeFromStoredList`), queueLock.ts (one writer per queue key), startupLoad.ts (offline-first splash order, OFL-001), supabasePaging.ts (no silent 1,000-row cut), signOutCleanup.ts (Log Out removes the user's cached copies of server data, never the unsynced queues), secureSessionStorage.ts + expoSessionCipher.ts + sessionCodec.ts (SEC-02: Supabase session encrypted with AES-256-GCM, key in secure storage; plain-text fallback when encryption cannot be proven; never read `sb-*-auth-token` from AsyncStorage directly), navBarLayout.ts, settleReview.ts, chartUtils.ts (facade over charts/ donutSegments, monthlyCharts, gullakMilestones, dualRing), profileUtils.ts,
@@ -101,7 +101,7 @@ src/
 ├── navigation/   index.tsx (Root stack + tabs), navigationRef.ts
 ├── screens/      Splash, Onboarding, Auth, ProfileSetup, Home (+ HomeScreen.styles, home/HomeRecentItems), History (+ HistoryScreen.styles, history/ HistoryRows, HistoryEmptyState, historyHelpers),
 │                 ExpenseForm (+ ExpenseFormScreen.styles, expenseForm/CategoryChipItem),
-│                 Insights (with insights/ periodUtils, PeriodNavigator, useInsightsData, useInsightsExtras + InsightsExtraSections + InsightBreakdownCard (the 2026-11-25 sections), YearStory, styles),
+│                 Insights (with insights/ periodUtils, PeriodNavigator, useInsightsData, useInsightsExtras + InsightsExtraSections + InsightBreakdownCard (the 2026-11-25 sections), YearStory, styles), DateRange (custom date range page, INS-012),
 │                 Savings, ExpenseForm, ExpenseDetail, Ledger (+ ledger/LedgerParts: TallyBar, PersonInitial), CategoryDetail, ManageCategories,
 │                 AddEditCategory, Notifications, Profile, ResetPassword, GullakDepositDetail, Faq,
 │                 UpdateRequired, autolog/ (Center, Setup, WelcomeBack, Review, Accounts, Info, Intro, Email)

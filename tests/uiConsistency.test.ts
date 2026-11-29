@@ -52,7 +52,7 @@ describe('Headers: one back button on every pushed screen', () => {
 
   // Pages with a title bar. Auth and Profile Setup show only the arrow above their own big heading.
   const PUSHED_WITH_TITLE = [
-    'screens/AddEditCategoryScreen.tsx', 'screens/CategoryDetailScreen.tsx', 'screens/ExpenseDetailScreen.tsx',
+    'screens/AddEditCategoryScreen.tsx', 'screens/CategoryDetailScreen.tsx', 'screens/DateRangeScreen.tsx', 'screens/ExpenseDetailScreen.tsx',
     'screens/ExpenseFormScreen.tsx', 'screens/FaqScreen.tsx', 'screens/GullakDepositDetailScreen.tsx',
     'screens/LedgerScreen.tsx', 'screens/ManageCategoriesScreen.tsx', 'screens/NotificationsScreen.tsx',
     'screens/ProfileScreen.tsx', 'screens/ResetPasswordScreen.tsx', 'components/autolog/AutoLogUi.tsx',
@@ -197,6 +197,7 @@ describe('Empty states: one design everywhere', () => {
     ['components/savings/SavingsHistorySection.tsx', 'section'],
     ['screens/CategoryDetailScreen.tsx', 'section'],
     ['screens/InsightsScreen.tsx', 'section'],
+    ['screens/DateRangeScreen.tsx', 'section'],
   ];
 
   it.each(USERS)('%s uses the shared EmptyState (%s)', (file, size) => {

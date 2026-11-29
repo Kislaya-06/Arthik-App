@@ -29,6 +29,8 @@ import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import Flame from 'lucide-react-native/icons/flame';
 import ChartPie from 'lucide-react-native/icons/chart-pie';
+import CalendarRange from 'lucide-react-native/icons/calendar-range';
+import { AppButton } from '../components/ui/AppButton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { parseISO } from 'date-fns/parseISO';
 import { format } from 'date-fns/format';
@@ -377,6 +379,17 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             />
           </View>
         </View>
+
+        {/* ── Custom date range (INS-012): its own page, so the three period tabs stay as they are ── */}
+        <TourTarget id="insights.range" scrollRef={scrollRef} style={styles.rangeEntry}>
+          <AppButton
+            label="Custom date range"
+            variant="secondary"
+            size="compact"
+            icon={<CalendarRange size={16} color={colors.textPrimary} />}
+            onPress={() => navigation.navigate('DateRange')}
+          />
+        </TourTarget>
 
         {/* ── Total Spend Hero Card (swipeable) ── */}
         <GestureDetector gesture={swipeGesture}>

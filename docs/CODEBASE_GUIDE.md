@@ -214,7 +214,8 @@ New money logic goes here, with a test (`MNY-001`).
 spend, budget health, safe daily pace (`INS-001`), day-matched comparisons, multi-cadence savings.
 `lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average,
 time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`, Gullak ETA `INS-009`), `moneyFlows.ts`
-(split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides).
+(split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides),
+`dateRange.ts` (custom date range: presets, daily average, previous-days comparison, `INS-012`; screen: `DateRangeScreen`).
 
 **Notifications**
 | File | Job |
@@ -283,7 +284,7 @@ queued before the request, removed when the server confirms.
 
 **Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, filters, swipe to delete),
 `SavingsScreen` (Budget Hub, Gullak, streak, history), `InsightsScreen` + `insights/` (`PeriodNavigator`,
-`periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `YearStory`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
+`periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `YearStory`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
 `ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
 `CategoryDetailScreen`, `ManageCategoriesScreen`, `AddEditCategoryScreen`, `GullakDepositDetailScreen`, `FaqScreen`,
 `UpdateRequiredScreen`, sign-in flow (`SplashScreen`, `OnboardingScreen`, `AuthScreen`, `ResetPasswordScreen`,

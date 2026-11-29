@@ -28,6 +28,10 @@ interface CustomDatePickerModalProps {
   onConfirm: (date: Date) => void;
   onClose: () => void;
   maxDate?: Date;
+  /** Earliest day that can be picked (compared by day). */
+  minDate?: Date;
+  /** Small label above the picked date. */
+  title?: string;
 }
 
 const DAYS_OF_WEEK = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -38,6 +42,8 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
   onConfirm,
   onClose,
   maxDate,
+  minDate,
+  title = 'SELECT DATE',
 }) => {
   const { colors } = useTheme();
   const scrim = useScrimColor();
@@ -67,7 +73,17 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
     setViewingDate(new Date(viewingYear, viewingMonth + 1, 1));
   };
 
-  // Quick shortcuts
+  const minTime = minDate ? new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime() : null;
+  const isOutOfRange = (d: Date) =>
+    (maxDate ? d.getTime() > maxDate.getTime() : false) || (minTime !== null && d.getTime() < minTime);
+  const startOfDayAgo = (daysAgo: number) => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - daysAgo);
+    return d;
+  };
+
+  // Quick shortcuts (shown only when their day can be picked)
   const selectToday = () => {
     const today = new Date();
     setTempDate(today);
@@ -110,7 +126,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
       const cellDate = new Date(viewingYear, viewingMonth, d);
       const isSelected = isSameDay(cellDate, tempDate);
       const isTodayDate = checkIsToday(cellDate);
-      const isDisabled = maxDate ? cellDate.getTime() > maxDate.getTime() : false;
+      const isDisabled = isOutOfRange(cellDate);
 
       cells.push({
         day: d,
@@ -122,7 +138,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
     }
 
     return cells;
-  }, [viewingYear, viewingMonth, tempDate, maxDate]);
+  }, [viewingYear, viewingMonth, tempDate, maxDate, minTime]);
 
   const isCurrentSelectionToday = checkIsToday(tempDate);
   const isCurrentSelectionYesterday = checkIsYesterday(tempDate);
@@ -160,7 +176,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                   { color: colors.textSecondary, fontFamily: FontFamily.bold },
                 ]}
               >
-                SELECT DATE
+                {title}
               </Text>
               <Text
                 style={[
@@ -183,6 +199,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
 
           {/* Quick Shortcuts */}
           <View style={styles.shortcutsRow}>
+            {!isOutOfRange(startOfDayAgo(0)) && (
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
               onPress={selectToday}
               style={[
@@ -204,7 +221,9 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                 Today
               </Text>
             </PressableOpacity>
+            )}
 
+            {!isOutOfRange(startOfDayAgo(1)) && (
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
               onPress={selectYesterday}
               style={[
@@ -226,6 +245,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                 Yesterday
               </Text>
             </PressableOpacity>
+            )}
           </View>
 
           {/* Month & Year Navigation Row */}

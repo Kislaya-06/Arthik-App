@@ -100,7 +100,7 @@ const savePendingCatDelete = async (uid: string, catId: string) => {
 };
 
 // Others had the Gullak mint (#ADEBB3) and a dollar icon; now a neutral slate and the rupee (2026-11-25).
-const OTHERS_COLOR = '#B4BCC8';
+export const OTHERS_COLOR = '#B4BCC8';
 
 // Display-only visual placeholder array shown before real categories load from Supabase.
 // IMPORTANT: These fake IDs ('1' through '7') are NEVER selectable and NEVER sent to Supabase.

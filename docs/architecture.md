@@ -233,7 +233,7 @@ Entered budgets are **never scaled down or prorated** due to mid-cycle starts or
   - **All-pill**: only the carry-funded part of a budget is left out, so money is counted once.
   - **Notifications**: 08:30 at each funded start, and one "carried money has run out" notice (`buildCarryEnds`).
 - **One running Gullak** (`computeMoneyWaterfall`): budget, then income, then Gullak, never below zero. What nothing covers is a `deficit` that only later income pays. `total = income left + Gullak + running budget left + carry still waiting - deficit` (`tests/moneyInvariant.test.ts`).
-- **Days the app was closed** (`ROL-004`, `lib/absence.ts`, `absenceActions.ts`): each gap is judged on its own; 7+ days without an expense waits for the user. `profiles.allowance_pauses` holds skipped stretches (`ask: true` while unanswered) and `profiles.last_open_day` the last opened day (migration `20261128120000`).
+- **Days the app was closed** (`ROL-004`, `lib/absence.ts`, `absenceActions.ts`): each gap is judged on its own; 7+ days without an expense waits for the user. `profiles.allowance_pauses` holds skipped stretches (`ask: true` while unanswered) and `profiles.last_open_day` the last opened day (migration `20261127210638`).
 - **One affordability check** for add, edit and delete: `previewMoneyImpact` (`store/dailyBudget/moneyImpact.ts`).
 
 ### 6.4 Natural Cycle Rollover vs. Mid-Cycle Switches
@@ -296,7 +296,7 @@ See [ADR 0004](adr/0004-supabase-anon-key-and-user-scoped-rls.md).
 ## 8. Navigation
 
 React Navigation v7 with:
-- **Root Stack**: `NativeStack` — `Splash`, `Onboarding`, `Auth`, `ProfileSetup`, `AppTabs`, `AddExpense`, `EditExpense`, `ExpenseDetail`, `GullakDepositDetail`, `CategoryDetail`, `ManageCategories`, `AddEditCategory`, `Ledger`, `Notifications`, `Profile`, `Savings`, `ResetPassword`, `Faq`, and the Automatic Logging screens (`AutoLogIntro`, `AutoLogSetup`, `AutoLogCenter`, `AutoLogReview`, `AutoLogAccounts`, `AutoLogEmail`, `AutoLogInfo`, `AutoLogWelcomeBack`). `UpdateRequiredScreen` is not a route: `App.tsx` shows it instead of the navigator when a force update is on.
+- **Root Stack**: `NativeStack` — `Splash`, `Onboarding`, `Auth`, `ProfileSetup`, `AppTabs`, `AddExpense`, `EditExpense`, `ExpenseDetail`, `GullakDepositDetail`, `CategoryDetail`, `DateRange`, `ManageCategories`, `AddEditCategory`, `Ledger`, `Notifications`, `Profile`, `Savings`, `ResetPassword`, `Faq`, and the Automatic Logging screens (`AutoLogIntro`, `AutoLogSetup`, `AutoLogCenter`, `AutoLogReview`, `AutoLogAccounts`, `AutoLogEmail`, `AutoLogInfo`, `AutoLogWelcomeBack`). `UpdateRequiredScreen` is not a route: `App.tsx` shows it instead of the navigator when a force update is on.
 - **Tab Navigator** (inside Root Stack as `AppTabs`):
   - Tab screens: `Home`, `History`, `Savings`, `Insights`; the centre **Add** button is drawn by `BottomNavBar` and opens `AddExpense`.
   - **Pure Mode** shows Home, History, Add, Insights; opening `Savings` redirects to `Home`. **Budget Mode** shows Home, Savings, Add, History, Insights.

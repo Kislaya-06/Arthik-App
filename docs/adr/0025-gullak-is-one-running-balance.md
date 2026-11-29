@@ -33,5 +33,5 @@ savings, and Home counted budget the spending guard did not have.
   stretch (`ask: true`), and the last opened day in `profiles.last_open_day`, so both survive a reinstall.
 - Carried money that ends unused goes to Gullak (`droppedCarries`); before this it vanished (2,500 of 3,500 in the
   reproducing test).
-- JavaScript only: ships by OTA. SQL: `20261128120000_last_open_day.sql` (`20261125120000_allowance_pauses.sql` was
+- JavaScript only: ships by OTA. SQL: `20261127210638_last_open_day.sql` (`20261124205400_allowance_pauses.sql` was
   already run). Both are applied to the live project (2026-11-28).

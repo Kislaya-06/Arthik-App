@@ -101,6 +101,27 @@ export function buildCategoryMap(categories: Category[]): Map<string, Category> 
   return map;
 }
 
+/** INS-004: what is needed to price each past day. Shared with the custom date range page. */
+export function buildAllowanceHistory(p: Pick<UseInsightsDataParams,
+  'planChanges' | 'dailyRecords' | 'isBudgetModeEnabled' | 'isAutoRenew' | 'allowancePauses' |
+  'budgetCadence' | 'dailyBudgetAmount' | 'weeklyBudgetAmount' | 'monthlyBudgetAmount'>): AllowanceHistory {
+  return {
+    planChanges: p.planChanges,
+    dailyRecords: p.dailyRecords,
+    todayKey: toDateKey(new Date()),
+    isAutoRenew: p.isBudgetModeEnabled && p.isAutoRenew,
+    fallbackPlan: p.isBudgetModeEnabled
+      ? {
+          cadence: p.budgetCadence,
+          dailyBudgetAmount: p.dailyBudgetAmount,
+          weeklyBudgetAmount: p.weeklyBudgetAmount,
+          monthlyBudgetAmount: p.monthlyBudgetAmount,
+        }
+      : null,
+    pauses: p.allowancePauses,
+  };
+}
+
 export function useInsightsData({
   period,
   offset,
@@ -257,15 +278,9 @@ export function useInsightsData({
   }, [spentTotalsByDate, period, offset]);
 
   // INS-004 / INS-006: budget money comes from the days Budget Mode really ran, each at its own rate.
-  const allowanceHistory = useMemo<AllowanceHistory>(() => ({
-    planChanges,
-    dailyRecords,
-    todayKey: toDateKey(new Date()),
-    isAutoRenew: isBudgetModeEnabled && isAutoRenew,
-    fallbackPlan: isBudgetModeEnabled
-      ? { cadence: budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount }
-      : null,
-    pauses: allowancePauses,
+  const allowanceHistory = useMemo(() => buildAllowanceHistory({
+    planChanges, dailyRecords, isBudgetModeEnabled, isAutoRenew, allowancePauses,
+    budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount,
   }), [planChanges, allowancePauses, dailyRecords, isBudgetModeEnabled, isAutoRenew, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount]);
 
   // Monthly week-by-week cash flow (Money In vs Money Out)

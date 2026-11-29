@@ -12,6 +12,17 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Added
+- **Custom date range insights (OTA)**: Insights has a new "Custom date range" button. Pick any start and end date (or
+  last 7 / 30 / 90 days, this year) to see total spent, daily average, categories, the same number of days before,
+  highest day, largest purchase, habits and shared expenses. Budget Mode also shows the estimated budget for those days
+  (no over-budget warning) and where Gullak money came from. Works offline. Rule `INS-012`. A one-step "What's new"
+  tour points to it.
+
+### Fixed
+- **"Others" drill-down (OTA)**: tapping spending that has no category showed "Category not found". It now lists
+  those entries.
+
 ### Changed
 - **Fix: Pure Mode tab bar (OTA)**: the active tab highlight now sits 10dp from the pill edge on all sides. The + button
   is now 68dp, as tall as the pill: a dark ring with the 48dp mint circle inside. Budget Mode is unchanged.
@@ -135,7 +146,7 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
   Yearly inflow no longer add the daily allowance for days you were in Pure Mode or had the allowance paused. Each day
   uses the rate that was set that day, and past budget days still count after you switch to Pure Mode. Pauses are now
   remembered (new `profiles.allowance_pauses` column, owner runs
-  `supabase/migrations/20261125120000_allowance_pauses.sql`), so a paused day counts no budget even with nothing spent.
+  `supabase/migrations/20261124205400_allowance_pauses.sql`), so a paused day counts no budget even with nothing spent.
 - **Streak follows past changes (OTA)** (`ROL-002`): adding, editing or getting money back on a past day's spending
   now also updates the best streak, not only the current one.
 - **Savings card switch (OTA)**: the Budget Mode switch on the purple Savings card turns white when on, instead of green.

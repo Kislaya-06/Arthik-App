@@ -18,11 +18,11 @@ import { TransactionRow } from '../components/TransactionRow';
 import { AmountText } from '../components/ui/AmountText';
 
 import { RootStackParamList } from '../types';
-import { useCategoryStore } from '../store/categoryStore';
+import { useCategoryStore, OTHERS_COLOR } from '../store/categoryStore';
 import { useExpenseStore, Expense } from '../store/expenseStore';
 import { useTheme } from '../store/themeStore';
 import { getCategoryIcon } from '../lib/iconUtils';
-import { isIncomeTransaction } from '../lib/transactionUtils';
+import { classifyTransaction, isIncomeTransaction } from '../lib/transactionUtils';
 import { sumCountedSpending } from '../money/ledger';
 import { isDateInBounds } from '../lib/insightsCommon';
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, LetterSpacing } from '../config/theme';
@@ -32,6 +32,9 @@ import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 type Props = NativeStackScreenProps<RootStackParamList, 'CategoryDetail'>;
 
 const categoryExpenseKey = (item: Expense): string => item.id;
+
+/** Insights groups spending that has no category under the id 'others'. It is not a saved category. */
+const UNCATEGORISED = { id: 'others', name: 'Others', icon: 'IndianRupee', color: OTHERS_COLOR };
 
 interface CategoryExpenseItemProps {
   item: Expense;
@@ -78,14 +81,20 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
     }, [fetchCategories, fetchExpenses]),
   );
 
-  const category = categories.find((c) => c.id === categoryId);
+  const isUncategorised = categoryId === UNCATEGORISED.id;
+  const savedCategory = categories.find((c) => c.id === categoryId);
+  const category = useMemo(
+    () => savedCategory ?? (isUncategorised ? (UNCATEGORISED as NonNullable<typeof savedCategory>) : undefined),
+    [savedCategory, isUncategorised]
+  );
   const CategoryIcon = getCategoryIcon(category?.icon || '');
   const categoryColor = category?.color || '#ADEBB3';
 
   const categoryExpenses = useMemo(() =>
     expenses
       .filter((e) => {
-        if (e.category_id !== categoryId) return false;
+        // Same rows as the Insights "Others" slice: spending only, not every row without a category.
+        if (isUncategorised ? !!e.category_id || classifyTransaction(e) !== 'spending' : e.category_id !== categoryId) return false;
         if (startDate && endDate) {
           const cleanDate = e.expense_date?.split('T')[0]?.trim();
           return cleanDate ? isDateInBounds(cleanDate, startDate, endDate) : false;
@@ -93,7 +102,7 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
         return true;
       })
       .sort((a, b) => b.expense_date.localeCompare(a.expense_date)),
-  [expenses, categoryId, startDate, endDate]);
+  [expenses, categoryId, isUncategorised, startDate, endDate]);
 
   const totalSpent = useMemo(
     () => sumCountedSpending(categoryExpenses),
