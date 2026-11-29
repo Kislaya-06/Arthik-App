@@ -11,15 +11,20 @@
 export const NAV_BAR_HEIGHT = 68;
 /** Pure-mode pill height: same 68dp as budget mode. */
 export const NAV_PURE_BAR_HEIGHT = 68;
-/** Pure-mode round add button size: same 48dp size as the center add button in budget mode. */
-export const NAV_PURE_FAB_SIZE = 48;
+/** Pure-mode add button: a dark ring as tall as the pill, with the mint circle (budget + size) inside. */
+export const NAV_PURE_FAB_SIZE = 68;
+export const NAV_PURE_FAB_INNER = 48;
 export const NAV_PURE_FAB_GAP = 10;
 /** Pure-mode 3-tab pill width tailored for 3 tabs (Home, History, Insights). */
 export const NAV_PURE_PILL_WIDTH = 216;
 export const NAV_MAX_BAR_WIDTH = 400;
-/** Padding inside the budget pill (left/right) and the pure pill (both pill styles use 6dp). */
+/** Padding inside the budget pill (left/right) used by the wing math. */
 export const NAV_BUDGET_PAD_X = 4;
-export const NAV_PURE_PAD_X = 6;
+/** Pure pill: 9 + 1dp border = 10dp, the same inset the 48dp active capsule has above and below. */
+export const NAV_PURE_PAD_X = 9;
+/** Pure tabs as drawn: icon-only capsule width, and the active capsule width without its label. */
+export const NAV_PURE_TAB_MIN_WIDTH = 36;
+export const NAV_PURE_ACTIVE_BASE = 49;
 /** Pill border (1dp each side). */
 export const NAV_PILL_BORDER = 1;
 /** Tab pieces (original design): capsule padding 6 (8 when active), icon 20, gap 4, border 1. */
@@ -89,13 +94,13 @@ export function getNavBarMetrics(windowWidth: number, insetBottom: number): NavB
   }
   budgetLabelMax = clamp(Math.floor(budgetLabelMax), 0, NAV_LABEL_MAX);
 
-  // ── Pure pill: three tabs (same 68dp height and tab styling as budget pill) + 48dp round + button ──
+  // ── Pure pill: three tabs (same 68dp height and tab styling as budget pill) + 68dp round + button ──
   const purePillWidth = Math.round(
     Math.min(NAV_PURE_PILL_WIDTH, barWidth - NAV_PURE_FAB_SIZE - NAV_PURE_FAB_GAP)
   );
   const pureContent = purePillWidth - NAV_PILL_BORDER * 2 - NAV_PURE_PAD_X * 2;
   const pureLabelMax = clamp(
-    Math.floor(pureContent - 2 * tabMinWidth - activeTabWidth(0) - 2),
+    Math.floor(pureContent - 2 * NAV_PURE_TAB_MIN_WIDTH - NAV_PURE_ACTIVE_BASE),
     0,
     NAV_LABEL_MAX
   );

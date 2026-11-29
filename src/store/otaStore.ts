@@ -23,10 +23,11 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'Automatic Logging for Everyone ⚡',
+    title: ota?.title || 'Tidier Tab Bar ✨',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Tidier Tab Bar in Pure Mode: the green highlight now has the same space on its sides as above and below it, and the + button is now as tall as the tab bar',
           'Automatic Logging (Beta) for everyone: every account, new or old, can now use it. It stays off until you turn it on from Profile → Automatic Logging. Help, email screens and the log out message now correctly say it uses bank SMS and bank emails, not payment app notifications',
           'Matching Savings Numbers: a week or month\'s savings now show on the day it ended on every screen, recaps count only finished days, and chart totals and the discipline score handle rupees and paise correctly',
           'Truer Insights Charts: yearly and monthly charts and the discipline score now use the budget you really had on each day, so changing your budget or switching to Pure Mode no longer changes your past',
