@@ -31,7 +31,14 @@ import { useTheme } from '../store/themeStore';
 import { FontFamily, Motion } from '../config/theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useNavBarMetrics } from '../hooks/useNavBarMetrics';
-import { NAV_LABEL_MAX_FONT_SCALE } from '../lib/navBarLayout';
+import {
+  NAV_LABEL_MAX_FONT_SCALE,
+  NAV_PURE_FAB_GAP,
+  NAV_PURE_FAB_INNER,
+  NAV_PURE_FAB_SIZE,
+  NAV_PURE_PAD_X,
+  NAV_PURE_TAB_MIN_WIDTH,
+} from '../lib/navBarLayout';
 import * as Haptics from 'expo-haptics';
 import { useExpenseStore, Expense } from '../store/expenseStore';
 import { useCategoryStore } from '../store/categoryStore';
@@ -263,7 +270,7 @@ const CenterAddButton = React.memo<{ onPress: () => void; onLongPress: () => voi
 
 // ─── Individual Floating Action Button (+) for Pure Mode ─────────────────────
 const IndividualAddButton = React.memo<{ onPress: () => void; onLongPress: () => void; tourId: string }>(({ onPress, onLongPress, tourId }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reduceMotion = useReduceMotion();
   const scale = useAnimatedValue(1);
 
@@ -306,15 +313,17 @@ const IndividualAddButton = React.memo<{ onPress: () => void; onLongPress: () =>
       <TourTarget id={tourId}>
       <Animated.View
         style={[
-          styles.individualFab,
+          styles.individualFabRing,
           {
-            backgroundColor: colors.mintGreen,
-            shadowColor: colors.mintGreen,
+            backgroundColor: colors.navBarBg,
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.18)',
             transform: [{ scale }],
           },
         ]}
       >
-        <Plus size={22} color={colors.forestGreen} strokeWidth={2.8} />
+        <View style={[styles.individualFab, { backgroundColor: colors.mintGreen, shadowColor: colors.mintGreen }]}>
+          <Plus size={22} color={colors.forestGreen} strokeWidth={2.8} />
+        </View>
       </Animated.View>
       </TourTarget>
     </Pressable>
@@ -581,7 +590,7 @@ export const BottomNavBar: React.FC<BottomTabBarProps> = ({ state, navigation })
           >
             <CapsuleTabItem
               labelMax={m.pureLabelMax}
-              minWidth={m.tabMinWidth}
+              minWidth={NAV_PURE_TAB_MIN_WIDTH}
               icon={Home}
               label="Home"
               active={state.index === getRouteIndex('Home')}
@@ -589,7 +598,7 @@ export const BottomNavBar: React.FC<BottomTabBarProps> = ({ state, navigation })
             />
             <CapsuleTabItem
               labelMax={m.pureLabelMax}
-              minWidth={m.tabMinWidth}
+              minWidth={NAV_PURE_TAB_MIN_WIDTH}
               icon={Clock}
               label="History"
               active={state.index === getRouteIndex('History')}
@@ -597,7 +606,7 @@ export const BottomNavBar: React.FC<BottomTabBarProps> = ({ state, navigation })
             />
             <CapsuleTabItem
               labelMax={m.pureLabelMax}
-              minWidth={m.tabMinWidth}
+              minWidth={NAV_PURE_TAB_MIN_WIDTH}
               icon={BarChart2}
               label="Insights"
               active={state.index === getRouteIndex('Insights')}
@@ -655,31 +664,48 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 6,
+    // End tabs sit exactly 10dp from the edge, whatever the active label's length.
+    justifyContent: 'space-between',
+    paddingHorizontal: NAV_PURE_PAD_X,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
     shadowRadius: 16,
     elevation: 10,
-    marginRight: 10,
+    marginRight: NAV_PURE_FAB_GAP,
   },
   individualFabWrapper: {
     height: 68,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  individualFab: {
-    width: 48,
-    height: 48,
-    borderRadius: 24, // Same 48dp circular size as the budget mode center add button
+  // Outer layer: same height, border and shadow as purePillBar.
+  individualFabRing: {
+    width: NAV_PURE_FAB_SIZE,
+    height: NAV_PURE_FAB_SIZE,
+    borderRadius: NAV_PURE_FAB_SIZE / 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.45,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  // Inner layer: 10dp inset, like the active tab capsule.
+  individualFab: {
+    width: NAV_PURE_FAB_INNER,
+    height: NAV_PURE_FAB_INNER,
+    borderRadius: NAV_PURE_FAB_INNER / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Soft mint glow: half of the old one (Android takes its strength from elevation).
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   pillBar: {
     width: '100%',

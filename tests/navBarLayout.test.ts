@@ -15,6 +15,11 @@ import {
   NAV_LABEL_MARGIN,
   NAV_CAPSULE_BORDER,
   NAV_INACTIVE_PAD_X,
+  NAV_PURE_FAB_INNER,
+  NAV_PURE_PAD_X,
+  NAV_PURE_TAB_MIN_WIDTH,
+  NAV_PURE_ACTIVE_BASE,
+  NAV_PILL_BORDER,
 } from '../src/lib/navBarLayout';
 
 const activeW = (label: number) =>
@@ -73,7 +78,7 @@ describe('navBarLayout — responsive spacing (original look and animation kept)
     if (w >= 360) expect(m.budgetLabelMax).toBeGreaterThanOrEqual(40);
   });
 
-  it.each(WIDTHS)('pure pill + 48dp add button fit comfortably in the row at %idp wide', (w) => {
+  it.each(WIDTHS)('pure pill + 68dp add button fit comfortably in the row at %idp wide', (w) => {
     const m = getNavBarMetrics(w, 24);
     expect(m.purePillWidth + NAV_PURE_FAB_GAP + NAV_PURE_FAB_SIZE).toBeLessThanOrEqual(m.barWidth);
     expect(m.pureLabelMax).toBeLessThanOrEqual(NAV_LABEL_MAX);
@@ -86,9 +91,16 @@ describe('navBarLayout — responsive spacing (original look and animation kept)
 
   it.each(WIDTHS)('pure pill fits two icon-only tabs + the active tab at %idp wide', (w) => {
     const m = getNavBarMetrics(w, 24);
-    const content = m.purePillWidth - 2 - 12; // border 1 x 2, padding 6 x 2 (same as budget pill)
-    const needed = 2 * Math.max(m.tabMinWidth, inactiveW) + activeW(m.pureLabelMax);
+    const content = m.purePillWidth - 2 * (NAV_PILL_BORDER + NAV_PURE_PAD_X);
+    const needed = 2 * NAV_PURE_TAB_MIN_WIDTH + NAV_PURE_ACTIVE_BASE + m.pureLabelMax;
     expect(needed).toBeLessThanOrEqual(content);
-    if (w >= 360) expect(m.pureLabelMax).toBe(NAV_LABEL_MAX);
+    expect(m.pureLabelMax).toBe(NAV_LABEL_MAX); // full "Insights" label on every width
+  });
+
+  it('end capsules and the mint + circle share one inset on all four sides', () => {
+    const inset = (NAV_PURE_BAR_HEIGHT - 48) / 2; // 48dp capsule in the 68dp pill
+    expect(NAV_PILL_BORDER + NAV_PURE_PAD_X).toBe(inset);
+    expect(NAV_PURE_FAB_SIZE).toBe(NAV_PURE_BAR_HEIGHT);
+    expect((NAV_PURE_FAB_SIZE - NAV_PURE_FAB_INNER) / 2).toBe(inset);
   });
 });

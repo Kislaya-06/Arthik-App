@@ -13,6 +13,8 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Changed
+- **Fix: Pure Mode tab bar (OTA)**: the active tab highlight now sits 10dp from the pill edge on all sides. The + button
+  is now 68dp, as tall as the pill: a dark ring with the 48dp mint circle inside. Budget Mode is unchanged.
 - **Automatic Logging (Beta) for everyone**: the server rollout audience is now `all` (set on 29 Nov 2026, no app
   update needed). It stays off until the user sets it up. The FAQ answer says so (OTA).
 - **Fix: Automatic Logging FAQ (OTA)**: the answers no longer say payment-app notifications are read. The sources are
