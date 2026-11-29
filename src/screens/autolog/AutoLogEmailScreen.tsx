@@ -22,7 +22,7 @@ import { useAutoLogStore } from '../../features/autoLog/store';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AutoLogEmail'>;
 
-/** Turn email notification detection on / off (spec email §36–39). SMS and payment apps are unaffected. */
+/** Turn email notification detection on / off (spec email §36–39). SMS logging is unaffected. */
 export const AutoLogEmailScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
@@ -88,10 +88,10 @@ export const AutoLogEmailScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <Body muted style={{ marginTop: Spacing.micro }}>
               {working
-                ? 'Bank and payment emails will be matched with your SMS and app notifications.'
+                ? 'Bank and payment emails will be matched with your bank SMS.'
                 : enabled
-                ? 'Turn on Notification access for "Arthik Automatic Logging". SMS and payment apps keep working meanwhile.'
-                : 'SMS and payment-app detection work without this.'}
+                ? 'Turn on Notification access for "Arthik Automatic Logging". Bank SMS logging keeps working meanwhile.'
+                : 'Bank SMS logging works without this.'}
             </Body>
           </Card>
         )}

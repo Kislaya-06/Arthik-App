@@ -112,7 +112,7 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
             <Card>
               <SectionLabel>Bank emails (optional)</SectionLabel>
               <Bullet>Some banks and cards send an email instead of an SMS. Turn on Automatic Logging → Email notifications.</Bullet>
-              <Bullet>An email alone can log a transaction when the sender is a known bank / payment app and the account is one you track.</Bullet>
+              <Bullet>An email alone can log a transaction only when the sender is a known bank and the account is one you track. Emails from payment apps or unknown senders are never logged on their own. They wait in Pending Review.</Bullet>
               <Bullet>If the email describes a payment Arthik already has (same reference, or the same amount, account and merchant), it is added as another source — never a second transaction, even if it arrives hours later.</Bullet>
               <Bullet>If it could be more than one existing payment, it waits in Pending Review.</Bullet>
             </Card>

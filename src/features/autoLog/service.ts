@@ -60,7 +60,7 @@ export const isEmailEnabled = async (userId: string): Promise<boolean> => {
   return (await db.getMeta('email_enabled')) === '1';
 };
 
-/** Turns email notification detection on/off. Never touches SMS or payment-app notifications. */
+/** Turns email notification detection on/off. Never touches SMS. */
 export const setEmailEnabled = (userId: string, on: boolean) =>
   serial(async () => {
     await db.openDb(userId);
