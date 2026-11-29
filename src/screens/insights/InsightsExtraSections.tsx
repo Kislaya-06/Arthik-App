@@ -49,7 +49,8 @@ export function formatEta(days: number): string {
 interface Props {
   part: 'heading' | 'rest';
   extras: InsightsExtras;
-  period: Period;
+  /** 'Range' = the custom date range page (INS-012). */
+  period: Period | 'Range';
   categories: Category[];
   onOpenCategory: (categoryId: string) => void;
   onOpenLedger: () => void;
@@ -59,7 +60,8 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
   const { colors } = useTheme();
   const { heading, habits, others } = extras;
   const cat = (id: string | null) => categories.find((c) => c.id === id);
-  const periodWord = period === 'Weekly' ? 'week' : period === 'Monthly' ? 'month' : 'year';
+  const periodWord = period === 'Weekly' ? 'week' : period === 'Monthly' ? 'month' : period === 'Yearly' ? 'year' : 'range';
+  const inPeriod = period === 'Range' ? 'in this range' : `this ${periodWord}`;
 
   const title = (text: string) => (
     <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
@@ -209,18 +211,28 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
     // The number to act on (money still owed) leads; the rest of the period's story follows.
     const owed = sp.stillOwed > 0;
     const anyShared = sp.paidForOthers > 0 || sp.cameBack > 0;
-    const headline = owed
-      ? `${formatCurrency(sp.stillOwed)} still owed to you`
-      : anyShared
-        ? 'Everyone has paid you back'
-        : `${formatCurrency(sp.refunds)} came back as refunds`;
-    const parts = [
-      owed && sp.topDebtor ? `Most by ${sp.topDebtor.name}` : null,
-      sp.paidForOthers > 0 ? `${formatCurrency(sp.paidForOthers)} paid for others` : null,
-      sp.cameBack > 0 ? `${formatCurrency(sp.cameBack)} came back` : null,
-      sp.refunds > 0 && (owed || anyShared) ? `${formatCurrency(sp.refunds)} refunds` : null,
-    ].filter(Boolean);
-    otherCards.push(
+    // A custom range shows only what happened inside it: "still owed" is an all-time number (INS-012).
+    const isRange = period === 'Range';
+    const paid = sp.paidForOthers > 0 ? `${formatCurrency(sp.paidForOthers)} paid for others` : null;
+    const back = sp.cameBack > 0 ? `${formatCurrency(sp.cameBack)} came back` : null;
+    const refunded = sp.refunds > 0 ? `${formatCurrency(sp.refunds)} refunds` : null;
+    const rangeLines = [paid, back, refunded].filter(Boolean);
+    const headline = isRange
+      ? rangeLines[0]
+      : owed
+        ? `${formatCurrency(sp.stillOwed)} still owed to you`
+        : anyShared
+          ? 'Everyone has paid you back'
+          : `${formatCurrency(sp.refunds)} came back as refunds`;
+    const parts = isRange
+      ? rangeLines.slice(1)
+      : [
+          owed && sp.topDebtor ? `Most by ${sp.topDebtor.name}` : null,
+          paid,
+          back,
+          owed || anyShared ? refunded : null,
+        ].filter(Boolean);
+    if (headline) otherCards.push(
       <BehavioralInsightRow
         key="split"
         icon={Users}
@@ -228,7 +240,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         title="Shared Expenses"
         headline={headline}
         detail={parts.length > 0 ? parts.join(' · ') : 'Tap to see who paid what'}
-        pillText={sp.oldestDebtDays !== null && sp.oldestDebtDays > 0 ? `Oldest ${sp.oldestDebtDays}d` : null}
+        pillText={!isRange && sp.oldestDebtDays !== null && sp.oldestDebtDays > 0 ? `Oldest ${sp.oldestDebtDays}d` : null}
         pillColor={colors.coralText}
         onPress={onOpenLedger}
       />
@@ -250,7 +262,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         icon={PiggyIcon}
         badgeColor={GULLAK_BADGE}
         title="Where Gullak Money Came From"
-        headline={`${formatCurrency(gs.total)} went into Gullak this ${periodWord}`}
+        headline={`${formatCurrency(gs.total)} went into Gullak ${inPeriod}`}
         detail={`All of it ${gullakParts[0].only}${gs.coveredOverspend > 0 ? ` · ${formatCurrency(gs.coveredOverspend)} used to cover overspending` : ''}`}
       />
     );
@@ -259,7 +271,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       <InsightBreakdownCard
         key="gullak"
         title="Where Gullak Money Came From"
-        headline={`${formatCurrency(gs.total)} went into Gullak this ${periodWord}`}
+        headline={`${formatCurrency(gs.total)} went into Gullak ${inPeriod}`}
         segments={gullakParts}
         extraLine={gs.coveredOverspend > 0 ? { label: 'Used to cover overspending', amount: gs.coveredOverspend } : null}
       />

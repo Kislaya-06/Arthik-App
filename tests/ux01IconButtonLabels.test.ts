@@ -95,7 +95,7 @@ describe('UX-01: icon-only buttons have a screen-reader label', () => {
     expect(read('screens/NotificationsScreen.tsx')).toContain('accessibilityLabel="Clear all notifications"');
     expect(read('screens/ExpenseFormScreen.tsx')).toContain('accessibilityLabel="Save transaction"');
     for (const screen of [
-      'AddEditCategoryScreen', 'AuthScreen', 'CategoryDetailScreen', 'ExpenseDetailScreen', 'ExpenseFormScreen',
+      'AddEditCategoryScreen', 'AuthScreen', 'CategoryDetailScreen', 'DateRangeScreen', 'ExpenseDetailScreen', 'ExpenseFormScreen',
       'FaqScreen', 'GullakDepositDetailScreen', 'ManageCategoriesScreen', 'NotificationsScreen', 'ProfileScreen',
       'ProfileSetupScreen', 'ResetPasswordScreen',
     ]) {

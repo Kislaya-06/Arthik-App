@@ -537,6 +537,21 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `src/lib/insights/moneyFlows.ts` (`computeBestWorstMonth`)
 - **Verified By:** `tests/insightsMoneyFlows.test.ts`
 
+#### `INS-012`: Custom Date Range Insights
+- **Status:** `APPROVED` (Owner approved on 2026-11-30)
+- **Canonical Definition:**
+  1. **Range:** a start day and an end day, both included. The end is never after today. The start is never before the **history start** (sign-up day or the first entry's day, whichever is earlier). A preset (last 7 / 30 / 90 days, this calendar year) ends today and is cut at the history start. One day is a valid range.
+  2. **Totals:** counted spending, categories (no category = "Others") and counted income of the range, from the money ledger (`MNY-001`, `SPL-003`).
+  3. **Daily average:** `total spending / days of the range`, shown rounded to a rupee. Today counts as a day. Days before the history start are never in a range.
+  4. **Comparison:** the same number of days immediately before the start. Hidden when those days begin before the history start. The percent is hidden when nothing was spent in them.
+  5. **Estimated budget (Budget Mode only):** the range's days priced by `INS-004` / `BUD-009`, shown as information. There is **no** over / under budget verdict, warning or progress bar: a weekly or monthly budget can be spent on any of its days. Leftover from outside the range is not added.
+  6. **Gullak (Budget Mode only, `GUL-002`):** `INS-010` for the range. A weekly or monthly budget's savings count only when the day it ended (`INS-002`) is inside the range, and then in full.
+  7. **Other cards:** highest spending day (more than one day in the range; a tie goes to the later day), largest single purchase (the share pill follows the weekly threshold), no-spend days (only when something was spent; finished days only), time of day, small spends and top places with their usual minimums. Shared expenses show only what happened inside the range (paid for others, came back, refunds); "still owed" is an all-time number and is not shown.
+  8. **Mode:** budget and Gullak cards follow the current mode. Everything else is the same in Pure Mode and Budget Mode.
+  9. **Offline:** only data already on the phone is used (`OFL-001`). Before it is loaded the page shows loading, never ₹0.
+- **Code Enforcement:** `src/lib/insights/dateRange.ts`, `src/screens/DateRangeScreen.tsx`, `src/screens/insights/InsightsExtraSections.tsx` (range shared-expenses card)
+- **Verified By:** `tests/insightsDateRange.test.ts` (#1-#4). #5-#9 reuse helpers tested under their own rules (`INS-002`, `INS-004`, `INS-010`); the range screen itself has no render test.
+
 ---
 
 ### Domain 7: NOT & SEC — Notifications & Digital Vault Spending Guard

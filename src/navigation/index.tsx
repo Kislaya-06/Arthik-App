@@ -222,6 +222,7 @@ export function AppNavigation({
         <Stack.Screen name="ExpenseDetail" component={ExpenseDetailScreen} />
         <Stack.Screen name="GullakDepositDetail" getComponent={() => require('../screens/GullakDepositDetailScreen').GullakDepositDetailScreen} />
         <Stack.Screen name="CategoryDetail" getComponent={() => require('../screens/CategoryDetailScreen').CategoryDetailScreen} />
+        <Stack.Screen name="DateRange" getComponent={() => require('../screens/DateRangeScreen').DateRangeScreen} />
         <Stack.Screen name="ManageCategories" getComponent={() => require('../screens/ManageCategoriesScreen').ManageCategoriesScreen} />
         <Stack.Screen name="AddEditCategory" getComponent={() => require('../screens/AddEditCategoryScreen').AddEditCategoryScreen} />
         <Stack.Screen name="Notifications" getComponent={() => require('../screens/NotificationsScreen').NotificationsScreen} />

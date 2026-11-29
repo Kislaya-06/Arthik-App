@@ -73,7 +73,7 @@ Log expenses and income without typing them.
 - 🔥 **Streaks & calendar** — scaled to your cadence; paused periods never break a streak.
 - 🔄 **Next-day cadence switching** — save the leftover to Gullak or carry it forward into the new budget.
 - 🛡️ **Vault Spending Guard** — real-money discipline: overspending past allowances draws from unspent Income and Gullak; when account liquidity is depleted (`accountRemaining <= 0`), in-sheet Add Money & Save allows adding funds without losing typed expense data (`SEC-001`). Pure Mode spending is never blocked.
-- 📈 **Insights** — weekly, monthly and yearly breakdowns, cash-flow and savings charts.
+- 📈 **Insights** — weekly, monthly, yearly and custom date range breakdowns, cash-flow and savings charts.
 - 📶 **Offline-first** — everything works offline; changes sync automatically with retries and a failed-sync recovery list.
 - 🔔 **Smart notifications** — an evening nudge only on days with nothing logged, budget alerts, Gullak savings, weekly and monthly recaps.
 - 🎨 **Light, Dark & AMOLED** themes with ambient backgrounds.

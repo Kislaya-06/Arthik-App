@@ -110,6 +110,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Feature | Detail |
 |---|---|
 | Period navigation | Weekly / Monthly / Yearly with tactile bouncy filter pills. |
+| Custom date range | A "Custom date range" button opens its own page: presets (7 / 30 / 90 days, this year) or From / To dates. Total spent, entries, daily average, same-days-before comparison, categories, highest day, largest purchase, income, habits, shared expenses; Budget Mode adds the estimated budget (no over-budget verdict) and Gullak sources. Works offline (`INS-012`). |
 | Category breakdown | Spending split by category with dynamic palettes. |
 | Spending flow chart | Daily bars in the spend (coral) colour with the peak day called out. Hidden for a week with no spending (the hero and the By Category empty state already say so). |
 | Timeline dots | Dynamic bounds derived from earliest transaction (no phantom dots). |

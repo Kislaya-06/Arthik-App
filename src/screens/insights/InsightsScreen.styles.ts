@@ -15,6 +15,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: Spacing.gutter,
   },
+  rangeEntry: {
+    alignSelf: 'flex-end',
+    marginTop: -Spacing.group,
+    marginBottom: Spacing.group,
+  },
   headerTitle: {
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,

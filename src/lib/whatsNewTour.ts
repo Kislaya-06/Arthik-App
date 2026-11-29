@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-11-28-simple-money';
+export const TOUR_ID = '2026-11-30-date-range';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -18,19 +18,13 @@ export interface TourStep {
   body: string;
 }
 
-// Both steps live on Home, the one tab Pure Mode and Budget Mode share.
+// Insights is a tab in both Pure Mode and Budget Mode.
 export const TOUR_STEPS: readonly TourStep[] = [
   {
-    target: 'home.hero',
-    tab: 'Home',
-    title: 'Gullak is simpler now',
-    body: 'Leftover budget goes to Gullak when a budget ends. When you switch, you can save it or carry it forward. Pure Mode Day, Week and Month show only that time.',
-  },
-  {
-    target: 'nav.plus',
-    tab: 'Home',
-    title: 'Money checks that make sense',
-    body: 'If an add, edit or delete needs more money, Arthik asks you to add income first. Away 7+ days with nothing added? You choose what counts.',
+    target: 'insights.range',
+    tab: 'Insights',
+    title: 'Pick your own dates',
+    body: 'Choose any start and end date to see what you spent, in which categories, and how it compares with the days just before.',
   },
 ];
 

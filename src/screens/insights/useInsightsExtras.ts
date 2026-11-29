@@ -36,7 +36,8 @@ interface Params {
 
 const rangeOf = (i: { start: Date; end: Date }): DateRange => ({ start: toDateKey(i.start), end: toDateKey(i.end) });
 
-export function useInsightsExtras(p: Params) {
+/** Same waterfall the Home hero and the Gullak total run (GUL-008): where Gullak money was drawn for overspending. */
+export function useInsightsWaterfall(todayKey: string) {
   const expenses = useExpenseStore((s) => s.expenses);
   const gullakDeposits = useDailyBudgetStore((s) => s.gullakDeposits);
   const dailyRecords = useDailyBudgetStore((s) => s.dailyRecords);
@@ -45,20 +46,9 @@ export function useInsightsExtras(p: Params) {
   const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
   const isAutoRenew = useDailyBudgetStore((s) => s.isAutoRenew);
   const dailyBudgetAmount = useDailyBudgetStore((s) => s.dailyBudgetAmount);
-  const gullak = useDailyBudgetStore((s) => s.totalAccumulatedSavings);
-  const getTotalAccountRemaining = useDailyBudgetStore((s) => s.getTotalAccountRemaining);
   const allowancePauses = useDailyBudgetStore((s) => s.allowancePauses);
-  const userCreatedAt = useAuthStore((s) => s.user?.created_at);
 
-  const { period, offset, currentInterval, budgetPool, allowanceHistory, yearlyInflow, yearlyGullakAdded, focusTime } = p;
-  const todayKey = toDateKey(new Date(focusTime));
-  const userCreatedKey = userCreatedAt ? toDateKey(new Date(userCreatedAt)) : null;
-  const range = useMemo(() => rangeOf(currentInterval), [currentInterval]);
-
-  const spentByDate = useMemo(() => spendingTotalsByDateKey(buildLedgerEntries(expenses)), [expenses]);
-
-  // Same waterfall the Home hero and the Gullak total run (GUL-008): where Gullak money was drawn for overspending.
-  const waterfall = useMemo(
+  return useMemo(
     () =>
       computeWaterfallFromState({
         expenses,
@@ -75,6 +65,26 @@ export function useInsightsExtras(p: Params) {
       }),
     [expenses, gullakDeposits, isBudgetModeEnabled, isAutoRenew, todayKey, dailyRecords, dailyBudgetAmount, planChanges, budgetPeriods, allowancePauses]
   );
+}
+
+export function useInsightsExtras(p: Params) {
+  const expenses = useExpenseStore((s) => s.expenses);
+  const gullakDeposits = useDailyBudgetStore((s) => s.gullakDeposits);
+  const dailyRecords = useDailyBudgetStore((s) => s.dailyRecords);
+  const budgetPeriods = useDailyBudgetStore((s) => s.budgetPeriods);
+  const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
+  const gullak = useDailyBudgetStore((s) => s.totalAccumulatedSavings);
+  const getTotalAccountRemaining = useDailyBudgetStore((s) => s.getTotalAccountRemaining);
+  const userCreatedAt = useAuthStore((s) => s.user?.created_at);
+
+  const { period, offset, currentInterval, budgetPool, allowanceHistory, yearlyInflow, yearlyGullakAdded, focusTime } = p;
+  const todayKey = toDateKey(new Date(focusTime));
+  const userCreatedKey = userCreatedAt ? toDateKey(new Date(userCreatedAt)) : null;
+  const range = useMemo(() => rangeOf(currentInterval), [currentInterval]);
+
+  const spentByDate = useMemo(() => spendingTotalsByDateKey(buildLedgerEntries(expenses)), [expenses]);
+
+  const waterfall = useInsightsWaterfall(todayKey);
   const gullakDrawnBetween = (start: string, end: string) =>
     summarizeScope(waterfall, (d) => d >= start && d <= end).gullakDrawn;
   const gullakInBetween = (start: string, end: string) =>
