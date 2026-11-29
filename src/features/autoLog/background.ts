@@ -6,7 +6,7 @@ import { isAutoLogNativeAvailable } from '../../../modules/arthik-autolog';
 
 /**
  * Two ways Arthik processes events while the app is closed:
- *  1. Headless task — started natively the moment a bank SMS / payment notification arrives.
+ *  1. Headless task — started natively the moment a bank SMS / bank email notification arrives.
  *  2. Periodic background task (~every 15+ min, Android decides) — safety net + "Last checked".
  * Both only drain the on-device queue; nothing heavy runs continuously.
  *

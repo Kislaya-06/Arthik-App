@@ -45,7 +45,7 @@ export const EmailSourceInfo: React.FC = () => {
         <SectionLabel>Works with</SectionLabel>
         <Body muted>{SUPPORTED_EMAIL_APPS.join(' · ')}</Body>
         <Body muted style={{ marginTop: Spacing.element }}>
-          Keep notifications on for bank emails in your email app. Uses the same Notification access you gave for payment apps.
+          Keep notifications on for bank emails in your email app. Arthik needs Android Notification access to read these alerts.
         </Body>
       </Card>
     </>

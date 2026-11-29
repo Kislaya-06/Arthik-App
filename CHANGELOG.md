@@ -17,6 +17,8 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
   update needed). It stays off until the user sets it up. The FAQ answer says so (OTA).
 - **Fix: Automatic Logging FAQ (OTA)**: the answers no longer say payment-app notifications are read. The sources are
   bank SMS and, if turned on, bank alert emails.
+- **Fix: Automatic Logging wording (OTA)**: the sign-out popup, the email screens and "How it works" no longer
+  mention payment-app detection. They also say that only a known bank's email is logged on its own.
 - **Refactor: one home for repeated money totals (OTA)**: per-day and date-range totals, outside "new money", the
   income balance and most paise rounding now use shared functions. No figure changes.
 - **Simpler money rules (OTA)**: Gullak is now one running balance. When a budget ends, also at a switch, the

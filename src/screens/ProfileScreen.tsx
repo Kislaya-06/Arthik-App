@@ -256,7 +256,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     Alert.alert(
       autoLogActive ? "Automatic Logging will stop" : "Log Out",
       autoLogActive
-        ? "While you're signed out:\n• No transactions will be logged.\n• New SMS won't create transactions.\n• Payment notifications won't be logged.\n\nWhen you sign in again, you can decide what to do about the time you were away."
+        ? "While you're signed out:\n• No transactions will be logged.\n• New bank SMS and bank emails won't create transactions.\n\nWhen you sign in again, you can decide what to do about the time you were away."
         : "Are you sure you want to log out?",
       [
         { text: "Cancel", style: "cancel" },

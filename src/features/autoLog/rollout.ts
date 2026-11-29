@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * Who can see Automatic Logging (Beta), controlled from the server without a new APK.
  *
  * app_config row  key = 'feature_flags'  value = { "autolog": { "audience": "existing", "existing_before": "<ISO>" } }
- *   audience 'existing' → only people who used Arthik before v2.0 (default — beta is paused for new users)
+ *   audience 'existing' → only people who used Arthik before v2.0 (code fallback only; the live server value is 'all' since 29 Nov 2026)
  *   audience 'all'      → everyone
  *   audience 'none'     → hidden for anyone who has not set it up yet (kill switch)
  * People who already set it up always keep access (never yank a working feature).
