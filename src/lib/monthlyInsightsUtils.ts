@@ -23,7 +23,7 @@ import { addDaysToDateKey, isDateKeyWithin } from '../money/dateKeys';
 import { budgetAllowedBetweenDates, allowanceFromHistory, AllowanceHistory } from '../money/budgetAllowance';
 import { calculateBudgetStatus } from '../money/budgetStatus';
 import { periodSavedDateKey } from '../money/gullakSaved';
-import { round2, formatAmountWithCommas } from './formatters';
+import { round2, formatAmountWithCommas, formatSignedPercent } from './formatters';
 import { ExpenseLike, toDateStr, isDateInBounds } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
@@ -194,7 +194,7 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
   // 2. Over Budget
   if (isBudgetMode && isOverBudget) {
     return {
-      text: `Monthly spend exceeded budget by ₹${formatAmountWithCommas(String(overAmount))}.`,
+      text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} this month.`,
       status: 'coral',
     };
   }
@@ -203,20 +203,20 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
   if (isBudgetMode && totalMonthSavings > 0) {
     if (cadence === 'monthly' && (savedMonthsCount || 0) >= 1) {
       return {
-        text: `Great discipline! Stayed under monthly budget · +₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
+        text: `Under budget, ₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
         status: 'mint',
       };
     }
     if (cadence === 'weekly' && (savedWeeksCount || 0) >= 1) {
       const wkUnit = savedWeeksCount === 1 ? 'week' : 'weeks';
       return {
-        text: `Great discipline! Stayed under budget on ${savedWeeksCount} ${wkUnit} · +₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
+        text: `Under budget in ${savedWeeksCount} ${wkUnit}, ₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
         status: 'mint',
       };
     }
     if (savedDaysCount >= 5) {
       return {
-        text: `Great discipline! Stayed under budget on ${savedDaysCount} days · +₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
+        text: `Under budget on ${savedDaysCount} days, ₹${formatAmountWithCommas(String(totalMonthSavings))} saved to Gullak.`,
         status: 'mint',
       };
     }
@@ -234,7 +234,7 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
   if (isBudgetMode && isCurrentMonth && safeDailyPace > 0 && !isOverBudget) {
     const dayStr = remainingDays === 1 ? 'day' : 'days';
     return {
-      text: `Pacing comfortably: ₹${formatAmountWithCommas(String(safeDailyPace))}/day safe pace with ${remainingDays} ${dayStr} remaining.`,
+      text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}/day safe pace, ${remainingDays} ${dayStr} left.`,
       status: 'mint',
     };
   }
@@ -242,7 +242,7 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
   // 6. Default balanced summary
   if (transactionCount > 0) {
     return {
-      text: `Logged ${transactionCount} transactions with ₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}/day average spend.`,
+      text: `${transactionCount} transactions, ₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}/day on average.`,
       status: 'neutral',
     };
   }
@@ -472,9 +472,10 @@ export function computeMonthlyComparison(
   }
 
   const percentageChange = Math.round((Math.abs(diff) / matchedPrevTotal) * 100);
+  const signed = formatSignedPercent(diff, percentageChange);
   const trendLabel = isCurrentMonth
-    ? `${percentageChange}% vs same days last month`
-    : `${percentageChange}% vs last month`;
+    ? `${signed} vs same days last month`
+    : `${signed} vs last month`;
 
   return {
     percentageChange,
@@ -737,7 +738,7 @@ export function computeMonthlyPeakWeek(
     const single = activeWeeks[0];
     return {
       status: 'in_progress',
-      text: `${single.day} in progress · ₹${formatAmountWithCommas(String(Math.round(single.spent)))} spent so far`,
+      text: `${single.day} so far: ₹${formatAmountWithCommas(String(Math.round(single.spent)))} spent`,
     };
   }
 

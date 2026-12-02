@@ -61,23 +61,23 @@ const yearSuffix = (d: Date, today: Date) => (d.getFullYear() === today.getFullY
 
 function weekLabel(start: Date, today: Date): string {
   const thisWeek = startOfWeek(today, WEEK_OPTIONS);
-  if (differenceInCalendarDays(start, thisWeek) === 0) return 'THIS WEEK';
-  if (differenceInCalendarDays(start, subWeeks(thisWeek, 1)) === 0) return 'LAST WEEK';
+  if (differenceInCalendarDays(start, thisWeek) === 0) return 'This week';
+  if (differenceInCalendarDays(start, subWeeks(thisWeek, 1)) === 0) return 'Last week';
   const end = endOfWeek(start, WEEK_OPTIONS);
   const sameYear = start.getFullYear() === end.getFullYear();
   if (sameYear && start.getMonth() === end.getMonth()) {
-    return `${format(start, 'd')} – ${format(end, 'd MMM')}${yearSuffix(end, today)}`.toUpperCase();
+    return `${format(start, 'd')} – ${format(end, 'd MMM')}${yearSuffix(end, today)}`;
   }
   if (!sameYear) {
     // A week across New Year names both years so "4 Jan" is never ambiguous.
-    return `${format(start, 'd MMM yyyy')} – ${format(end, 'd MMM yyyy')}`.toUpperCase();
+    return `${format(start, 'd MMM yyyy')} – ${format(end, 'd MMM yyyy')}`;
   }
-  return `${format(start, 'd MMM')} – ${format(end, 'd MMM')}${yearSuffix(end, today)}`.toUpperCase();
+  return `${format(start, 'd MMM')} – ${format(end, 'd MMM')}${yearSuffix(end, today)}`;
 }
 
 function monthLabel(d: Date, today: Date): string {
-  if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth()) return 'THIS MONTH';
-  return `${format(d, 'MMMM')}${yearSuffix(d, today)}`.toUpperCase();
+  if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth()) return 'This month';
+  return `${format(d, 'MMMM')}${yearSuffix(d, today)}`;
 }
 
 /** Groups newest-first history rows by week (Monday start) or by month, keeping their order. */
@@ -139,7 +139,7 @@ export function groupTotalText(g: { savedTotal: number; overTotal: number }): {
   tone: 'income' | 'expense' | 'mixed' | 'zero';
 } {
   if (g.savedTotal > 0 && g.overTotal > 0) {
-    return { text: `−${formatCurrency(g.overTotal)}  •  +${formatCurrency(g.savedTotal)}`, tone: 'mixed' };
+    return { text: `−${formatCurrency(g.overTotal)}   +${formatCurrency(g.savedTotal)}`, tone: 'mixed' };
   }
   if (g.savedTotal > 0) return { text: `+${formatCurrency(g.savedTotal)}`, tone: 'income' };
   if (g.overTotal > 0) return { text: `−${formatCurrency(g.overTotal)}`, tone: 'expense' };

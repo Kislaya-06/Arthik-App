@@ -181,7 +181,7 @@ export function withTillToday(
   todayLabel: string
 ): string {
   if (!periodContainsToday) return label;
-  if (filter === 'Weekly') return `${label} · till today`;
-  if (filter === 'Monthly') return `${label} · till ${todayLabel}`;
+  if (filter === 'Weekly') return `${label}, till today`;
+  if (filter === 'Monthly') return `${label}, till ${todayLabel}`;
   return label;
 }

@@ -148,14 +148,14 @@ export function calculateExpenseFunding({
     : parts.join(' + ');
 
   const explanation = notCovered > 0
-    ? `${formatCurrency(notCovered)} is not covered yet. Your next income will pay it.`
+    ? `${formatCurrency(notCovered)} not covered yet, your next income pays it.`
     : gCovered > 0 && iCovered > 0
-    ? `Paid ${formatCurrency(iCovered)} from income, and ${formatCurrency(gCovered)} deducted from Gullak savings.`
+    ? `${formatCurrency(iCovered)} from income, ${formatCurrency(gCovered)} from Gullak.`
     : gCovered > 0
-    ? `Exceeded limit: ${formatCurrency(gCovered)} was deducted from your Gullak savings.`
+    ? `Over the limit, taken from Gullak.`
     : iCovered > 0
-    ? `Exceeded daily allowance: ${formatCurrency(iCovered)} was paid from your available Income.`
-    : 'Paid within your daily allowance. No income or Gullak savings were touched.';
+    ? `Over the daily allowance, paid from income.`
+    : 'Within the daily allowance. No income or Gullak used.';
 
   return {
     isIncome: false,

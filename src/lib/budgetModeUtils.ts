@@ -68,9 +68,9 @@ export function formatCadenceBudgetSubtitle(
   }
   const cadenceLabel = cadence.charAt(0).toUpperCase() + cadence.slice(1);
   if (!amount || amount <= 0) {
-    return `${cadenceLabel} · Set budget`;
+    return `${cadenceLabel}, set budget`;
   }
-  return `${cadenceLabel} · ${formatCurrency(amount)}`;
+  return `${cadenceLabel}, ${formatCurrency(amount)}`;
 }
 
 /**

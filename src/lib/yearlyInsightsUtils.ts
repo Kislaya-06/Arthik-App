@@ -310,18 +310,18 @@ export function computeSmartYearlyTakeaway(
   if (netCashFlow >= 0) {
     if (savingsRate !== null && savingsRate > 0) {
       return {
-        text: `You built a net surplus of +${formatCurrency(Math.round(netCashFlow))} with a ${savingsRate}% annual savings rate across ${monthsStr}.`,
+        text: `Net surplus +${formatCurrency(Math.round(netCashFlow))}, ${savingsRate}% saved across ${monthsStr}.`,
         status: 'green',
       };
     }
     if (totalSavedInGullak > 0) {
       return {
-        text: `Net positive cash flow of +${formatCurrency(Math.round(netCashFlow))} with ${formatCurrency(Math.round(totalSavedInGullak))} saved into Gullak.`,
+        text: `Net surplus +${formatCurrency(Math.round(netCashFlow))}, ${formatCurrency(Math.round(totalSavedInGullak))} saved in Gullak.`,
         status: 'green',
       };
     }
     return {
-      text: `Maintained positive financial cash flow of +${formatCurrency(Math.round(netCashFlow))} across ${monthsStr}.`,
+      text: `Net surplus +${formatCurrency(Math.round(netCashFlow))} across ${monthsStr}.`,
       status: 'green',
     };
   }
@@ -329,12 +329,12 @@ export function computeSmartYearlyTakeaway(
   const absNet = Math.abs(netCashFlow);
   if (isBudgetMode) {
     return {
-      text: `Annual outflow exceeded inflows by ${formatCurrency(Math.round(absNet))}. Focus on capping non-essential spending.`,
+      text: `Spent ${formatCurrency(Math.round(absNet))} more than came in this year.`,
       status: 'coral',
     };
   }
   return {
-    text: `Total tracked outflows exceeded recorded income by ${formatCurrency(Math.round(absNet))} across ${monthsStr}.`,
+    text: `Spent ${formatCurrency(Math.round(absNet))} more than came in across ${monthsStr}.`,
     status: 'coral',
   };
 }
@@ -483,7 +483,7 @@ export function compute12MonthCashFlow(
   } else if (activeMonthsCount <= 1 && peakMonthName !== 'None') {
     chartSubtitle = `${peakMonthName} in progress (${formatCurrency(peakMonthSpent)} outflow)`;
   } else {
-    chartSubtitle = `${peakMonthName} had highest outflow (${formatCurrency(peakMonthSpent)}) · ${surplusMonthsCount} of ${activeMonthsCount} months had net surplus`;
+    chartSubtitle = `${peakMonthName} had highest outflow (${formatCurrency(peakMonthSpent)}). ${surplusMonthsCount} of ${activeMonthsCount} months in surplus.`;
   }
 
   return {

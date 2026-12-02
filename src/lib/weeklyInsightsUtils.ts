@@ -8,7 +8,7 @@ import { addDaysToDateKey, isDateKeyWithin } from '../money/dateKeys';
 import { budgetAllowedBetweenDates, allowanceFromHistory, AllowanceHistory } from '../money/budgetAllowance';
 import { calculateBudgetStatus } from '../money/budgetStatus';
 import { periodSavedDateKey } from '../money/gullakSaved';
-import { formatCurrency, formatAmountWithCommas, round2 } from './formatters';
+import { formatCurrency, formatAmountWithCommas, round2, formatSignedPercent } from './formatters';
 import { ExpenseLike, toDateStr, isDateInBounds } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
@@ -303,7 +303,6 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
     cadence,
     savedWeeksCount,
     monthlyBudgetShare,
-    monthlyBudgetAmount,
   } = params;
 
   // 1. Zero Spend
@@ -319,14 +318,13 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   if (isBudgetMode && cadence === 'monthly' && monthlyBudgetShare) {
     if (monthlyBudgetShare.status === 'heavy' || monthlyBudgetShare.status === 'critical') {
       return {
-        text: `High burn week: spent ${monthlyBudgetShare.percentage}% of monthly budget in 1 week. Pace daily spend through month-end.`,
+        text: `High burn: ${monthlyBudgetShare.percentage}% of the monthly budget gone in 1 week.`,
         status: 'coral',
       };
     }
     if (monthlyBudgetShare.status === 'on_track') {
-      const mAmt = monthlyBudgetAmount || 0;
       return {
-        text: `Healthy pacing: spent ${monthlyBudgetShare.percentage}% of monthly budget this week (₹${formatAmountWithCommas(String(currentTotal))} of ₹${formatAmountWithCommas(String(mAmt))}).`,
+        text: `Healthy pace: ${monthlyBudgetShare.percentage}% of the monthly budget used.`,
         status: 'mint',
       };
     }
@@ -336,7 +334,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   if (isBudgetMode && isOverBudget) {
     const peakText = peakDayName ? ` ${peakDayName} had the highest outflow.` : '';
     return {
-      text: `Weekly spend exceeded budget by ₹${formatAmountWithCommas(String(overAmount))}.${peakText}`,
+      text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} this week.${peakText}`,
       status: 'coral',
     };
   }
@@ -345,13 +343,13 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   if (isBudgetMode && weekSavings > 0) {
     if (cadence === 'weekly' && (savedWeeksCount || 0) >= 1) {
       return {
-        text: `Great discipline! Stayed under weekly budget · +₹${formatAmountWithCommas(String(weekSavings))} saved to Gullak.`,
+        text: `Under budget, ₹${formatAmountWithCommas(String(weekSavings))} saved to Gullak.`,
         status: 'mint',
       };
     }
     if (savedDaysCount >= 5) {
       return {
-        text: `Great discipline! Stayed under budget on ${savedDaysCount} of 7 days · +₹${formatAmountWithCommas(String(weekSavings))} saved to Gullak.`,
+        text: `Under budget on ${savedDaysCount} of 7 days, ₹${formatAmountWithCommas(String(weekSavings))} saved to Gullak.`,
         status: 'mint',
       };
     }
@@ -368,7 +366,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   // 5. In-progress Safe Pace
   if (isBudgetMode && isCurrentWeek && safeDailyPace > 0) {
     return {
-      text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}/day remaining daily cushion through Sunday.`,
+      text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}/day left to spend until Sunday.`,
       status: 'mint',
     };
   }
@@ -376,7 +374,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   // 6. Default balanced summary
   if (transactionCount > 0) {
     return {
-      text: `Completed ${transactionCount} transactions this week with ₹${formatAmountWithCommas(String(Math.round(dailyAverageBurn)))}/day average burn.`,
+      text: `${transactionCount} transactions, ₹${formatAmountWithCommas(String(Math.round(dailyAverageBurn)))}/day on average.`,
       status: 'neutral',
     };
   }
@@ -494,7 +492,7 @@ export function computeWeekdayVsWeekendDynamics(
 
     return {
       mode: 'weekend_split',
-      title: 'WEEKEND VS WEEKDAY',
+      title: 'Weekend vs Weekday',
       headline,
       detail: `Sat–Sun ₹${formatAmountWithCommas(String(weekendAvg))}/day vs Mon–Fri ₹${formatAmountWithCommas(String(weekdayAvg))}/day`,
       pillText: `${weekendSharePercent}% on Sat-Sun`,
@@ -509,9 +507,9 @@ export function computeWeekdayVsWeekendDynamics(
 
   return {
     mode: 'daily_burn',
-    title: 'DAILY AVERAGE BURN',
+    title: 'Daily Average Burn',
     headline: `₹${formatAmountWithCommas(String(dailyAvg))} / day so far`,
-    detail: `Based on ${elapsedDays} active days this week`,
+    detail: `Over ${elapsedDays} active days`,
     pillText: `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left`,
     weekendSharePercent: 0,
   };
@@ -591,7 +589,7 @@ export function computeDayMatchedPreviousComparison(
     return {
       percentageChange: pct,
       isIncrease,
-      trendLabel: `${pct}% vs previous ${dayName}`,
+      trendLabel: `${formatSignedPercent(diff, pct)} vs previous ${dayName}`,
     };
   }
 
@@ -627,7 +625,7 @@ export function computeDayMatchedPreviousComparison(
   return {
     percentageChange: pct,
     isIncrease,
-    trendLabel: `${pct}% vs last week`,
+    trendLabel: `${formatSignedPercent(diff, pct)} vs last week`,
   };
 }
 

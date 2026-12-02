@@ -138,3 +138,6 @@ export const formatCompactCurrency = (
   return `${sign}₹${formattedNum}${suffix}`;
 };
 
+/** "+12%" / "−5%" for a change; "0%" with no sign when it rounds to nothing. */
+export const formatSignedPercent = (diff: number, pct: number): string =>
+  `${pct > 0 ? (diff > 0 ? '+' : '−') : ''}${pct}%`;
