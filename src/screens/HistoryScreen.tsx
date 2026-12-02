@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { View, Text, TextInput, LayoutChangeEvent, Alert } from 'react-native';
+import { View, Text, TextInput, LayoutChangeEvent, Alert, AppState } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { FlashListRef } from '@shopify/flash-list';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
@@ -14,6 +14,8 @@ import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useExpenseStore, Expense } from '../store/expenseStore';
+import { useUndoDeleteStore } from '../store/undoDeleteStore';
+import { UndoDeleteBar } from '../components/UndoDeleteBar';
 import { useCategoryStore, Category } from '../store/categoryStore';
 import { useDailyBudgetStore, GullakDeposit } from '../store/dailyBudgetStore';
 import Search from 'lucide-react-native/icons/search';
@@ -29,7 +31,7 @@ import { isAfter } from 'date-fns/isAfter';
 import { addDays } from 'date-fns/addDays';
 import * as Haptics from 'expo-haptics';
 import { TabParamList, RootStackParamList } from '../types';
-import { checkExpenseRemoval, checkDepositRemoval, depositRemovalMessage } from '../lib/removalCheck';
+import { checkExpenseRemoval, checkDepositRemoval, depositRemovedMessage } from '../lib/removalCheck';
 import { formatCurrency } from '../lib/formatters';
 import { isCountedIncome, isCountedExpense } from '../lib/transactionUtils';
 import { useScrollDirection } from '../hooks/useScrollDirection';
@@ -369,7 +371,14 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Flat rows for FlashList. `displayedSections` is always a prefix of the full list of days, so the
   // header row index of day k is the same in the paginated rows and in the full list.
-  const rows = useMemo(() => buildHistoryRows(displayedSections), [displayedSections]);
+  const allRows = useMemo(() => buildHistoryRows(displayedSections), [displayedSections]);
+  // Rows deleted via swipe stay out of the list while their delete waits in the Undo bar.
+  const hiddenIds = useUndoDeleteStore((s) => s.hiddenIds);
+  const scheduleRemoval = useUndoDeleteStore((s) => s.schedule);
+  const rows = useMemo(
+    () => (hiddenIds.length ? allRows.filter((r) => r.type === 'header' || !hiddenIds.includes(r.item.data.id)) : allRows),
+    [allRows, hiddenIds]
+  );
   const headerRowIndexBySection = useMemo(
     () => buildHeaderRowIndexes(filteredAndGroupedExpenses),
     [filteredAndGroupedExpenses]
@@ -559,7 +568,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     let text = '';
     let isIncomeOnly = false;
     if (section.totalSpent > 0 && section.totalIncome > 0) {
-      text = `−${formatCurrency(section.totalSpent)}  •  +${formatCurrency(section.totalIncome)}`;
+      text = `−${formatCurrency(section.totalSpent)}   +${formatCurrency(section.totalIncome)}`;
     } else if (section.totalSpent > 0) {
       text = `−${formatCurrency(section.totalSpent)}`;
     } else if (section.totalIncome > 0) {
@@ -572,7 +581,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     return (
       <View style={styles.sectionHeader}>
         <Text
-          style={[styles.sectionTitle, { color: colors.textMuted, fontFamily: FontFamily.bold }]}
+          style={[styles.sectionTitle, { color: colors.textMuted, fontFamily: FontFamily.semibold }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
@@ -586,7 +595,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
               color: isIncomeOnly
                 ? colors.mintText
                 : colors.textMuted,
-              fontFamily: FontFamily.bold,
+              fontFamily: FontFamily.semibold,
             },
           ]}
           numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
@@ -597,6 +606,14 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }, [colors, isDark]);
 
+  // Leaving the app inside the Undo window commits the waiting delete now (JS timers may pause in the background).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') void useUndoDeleteStore.getState().flush();
+    });
+    return () => sub.remove();
+  }, []);
+
   const handleItemPress = useCallback((expenseId: string) => {
     navigation.navigate('ExpenseDetail', { expenseId });
   }, [navigation]);
@@ -605,46 +622,59 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     navigation.navigate('GullakDepositDetail', { depositId });
   }, [navigation]);
 
-  const handleDeleteExpense = useCallback((expense: Expense) => {
-    const isIncome = expense.type === 'income';
-    const title = isIncome ? 'Delete Income?' : 'Delete Expense?';
+  // Swipe-delete has no dialog: the row animates out, the real delete waits in the Undo bar (undoDeleteStore).
+  // The money check runs before the animation (blocked = row stays) and again when the delete is committed.
+  const requestDeleteExpense = useCallback((expense: Expense): boolean => {
     const money = checkExpenseRemoval(expense.id, useExpenseStore.getState().expenses);
     if (money.blocked) {
       Alert.alert('Add Income First', money.blocked);
-      return;
+      return false;
     }
-    const message = `Delete this ${formatCurrency(expense.amount)} transaction?${money.warning}`;
+    return true;
+  }, []);
 
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          await deleteExpense(expense.id);
-          useDailyBudgetStore.getState().syncWithExpenses(useExpenseStore.getState().expenses);
-        },
+  const handleDeleteExpense = useCallback((expense: Expense) => {
+    setActiveSwipeId(null);
+    const money = checkExpenseRemoval(expense.id, useExpenseStore.getState().expenses);
+    scheduleRemoval({
+      id: expense.id,
+      message: `Deleted ${formatCurrency(expense.amount)}.${money.warning}`,
+      commit: async () => {
+        const again = checkExpenseRemoval(expense.id, useExpenseStore.getState().expenses);
+        if (again.blocked) {
+          Alert.alert('Could not delete', `${again.blocked} The item is back in your list.`);
+          return;
+        }
+        await deleteExpense(expense.id);
+        useDailyBudgetStore.getState().syncWithExpenses(useExpenseStore.getState().expenses);
       },
-    ]);
-  }, [deleteExpense]);
+    });
+  }, [deleteExpense, scheduleRemoval]);
 
-  const handleDeleteGullak = useCallback((deposit: GullakDeposit) => {
+  const requestDeleteGullak = useCallback((deposit: GullakDeposit): boolean => {
     const money = checkDepositRemoval(deposit.id);
     if (money.blocked) {
       Alert.alert('Add Income First', money.blocked);
-      return;
+      return false;
     }
-    Alert.alert('Remove Deposit', depositRemovalMessage(deposit), [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          await removeGullakDeposit(deposit.id);
-        },
+    return true;
+  }, []);
+
+  const handleDeleteGullak = useCallback((deposit: GullakDeposit) => {
+    setActiveSwipeId(null);
+    scheduleRemoval({
+      id: deposit.id,
+      message: depositRemovedMessage(deposit),
+      commit: async () => {
+        const again = checkDepositRemoval(deposit.id);
+        if (again.blocked) {
+          Alert.alert('Could not delete', `${again.blocked} The item is back in your list.`);
+          return;
+        }
+        await removeGullakDeposit(deposit.id);
       },
-    ]);
-  }, [removeGullakDeposit]);
+    });
+  }, [removeGullakDeposit, scheduleRemoval]);
 
   const [activeSwipeId, setActiveSwipeId] = useState<string | null>(null);
 
@@ -664,6 +694,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
           item={item.data}
           onPress={handleGullakPress}
           onDelete={handleDeleteGullak}
+          onDeleteRequest={requestDeleteGullak}
           colors={colors}
           isOpen={activeSwipeId === depositId}
           onSwipeOpen={handleSwipeOpen}
@@ -678,6 +709,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
         category={item.data.category_id ? categoryMap.get(item.data.category_id) : undefined}
         onPress={handleItemPress}
         onDelete={handleDeleteExpense}
+        onDeleteRequest={requestDeleteExpense}
         colors={colors}
         isOpen={activeSwipeId === expenseId}
         onSwipeOpen={handleSwipeOpen}
@@ -688,8 +720,10 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     categoryMap,
     handleItemPress,
     handleDeleteExpense,
+    requestDeleteExpense,
     handleGullakPress,
     handleDeleteGullak,
+    requestDeleteGullak,
     colors,
     activeSwipeId,
     handleSwipeOpen,
@@ -762,7 +796,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Header Row */}
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             History
           </Text>
           <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
@@ -850,6 +884,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
       </View>
+      <UndoDeleteBar bottom={navBarInset + 8} />
     </View>
   );
 };
