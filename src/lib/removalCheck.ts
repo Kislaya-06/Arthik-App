@@ -41,3 +41,9 @@ export const depositRemovalMessage = (deposit: { amount: number; source?: string
   deposit.source === 'income'
     ? `Move ${formatCurrency(deposit.amount)} back to your income?`
     : `Remove ${formatCurrency(deposit.amount)}? This money will leave your total balance.`;
+
+/** Same facts as `depositRemovalMessage`, in the past tense for the Undo bar. */
+export const depositRemovedMessage = (deposit: { amount: number; source?: string }): string =>
+  deposit.source === 'income'
+    ? `Withdrew ${formatCurrency(deposit.amount)}. It goes back to your income.`
+    : `Withdrew ${formatCurrency(deposit.amount)}. It leaves your total balance.`;

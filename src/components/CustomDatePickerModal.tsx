@@ -15,7 +15,7 @@ import { isToday as checkIsToday } from 'date-fns/isToday';
 import { isYesterday as checkIsYesterday } from 'date-fns/isYesterday';
 import { isSameDay } from 'date-fns/isSameDay';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontSize, FontFamily, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../lib/fontScale';
 import { PressableOpacity } from './ui/PressableOpacity';
 import { AppButton } from './ui/AppButton';
@@ -43,7 +43,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
   onClose,
   maxDate,
   minDate,
-  title = 'SELECT DATE',
+  title = 'Select date',
 }) => {
   const { colors } = useTheme();
   const scrim = useScrimColor();
@@ -173,7 +173,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
               <Text
                 style={[
                   styles.headerSubtitle,
-                  { color: colors.textSecondary, fontFamily: FontFamily.bold },
+                  { color: colors.textSecondary, fontFamily: FontFamily.semibold },
                 ]}
               >
                 {title}
@@ -181,7 +181,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
               <Text
                 style={[
                   styles.headerTitle,
-                  { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                  { color: colors.textPrimary, fontFamily: FontFamily.heading },
                 ]}
               >
                 {format(tempDate, 'EEE, d MMM yyyy')}
@@ -190,10 +190,10 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
             <View
               style={[
                 styles.iconBadge,
-                { backgroundColor: colors.mintGreenSoft },
+                { backgroundColor: colors.cardSubtle },
               ]}
             >
-              <CalendarIcon size={20} color={colors.mintGreen} />
+              <CalendarIcon size={20} color={colors.textSecondary} />
             </View>
           </View>
 
@@ -214,7 +214,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                   styles.shortcutChipText,
                   {
                     color: isCurrentSelectionToday ? '#1A2B4C' : colors.textPrimary,
-                    fontFamily: isCurrentSelectionToday ? FontFamily.bold : FontFamily.semibold,
+                    fontFamily: isCurrentSelectionToday ? FontFamily.semibold : FontFamily.semibold,
                   },
                 ]}
               >
@@ -238,7 +238,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                   styles.shortcutChipText,
                   {
                     color: isCurrentSelectionYesterday ? '#1A2B4C' : colors.textPrimary,
-                    fontFamily: isCurrentSelectionYesterday ? FontFamily.bold : FontFamily.semibold,
+                    fontFamily: isCurrentSelectionYesterday ? FontFamily.semibold : FontFamily.semibold,
                   },
                 ]}
               >
@@ -268,7 +268,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
             <Text
               style={[
                 styles.monthLabel,
-                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                { color: colors.textPrimary, fontFamily: FontFamily.semibold },
               ]}
             >
               {format(viewingDate, 'MMMM yyyy')}
@@ -298,7 +298,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                   maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
                   style={[
                     styles.dayOfWeekText,
-                    { color: colors.textMuted, fontFamily: FontFamily.bold },
+                    { color: colors.textMuted, fontFamily: FontFamily.semibold },
                   ]}
                 >
                   {d}
@@ -347,7 +347,7 @@ export const CustomDatePickerModal: React.FC<CustomDatePickerModalProps> = ({
                             ? colors.mintGreen
                             : colors.textPrimary,
                           fontFamily: cell.isSelected || cell.isTodayDate
-                            ? FontFamily.bold
+                            ? FontFamily.semibold
                             : FontFamily.semibold,
                         },
                       ]}
@@ -410,8 +410,6 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 11,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
     marginBottom: Spacing.micro,
   },
   headerTitle: {
@@ -501,6 +499,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   confirmButton: {
-    flex: 1.4,
+    flex: 1,
   },
 });

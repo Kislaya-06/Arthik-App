@@ -14,7 +14,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Bell from 'lucide-react-native/icons/bell';
 import Moon from 'lucide-react-native/icons/moon';
 import Sun from 'lucide-react-native/icons/sun';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import Smartphone from 'lucide-react-native/icons/smartphone';
 import Palette from 'lucide-react-native/icons/palette';
 import Info from 'lucide-react-native/icons/info';
 import LogOut from 'lucide-react-native/icons/log-out';
@@ -131,10 +131,10 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   if (isScheduledSwitch && pendingPlanChange) {
     if (pendingPlanChange.isEnabled) {
       const cLabel = pendingPlanChange.cadence.charAt(0).toUpperCase() + pendingPlanChange.cadence.slice(1);
-      const amtStr = pendingPlanChange.amount > 0 ? ` · ${formatCurrency(pendingPlanChange.amount)}` : '';
-      budgetSubtitle = `Activating tomorrow (${cLabel}${amtStr}) · Tap to cancel`;
+      const amtStr = pendingPlanChange.amount > 0 ? `, ${formatCurrency(pendingPlanChange.amount)}` : '';
+      budgetSubtitle = `${cLabel}${amtStr} starts tomorrow. Tap to cancel.`;
     } else {
-      budgetSubtitle = 'Switching to Pure Mode tomorrow · Tap to cancel';
+      budgetSubtitle = 'Pure Mode starts tomorrow. Tap to cancel.';
     }
   }
 
@@ -453,7 +453,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
           <View style={styles.profileInfo}>
             <Text
-              style={[styles.fullName, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+              style={[styles.fullName, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}
               numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
             >
               {fullName}
@@ -487,7 +487,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             accessibilityLabel="Edit profile"
           >
             <SquarePen size={13} color={colors.textPrimary} strokeWidth={2.2} />
-            <Text style={[styles.editProfileText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.editProfileText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
               Edit
             </Text>
           </Pressable>
@@ -546,7 +546,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.budgetInfo}>
               <View style={styles.budgetTitleRow}>
                 <Text
-                  style={[styles.budgetModeTitleText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+                  style={[styles.budgetModeTitleText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
                   numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
                 >
                   Smart Budget & Gullak
@@ -565,7 +565,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                 {budgetSubtitle}
                 {(isBudgetModeEnabled || isScheduledSwitch) && !isScheduledSwitch && (
                   <Text style={{ color: isDark ? colors.mintGreen : colors.forestGreen, fontFamily: FontFamily.semibold }}>
-                    {' '}· Edit
+                    {'  '}Edit
                   </Text>
                 )}
               </Text>
@@ -580,8 +580,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Settings, in three groups like the Ledger: Tracking / Appearance / Privacy & Help */}
         <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]} accessibilityRole="header">
-            TRACKING
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]} accessibilityRole="header">
+            Tracking
           </Text>
 
           {/* 1. Manage Categories */}
@@ -592,7 +592,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={[styles.iconContainer, { backgroundColor: colors.cardSubtle }]}>
               <Tag size={18} color={colors.textPrimary} />
             </View>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
               Manage Categories
             </Text>
             <ChevronRight size={18} color={colors.textSecondary} />
@@ -609,14 +609,14 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <View style={{ flex: 1, marginRight: Spacing.element }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.element }}>
-                <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.bold, fontSize: FontSize.body }]}>
+                <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.semibold, fontSize: FontSize.body }]}>
                   Automatic Logging
                 </Text>
                 <BetaPill small />
               </View>
               <Text style={{ fontSize: FontSize.caption, color: autoLogMode === 'live' && !autoLogAttention ? colors.mintGreenDark : colors.textSecondary, fontFamily: FontFamily.medium, marginTop: Spacing.nano }}>
                 {profileRowHint(autoLogMode, autoLogAttention)}
-                {autoLogPending > 0 ? ` · ${autoLogPending} to review` : ''}
+                {autoLogPending > 0 ? `, ${autoLogPending} to review` : ''}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />
@@ -628,7 +628,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={[styles.iconContainer, { backgroundColor: colors.cardSubtle }]}>
               <Bell size={18} color={colors.textPrimary} />
             </View>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
               Notifications
             </Text>
             <AnimatedToggle
@@ -640,8 +640,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]} accessibilityRole="header">
-            APPEARANCE
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]} accessibilityRole="header">
+            Appearance
           </Text>
 
           {/* 3. Theme Mode (Light, Dark, AMOLED) */}
@@ -650,18 +650,9 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               <View style={[styles.iconContainer, { backgroundColor: colors.cardSubtle }]}>
                 <Palette size={18} color={colors.textPrimary} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-                  Theme
-                </Text>
-                <Text style={{ fontSize: FontSize.caption, color: colors.textSecondary, fontFamily: FontFamily.medium, marginTop: Spacing.nano }}>
-                  {activeTheme === 'amoled'
-                    ? 'AMOLED (Pure Black)'
-                    : activeTheme === 'dark'
-                    ? 'Dark (Midnight)'
-                    : 'Light (Clean & Bright)'}
-                </Text>
-              </View>
+              <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
+                Theme
+              </Text>
             </View>
 
             {/* 3 Theme Choice Cards using unified SegmentedControl */}
@@ -670,7 +661,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                 options={[
                   { key: 'light', label: 'Light', icon: Sun },
                   { key: 'dark', label: 'Dark', icon: Moon },
-                  { key: 'amoled', label: 'AMOLED', icon: Sparkles },
+                  { key: 'amoled', label: 'AMOLED', icon: Smartphone },
                 ]}
                 selectedKey={activeTheme}
                 onChange={(key) => setThemeMode(key as 'light' | 'dark' | 'amoled')}
@@ -685,11 +676,11 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               <Waves size={18} color={colors.textPrimary} />
             </View>
             <View style={{ flex: 1, marginRight: Spacing.element }}>
-              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.bold, fontSize: FontSize.body }]}>
+              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.semibold, fontSize: FontSize.body }]}>
                 Ambient Background
               </Text>
               <Text style={{ fontSize: FontSize.caption, color: colors.textSecondary, fontFamily: FontFamily.medium, marginTop: Spacing.nano }}>
-                Soft moving light at the top of screens
+                Soft light at the top
               </Text>
             </View>
             <AnimatedToggle
@@ -701,8 +692,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]} accessibilityRole="header">
-            PRIVACY & HELP
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]} accessibilityRole="header">
+            Privacy & help
           </Text>
 
           {/* 4. App Lock (Biometric) */}
@@ -711,11 +702,11 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               <ShieldCheck size={18} color={colors.textPrimary} />
             </View>
             <View style={{ flex: 1, marginRight: Spacing.element }}>
-              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.bold, fontSize: FontSize.body }]}>
+              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.semibold, fontSize: FontSize.body }]}>
                 App Lock
               </Text>
               <Text style={{ fontSize: FontSize.caption, color: colors.textSecondary, fontFamily: FontFamily.medium, marginTop: Spacing.nano }}>
-                Fingerprint or Device PIN
+                Fingerprint or PIN
               </Text>
             </View>
             <AnimatedToggle
@@ -732,7 +723,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={[styles.iconContainer, { backgroundColor: colors.cardSubtle }]}>
               <HelpCircle size={18} color={colors.textPrimary} />
             </View>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
               FAQs & Help
             </Text>
             <ChevronRight size={18} color={colors.textSecondary} />
@@ -747,7 +738,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={[styles.iconContainer, { backgroundColor: colors.cardSubtle }]}>
               <Info size={18} color={colors.textPrimary} />
             </View>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
               App Version
             </Text>
             {otaStatus === 'checking' ? (
@@ -773,7 +764,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         <AppButton size="cta"
           label="Delete Account"
           onPress={handleDeleteAccount}
-          variant="outline"
+          variant="ghost"
           loading={isDeleting}
           icon={<Trash2 size={16} color={destructiveTextColor} />}
           textStyle={{ color: destructiveTextColor }}

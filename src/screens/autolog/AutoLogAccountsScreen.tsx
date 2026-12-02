@@ -101,10 +101,10 @@ export const AutoLogAccountsScreen: React.FC<Props> = ({ navigation }) => {
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.acc, { color: colors.textPrimary }]}>
                     {a.nickname ? `${a.nickname} ` : ''}••••{a.last4} <Text style={{ color: colors.textSecondary, fontSize: FontSize.caption }}>{a.kind === 'card' ? 'Card' : 'Account'}</Text>
-                    {a.isNew && !a.tracked ? <Text style={{ color: colors.coralText, fontSize: FontSize.caption }}>  · New</Text> : null}
+                    {a.isNew && !a.tracked ? <Text style={{ color: colors.coralText, fontSize: FontSize.caption }}>  New</Text> : null}
                   </Text>
                   <Text style={[styles.sub, { color: colors.textSecondary }]}>
-                    {a.msgCount > 0 ? `Seen in ${a.msgCount} message${a.msgCount === 1 ? '' : 's'} · ` : ''}
+                    {a.msgCount > 0 ? `Seen in ${a.msgCount} message${a.msgCount === 1 ? '' : 's'}, ` : ''}
                     {a.lastSeen ? `Last activity ${dateTime(a.lastSeen)}` : 'No recent activity found'}
                   </Text>
                   <View style={styles.links}>
@@ -175,9 +175,9 @@ export const AutoLogAccountsScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: Spacing.gutter },
-  bank: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  bank: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.heading, marginBottom: Spacing.micro },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.group, gap: Spacing.group },
-  acc: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  acc: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.nano },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.block, marginTop: Spacing.element },
   linkText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, textDecorationLine: 'underline' },

@@ -57,13 +57,13 @@ describe('budgetModeUtils (pure helpers)', () => {
     });
 
     it('formats cadence and amount correctly when mode is ON', () => {
-      expect(formatCadenceBudgetSubtitle(true, 'daily', 500)).toBe('Daily · ₹500');
-      expect(formatCadenceBudgetSubtitle(true, 'weekly', 7000)).toBe('Weekly · ₹7,000');
-      expect(formatCadenceBudgetSubtitle(true, 'monthly', 30000)).toBe('Monthly · ₹30,000');
+      expect(formatCadenceBudgetSubtitle(true, 'daily', 500)).toBe('Daily, ₹500');
+      expect(formatCadenceBudgetSubtitle(true, 'weekly', 7000)).toBe('Weekly, ₹7,000');
+      expect(formatCadenceBudgetSubtitle(true, 'monthly', 30000)).toBe('Monthly, ₹30,000');
     });
 
     it('returns Set budget when amount is 0 or unconfigured', () => {
-      expect(formatCadenceBudgetSubtitle(true, 'weekly', 0)).toBe('Weekly · Set budget');
+      expect(formatCadenceBudgetSubtitle(true, 'weekly', 0)).toBe('Weekly, set budget');
     });
   });
 

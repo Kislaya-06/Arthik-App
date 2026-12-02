@@ -41,7 +41,7 @@ import { isCountedExpense } from '../lib/transactionUtils';
 import { MoneyExplainerTopic } from '../lib/moneyExplainerContent';
 import { MoneyHelpBadge, MoneyExplainerModal } from './MoneyExplainerModal';
 import { CadenceSwitchModal } from './CadenceSwitchModal';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, Motion, ScreenHue } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, Motion, ScreenHue } from '../config/theme';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useScrimColor } from '../hooks/useScrimColor';
@@ -498,6 +498,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
                   {isBudgetModeEnabled ? 'Change Budget Plan' : 'Set Smart Budget'}
                 </Text>
                 <MoneyHelpBadge
+                  color="rgba(255, 255, 255, 0.8)"
                   style={{ marginLeft: Spacing.element }}
                   onPress={() => setShowMoneyExplainer(true)}
                 />
@@ -539,7 +540,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
                     Scheduled Change Pending
                   </Text>
                   <Text style={[styles.pendingBannerSubtitle, { color: 'rgba(255, 255, 255, 0.85)' }]}>
-                    {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)} · ${formatCurrency(pendingChange.amount)} (${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)})`}
+                    {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)} (${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)})`}
                   </Text>
                 </View>
                 <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
@@ -731,7 +732,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: FontSize.cta,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   modalSubtitle: {
     fontSize: 13,
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   },
   pendingBannerTitle: {
     fontSize: 12,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   pendingBannerSubtitle: {
     fontSize: 11,
@@ -760,13 +761,13 @@ const styles = StyleSheet.create({
   cancelPendingBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: BorderRadius.pill,
     backgroundColor: 'rgba(239, 68, 68, 0.12)',
     marginLeft: 8,
   },
   cancelPendingText: {
     fontSize: 11,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     color: '#DC2626',
   },
   cadenceToggleContainer: {
@@ -816,6 +817,7 @@ const styles = StyleSheet.create({
   modalAmountDisplay: {
     flex: 1,
     fontSize: 26,
+    letterSpacing: amountTracking(26),
     fontFamily: FontFamily.bold,
   },
   modalActionRow: {
@@ -832,7 +834,7 @@ const styles = StyleSheet.create({
   },
   modalCancelText: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   modalSaveBtn: {
     flex: 1,

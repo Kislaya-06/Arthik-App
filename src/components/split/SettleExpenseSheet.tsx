@@ -10,7 +10,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { useTheme } from '../../store/themeStore';
 import { recordMoneyBack } from '../../store/expense/moneyBack';
 import { formatCurrency, round2 } from '../../lib/formatters';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, LetterSpacing } from '../../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../../config/theme';
 
 export interface SettleExpenseTarget {
   expenseId: string;
@@ -102,7 +102,7 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
         <View style={styles.footerWrap}>
           {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
           <AppButton
-            label={`Confirm Paid · ${formatCurrency(settleAmount)}`}
+            label={`Confirm paid, ${formatCurrency(settleAmount)}`}
             variant="primary"
             size="cta"
             loading={busy}
@@ -115,15 +115,9 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
       <View style={styles.contentWrap}>
         {/* Context / Target pill badge */}
         <View
-          style={[
-            styles.contextBadge,
-            {
-              backgroundColor: isDark ? 'rgba(184, 224, 200, 0.12)' : colors.mintGreenSoft,
-              borderColor: isDark ? 'rgba(184, 224, 200, 0.25)' : colors.mintGreen,
-            },
-          ]}
+          style={styles.contextBadge}
         >
-          <Text style={[styles.contextPerson, { color: isDark ? colors.mintGreen : colors.forestGreen }]}>
+          <Text style={[styles.contextPerson, { color: colors.textPrimary }]}>
             {personName}
           </Text>
           <Text style={[styles.contextDot, { color: colors.textSecondary }]}>•</Text>
@@ -135,7 +129,7 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
         {/* Big Amount Display */}
         <View style={styles.amountContainer}>
           <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>
-            {isSingle ? 'SETTLEMENT AMOUNT' : 'TOTAL OUTSTANDING'}
+            {isSingle ? 'Amount to settle' : 'Total left'}
           </Text>
           <Text
             style={[
@@ -149,7 +143,7 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
 
         {/* Payment Mode Selector */}
         <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>RECEIVED VIA</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Received via</Text>
           <SegmentedControl
             options={[
               { key: 'upi', label: 'UPI' },
@@ -225,17 +219,13 @@ const styles = StyleSheet.create({
   contextBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.surface,
-    paddingVertical: Spacing.element,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
     alignSelf: 'flex-start',
     maxWidth: '100%',
     gap: Spacing.micro,
   },
   contextPerson: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   contextDot: {
     fontSize: FontSize.bodySmall,
@@ -250,12 +240,12 @@ const styles = StyleSheet.create({
     gap: Spacing.micro,
   },
   amountLabel: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: 0.5,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   amountValue: {
     fontSize: FontSize.display,
+    letterSpacing: amountTracking(FontSize.display),
     lineHeight: LineHeight.display,
     fontFamily: FontFamily.bold,
   },
@@ -263,9 +253,8 @@ const styles = StyleSheet.create({
     gap: Spacing.element,
   },
   sectionLabel: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   infoCard: {
     borderRadius: BorderRadius.card,

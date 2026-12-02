@@ -50,7 +50,7 @@ describe('groupSavingsHistory', () => {
 
   it('weeks start on Monday, keep newest-first order, and label this / last week', () => {
     const groups = groupSavingsHistory(items, 'week', TODAY);
-    expect(groups.map((g) => g.label)).toEqual(['THIS WEEK', 'LAST WEEK', '2 – 8 NOV', '29 DEC 2025 – 4 JAN 2026']);
+    expect(groups.map((g) => g.label)).toEqual(['This week', 'Last week', '2 – 8 Nov', '29 Dec 2025 – 4 Jan 2026']);
     expect(groups[0].items.map((i) => i.id)).toEqual(['daily_2026-11-19', 'dep_2026-11-18', 'daily_2026-11-17']);
   });
 
@@ -68,7 +68,7 @@ describe('groupSavingsHistory', () => {
       'month',
       TODAY
     );
-    expect(groups.map((g) => g.label)).toEqual(['THIS MONTH', 'OCTOBER', 'DECEMBER 2025']);
+    expect(groups.map((g) => g.label)).toEqual(['This month', 'October', 'December 2025']);
   });
 
   it('paise totals are rounded to 2 decimals (no float drift)', () => {
@@ -101,7 +101,7 @@ describe('groupTotalText (same look as the History day headers)', () => {
   it('saved only, over only, both, nothing', () => {
     expect(groupTotalText({ savedTotal: 1750, overTotal: 0 })).toEqual({ text: '+₹1,750', tone: 'income' });
     expect(groupTotalText({ savedTotal: 0, overTotal: 120 })).toEqual({ text: '−₹120', tone: 'expense' });
-    expect(groupTotalText({ savedTotal: 500, overTotal: 50.5 })).toEqual({ text: '−₹50.50  •  +₹500', tone: 'mixed' });
+    expect(groupTotalText({ savedTotal: 500, overTotal: 50.5 })).toEqual({ text: '−₹50.50   +₹500', tone: 'mixed' });
     expect(groupTotalText({ savedTotal: 0, overTotal: 0 })).toEqual({ text: '₹0', tone: 'zero' });
   });
 });

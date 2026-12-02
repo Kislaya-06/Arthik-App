@@ -23,7 +23,8 @@ import {
   planRoll,
   splitRollingStyles,
 } from '../lib/rollingText';
-import { getAdvanceEm, getMaxDigitEm, measureTextWidth } from '../lib/quicksandMetrics';
+import { getAdvanceEm, getMaxDigitEm, measureTextWidth } from '../lib/fontMetrics';
+import { amountTracking } from '../config/theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 
 function useSafeIsFocused(): boolean {
@@ -54,7 +55,7 @@ function useSafeIsFocused(): boolean {
  * adjustsFontSizeToFit did. If `fitWidth` is omitted but `minScale` is set, the component measures its own
  * container, which then MUST have a width that does not depend on its content (flex: 1 / stretch).
  *
- * Only Quicksand is supported (widths come from lib/quicksandMetrics.ts).
+ * Only Figtree (FontFamily regular / medium / semibold / bold) is supported: widths come from lib/fontMetrics.ts.
  */
 
 export interface RollingTextProps {
@@ -83,11 +84,13 @@ interface DigitWheelProps {
   fontSize: number;
   lineHeight: number;
   family?: string;
+  /** Letter spacing in em: it narrows the cell, the glyph itself stays centred and unclipped. */
+  trackingEm: number;
   textStyle: TextStyle;
   delay: number;
 }
 
-const DigitWheel: React.FC<DigitWheelProps> = React.memo(({ roll, fontSize, lineHeight, family, textStyle, delay }) => {
+const DigitWheel: React.FC<DigitWheelProps> = React.memo(({ roll, fontSize, lineHeight, family, trackingEm, textStyle, delay }) => {
   // Continuous linear travel:
   // When roll.dir === 1 (up): glyphs ascend from roll.from to roll.to. TranslateY moves 0 -> -roll.travel * lineHeight.
   // When roll.dir === -1 (down): glyphs descend from roll.from to roll.to. TranslateY moves -roll.travel * lineHeight -> 0.
@@ -96,7 +99,7 @@ const DigitWheel: React.FC<DigitWheelProps> = React.memo(({ roll, fontSize, line
   const endY = roll.dir === 1 ? -roll.travel * lineHeight : 0;
   const translateY = useAnimatedValue(startY);
 
-  const cellWidth = getAdvanceEm(family, String(roll.to)) * fontSize; // identical to the resting digit's width
+  const cellWidth = (getAdvanceEm(family, String(roll.to)) + trackingEm) * fontSize; // identical to the resting digit's width
   const boxWidth = getMaxDigitEm(family) * fontSize; // wide enough that no digit is clipped sideways
 
   const glyphs = useMemo(() => getWheelGlyphs(roll), [roll]);
@@ -157,11 +160,13 @@ interface StaticDigitProps {
   fontSize: number;
   lineHeight: number;
   family?: string;
+  /** Letter spacing in em: it narrows the cell, the glyph itself stays centred and unclipped. */
+  trackingEm: number;
   textStyle: TextStyle;
 }
 
-const StaticDigit: React.FC<StaticDigitProps> = React.memo(({ digit, fontSize, lineHeight, family, textStyle }) => {
-  const cellWidth = getAdvanceEm(family, digit) * fontSize;
+const StaticDigit: React.FC<StaticDigitProps> = React.memo(({ digit, fontSize, lineHeight, family, trackingEm, textStyle }) => {
+  const cellWidth = (getAdvanceEm(family, digit) + trackingEm) * fontSize;
   const boxWidth = getMaxDigitEm(family) * fontSize;
   return (
     <View style={{ width: cellWidth, height: lineHeight }}>
@@ -207,18 +212,19 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
   const family = flat.fontFamily;
   const baseSize = flat.fontSize ?? 14;
   const fontScale = PixelRatio.getFontScale();
+  const trackingEm = amountTracking(baseSize) / baseSize;
 
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const available = fitWidth ?? measuredWidth;
 
-  // Fit to width (replaces adjustsFontSizeToFit): scale from the exact Quicksand glyph widths.
+  // Fit to width (replaces adjustsFontSizeToFit): scale from the exact Figtree glyph widths.
   const scale = useMemo(() => {
     if (!minScale || !(available > 0)) return 1;
-    const natural = measureTextWidth(text, family, baseSize * fontScale);
+    const natural = measureTextWidth(text, family, baseSize * fontScale, trackingEm);
     if (!(natural > 0)) return 1;
     if (natural <= available * 1.02) return 1;
     return Math.max(minScale, Math.min(1, (available * 0.985) / natural));
-  }, [minScale, available, text, family, baseSize, fontScale]);
+  }, [minScale, available, text, family, baseSize, fontScale, trackingEm]);
 
   const fontSize = baseSize * scale * fontScale;
   const lineHeight = Math.round((flat.lineHeight ? flat.lineHeight : baseSize * 1.28) * scale * fontScale);
@@ -234,6 +240,8 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
       fontSize,
       lineHeight,
       includeFontPadding: false,
+      fontVariant: ['tabular-nums'],
+      letterSpacing: 0,
     }),
     [pureTextStyle, fontSize, lineHeight]
   );
@@ -304,7 +312,7 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
           allowFontScaling={false}
           numberOfLines={1}
           ellipsizeMode="clip"
-          style={[textStyle, styles.glyphText, { height: lineHeight }]}
+          style={[textStyle, styles.glyphText, { height: lineHeight, letterSpacing: trackingEm * fontSize }]}
         >
           {run}
         </Text>
@@ -325,6 +333,7 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
             fontSize={fontSize}
             lineHeight={lineHeight}
             family={family}
+            trackingEm={trackingEm}
             textStyle={textStyle}
             delay={ROLL_STAGGER_MS * order++}
           />
@@ -335,6 +344,7 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
             fontSize={fontSize}
             lineHeight={lineHeight}
             family={family}
+            trackingEm={trackingEm}
             textStyle={textStyle}
           />
         )
@@ -347,7 +357,7 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
   flush();
 
   // Clip only when the text is genuinely wider than its slot (even at minScale); otherwise let wheel glyphs overhang freely.
-  const needsClip = !!minScale && fitWidth !== undefined && available > 0 && measureTextWidth(text, family, fontSize) > available * 1.01;
+  const needsClip = !!minScale && fitWidth !== undefined && available > 0 && measureTextWidth(text, family, fontSize, trackingEm) > available * 1.01;
 
   const content = (
     <View style={[styles.row, { height: lineHeight }, needsClip ? { maxWidth: available, overflow: 'hidden' } : null]}>

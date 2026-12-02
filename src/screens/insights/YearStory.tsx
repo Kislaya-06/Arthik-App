@@ -14,14 +14,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { parseISO } from 'date-fns/parseISO';
 import { format } from 'date-fns/format';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import BookOpen from 'lucide-react-native/icons/book-open';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import X from 'lucide-react-native/icons/x';
 import { PressableOpacity } from '../../components/ui/PressableOpacity';
 import { AppButton } from '../../components/ui/AppButton';
+import { GradientIconBadge } from '../../components/GradientIconBadge';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 import { useTheme } from '../../store/themeStore';
-import { BorderRadius, FontFamily, FontSize, LetterSpacing, ScreenHue, Spacing } from '../../config/theme';
+import { amountTracking, BorderRadius, FontFamily, FontSize, LetterSpacing, ScreenHue, Spacing } from '../../config/theme';
 import { formatCurrency } from '../../lib/formatters';
 import type { YearStorySlide } from '../../lib/insights/yearStory';
 import type { Category } from '../../store/categoryStore';
@@ -49,27 +50,27 @@ const Gradient = ({ id, size }: { id: string; size?: { width: number; height: nu
 // ─── Banner ─────────────────────────────────────────────────────────────────
 
 export const YearStoryBanner: React.FC<{ year: number; onPress: () => void }> = ({ year, onPress }) => {
-  const { colors } = useTheme();
-  const ink = colors.forestGreen; // deep ink on the coral hue, like the active pills
+  const { colors, isDark } = useTheme();
   return (
     <PressableOpacity
       activeOpacity={PRESS_DIM_OPACITY}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Your ${year} in Arthik. Open your year story.`}
-      style={styles.banner}
+      style={[styles.banner, { backgroundColor: colors.card, borderColor: colors.border }]}
     >
-      <Gradient id="yearStoryBanner" />
-      <Sparkles size={22} color={ink} />
+      <GradientIconBadge size={40} color={ScreenHue.insights.from} isDark={isDark}>
+        {({ iconColor }) => <BookOpen size={20} color={iconColor} strokeWidth={2.2} />}
+      </GradientIconBadge>
       <View style={styles.bannerText}>
-        <Text style={[styles.bannerTitle, { color: ink }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.bannerTitle, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
           Your {year} in Arthik
         </Text>
-        <Text style={[styles.bannerSub, { color: ink }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.bannerSub, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
           See your year in a few taps
         </Text>
       </View>
-      <ChevronRight size={20} color={ink} />
+      <ChevronRight size={20} color={colors.textSecondary} />
     </PressableOpacity>
   );
 };
@@ -82,16 +83,16 @@ function slideText(s: YearStorySlide, year: number, categories: Category[]): { l
       return {
         label: `In ${year} you spent`,
         big: formatCurrency(s.spent),
-        line: `${s.entries} entries logged${s.inflow > 0 ? ` · ${formatCurrency(s.inflow)} came in` : ''}`,
+        line: `${s.entries} entries logged${s.inflow > 0 ? `, ${formatCurrency(s.inflow)} came in` : ''}`,
       };
     case 'topCategory':
       return {
         label: 'Your top category',
         big: categories.find((c) => c.id === s.categoryId)?.name ?? 'Other',
-        line: `${formatCurrency(s.amount)} · ${Math.round(s.share * 100)}% of your spending`,
+        line: `${formatCurrency(s.amount)}, ${Math.round(s.share * 100)}% of spending`,
       };
     case 'topPlace':
-      return { label: 'Your top place', big: s.name, line: `${s.count} ${s.count === 1 ? 'time' : 'times'} · ${formatCurrency(s.total)}` };
+      return { label: 'Your top place', big: s.name, line: `${s.count} ${s.count === 1 ? 'time' : 'times'}, ${formatCurrency(s.total)}` };
     case 'noSpend':
       return {
         label: 'No-spend days',
@@ -216,7 +217,7 @@ export const YearStoryModal: React.FC<ModalProps> = ({ visible, year, slides, ca
               {index === last ? (
                 <AppButton label="Done" onPress={close} size="cta" variant="secondary" />
               ) : (
-                <Text style={[styles.hint, { color: ink }]}>Tap to continue · Swipe down to close</Text>
+                <Text style={[styles.hint, { color: ink }]}>Tap to continue</Text>
               )}
             </View>
           </Animated.View>
@@ -231,14 +232,14 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.group,
+    gap: Spacing.block,
     padding: Spacing.block,
     borderRadius: BorderRadius.card,
-    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
     marginTop: Spacing.surface,
   },
   bannerText: { flex: 1 },
-  bannerTitle: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  bannerTitle: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   bannerSub: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium, marginTop: Spacing.nano },
   progressRow: { flexDirection: 'row', gap: Spacing.micro, paddingHorizontal: Spacing.gutter },
   progressTrack: { flex: 1, height: 3, borderRadius: 2, overflow: 'hidden' },
@@ -250,10 +251,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.gutter,
     marginTop: Spacing.block,
   },
-  yearTag: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: LetterSpacing.label },
+  yearTag: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, letterSpacing: LetterSpacing.label },
   slideBody: { flex: 1, justifyContent: 'center', paddingHorizontal: Spacing.gutter },
   slideLabel: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.medium },
-  slideBig: { fontSize: FontSize.display, lineHeight: 42, fontFamily: FontFamily.bold, marginTop: Spacing.element },
+  slideBig: { fontSize: FontSize.display, letterSpacing: amountTracking(FontSize.display), lineHeight: 42, fontFamily: FontFamily.bold, marginTop: Spacing.element },
   slideLine: { fontSize: FontSize.body, fontFamily: FontFamily.medium, marginTop: Spacing.group, opacity: 0.85 },
   footer: { paddingHorizontal: Spacing.gutter },
   hint: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium, textAlign: 'center', opacity: 0.7 },

@@ -5,7 +5,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
 import { useTheme } from '../../store/themeStore';
 import { ScreenHeader as SharedScreenHeader } from '../ui/ScreenHeader';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, LetterSpacing, ControlHeight } from '../../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../../config/theme';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 
@@ -18,7 +18,7 @@ export const ScreenHeader: React.FC<{ title: string; onBack?: () => void; right?
 
 export const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle>; tone?: 'default' | 'mint' | 'peach' }> = ({ children, style, tone = 'default' }) => {
   const { colors, isDark } = useTheme();
-  const bg = tone === 'mint' ? colors.mintGreenSoft : tone === 'peach' ? colors.peachSoft : colors.card;
+  const bg = tone === 'mint' ? colors.cardSubtle : tone === 'peach' ? colors.peachSoft : colors.card;
   return (
     <View style={[styles.card, { backgroundColor: bg, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }, style]}>
       {children}
@@ -57,7 +57,7 @@ export const Bullet: React.FC<{ children: React.ReactNode; tone?: 'ok' | 'no' | 
 export const Reassurance: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { colors } = useTheme();
   return (
-    <View style={[styles.reassure, { backgroundColor: colors.mintGreenSoft, borderColor: colors.mintGreen }]}>
+    <View style={[styles.reassure, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
       <Text style={[styles.reassureText, { color: colors.textPrimary }]}>{children}</Text>
     </View>
   );
@@ -161,30 +161,30 @@ export const BetaPill: React.FC<{ small?: boolean }> = ({ small }) => {
 const styles = StyleSheet.create({
   beta: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },
   betaSmall: { paddingHorizontal: 6, paddingVertical: 1 },
-  betaText: { fontSize: FontSize.micro, fontFamily: FontFamily.bold, letterSpacing: 0.8 },
+  betaText: { fontSize: FontSize.micro, fontFamily: FontFamily.semibold, letterSpacing: 0.8 },
   card: { borderRadius: BorderRadius.card, padding: Spacing.surface, marginBottom: Spacing.group, elevation: 1 },
-  sectionLabel: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: LetterSpacing.label, textTransform: 'uppercase', marginBottom: Spacing.element },
+  sectionLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold, marginBottom: Spacing.element },
   body: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.medium },
-  heading: { fontSize: FontSize.titleMedium, lineHeight: LineHeight.titleMedium, fontFamily: FontFamily.bold, marginBottom: Spacing.element },
+  heading: { fontSize: FontSize.titleMedium, lineHeight: LineHeight.titleMedium, fontFamily: FontFamily.heading, marginBottom: Spacing.element },
   bulletRow: { flexDirection: 'row', marginTop: Spacing.element, gap: Spacing.element },
-  bulletMark: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold, width: 16, textAlign: 'center' },
+  bulletMark: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold, width: 16, textAlign: 'center' },
   bulletText: { flex: 1, fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.medium },
   reassure: { borderRadius: BorderRadius.input, borderWidth: 1, padding: Spacing.block, marginVertical: Spacing.group },
-  reassureText: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.bold },
+  reassureText: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.semibold },
   dotRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  dotLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  dotLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   navRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.row, gap: Spacing.group },
   navIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  navLabel: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  navLabel: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   navDetail: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.nano },
   badge: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  badgeText: { color: '#FFFFFF', fontSize: FontSize.micro, fontFamily: FontFamily.bold },
+  badgeText: { color: '#FFFFFF', fontSize: FontSize.micro, fontFamily: FontFamily.semibold },
   checkLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, paddingVertical: Spacing.element },
   checkLabel: { flex: 1, fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   fixBtn: { height: ControlHeight.compact, justifyContent: 'center', paddingHorizontal: Spacing.block, borderRadius: BorderRadius.pill },
-  fixText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
-  checkbox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  fixText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
+  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   stepDots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   stepDot: { height: 8, borderRadius: 4 },
   progressTrack: { height: 10, borderRadius: 5, overflow: 'hidden' },

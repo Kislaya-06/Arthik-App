@@ -13,7 +13,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import Download from 'lucide-react-native/icons/download';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import PackageCheck from 'lucide-react-native/icons/package-check';
@@ -25,7 +24,6 @@ import {
   FontSize,
   FontFamily,
   ControlHeight,
-  LetterSpacing,
 } from '../config/theme';
 import { useTheme } from '../store/themeStore';
 import { StatusBar } from 'expo-status-bar';
@@ -176,7 +174,7 @@ export const UpdateRequiredScreen: React.FC<UpdateRequiredScreenProps> = ({
             { backgroundColor: isDark ? 'rgba(184, 224, 200, 0.12)' : colors.mintGreenSoft, borderColor: colors.mintGreen },
           ]}
         >
-          <Sparkles size={40} color={colors.mintGreenDark} />
+          <Download size={40} color={colors.mintGreenDark} />
         </View>
 
         <Text style={[styles.title, { color: colors.textPrimary }]}>{title || 'Update Required'}</Text>
@@ -290,7 +288,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.surface,
   },
   title: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     fontSize: FontSize.titleLarge,
     textAlign: 'center',
     marginBottom: Spacing.element,
@@ -327,13 +325,11 @@ const styles = StyleSheet.create({
   },
   versionLabel: {
     fontFamily: FontFamily.semibold,
-    fontSize: FontSize.caption,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
+    fontSize: FontSize.bodySmall,
     marginBottom: Spacing.nano,
   },
   versionValue: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontSize: FontSize.body,
   },
   highlightsCard: {
@@ -418,7 +414,7 @@ const styles = StyleSheet.create({
     gap: Spacing.element,
   },
   linkText: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontSize: FontSize.caption,
     textAlign: 'center',
     textDecorationLine: 'underline',

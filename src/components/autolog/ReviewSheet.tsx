@@ -306,13 +306,7 @@ export const ReviewSheet: React.FC<Props> = ({
         <View style={styles.summaryRightCol}>
           {account ? (
             <View
-              style={[
-                styles.accountPill,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                  borderColor: colors.borderSubtle,
-                },
-              ]}
+              style={styles.accountPill}
             >
               <Text
                 style={[styles.accountPillText, { color: colors.textPrimary }]}
@@ -333,15 +327,15 @@ export const ReviewSheet: React.FC<Props> = ({
                 : 'SMS',
             ]
               .filter(Boolean)
-              .join(' · ')}
+              .join(', ')}
           </Text>
         </View>
       </View>
 
       {discovery ? (
-        <View style={[styles.discoveryBadge, { backgroundColor: colors.mintGreenSoft }]}>
-          <ShieldCheck size={12} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
-          <Text style={[styles.discoveryBadgeText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Discovery</Text>
+        <View style={styles.discoveryBadge}>
+          <ShieldCheck size={12} color={colors.textSecondary} />
+          <Text style={[styles.discoveryBadgeText, { color: colors.textSecondary }]}>Discovery</Text>
         </View>
       ) : null}
 
@@ -444,7 +438,7 @@ export const ReviewSheet: React.FC<Props> = ({
 
         {needsAmount && !discovery ? (
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>ENTER AMOUNT</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Amount</Text>
             <View style={[styles.amountBox, { backgroundColor: colors.inputBg }]}>
               <Text style={[styles.rupee, { color: colors.textSecondary }]}>₹</Text>
               <TextInput
@@ -461,7 +455,7 @@ export const ReviewSheet: React.FC<Props> = ({
 
         {!categoryOnly ? (
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>TRANSACTION TYPE</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Type</Text>
             <SegmentedControl
               options={TYPE_OPTIONS}
               selectedKey={type}
@@ -484,9 +478,9 @@ export const ReviewSheet: React.FC<Props> = ({
         {/* ── Category Section: Horizontal Scroll with Left/Right Fade Gradients ── */}
         <View style={[styles.categorySection, pickedPerson && styles.dimmedSection]} pointerEvents={pickedPerson ? 'none' : 'auto'}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.label, { color: colors.textSecondary, marginBottom: 0 }]}>CATEGORY</Text>
+            <Text style={[styles.label, { color: colors.textSecondary, marginBottom: 0 }]}>Category</Text>
             {chosenCategory ? (
-              <Text style={[styles.chosenLabel, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>
+              <Text style={[styles.chosenLabel, { color: colors.textPrimary }]}>
                 {chosenCategory.name}
               </Text>
             ) : null}
@@ -608,7 +602,7 @@ export const ReviewSheet: React.FC<Props> = ({
               styles.rememberText,
               {
                 color: colors.textPrimary,
-                fontFamily: remember ? FontFamily.bold : FontFamily.semibold,
+                fontFamily: remember ? FontFamily.semibold : FontFamily.semibold,
               },
             ]}
           >
@@ -623,7 +617,7 @@ export const ReviewSheet: React.FC<Props> = ({
             choose them, and the footer button then settles instead of saving income (SPL-005). */}
         {owingPeople.length > 0 && type === 'income' ? (
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>PAID BACK BY SOMEONE?</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Paid back by someone?</Text>
             <View style={{ gap: Spacing.element }}>
               {owingPeople.map((p) => {
                 const picked = pickedPersonKey === p.key;
@@ -662,13 +656,8 @@ export const ReviewSheet: React.FC<Props> = ({
                         {p.name}
                       </Text>
                       {p.matched ? (
-                        <View
-                          style={[
-                            styles.likelyTag,
-                            { backgroundColor: isDark ? 'rgba(184, 224, 200, 0.14)' : colors.mintGreenSoft },
-                          ]}
-                        >
-                          <Text style={[styles.likelyTagText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Likely match</Text>
+                        <View>
+                          <Text style={[styles.likelyTagText, { color: colors.textSecondary }]}>Likely match</Text>
                         </View>
                       ) : null}
                     </View>

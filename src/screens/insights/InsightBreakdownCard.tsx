@@ -1,12 +1,13 @@
 /**
- * A card with one stacked bar and its legend: "When you spend" (time of day) and "Where Gullak money came from".
- * Same card surface as BehavioralInsightRow so the Insights list reads as one family.
+ * A row with one stacked bar and its legend: "When you spend" (time of day) and "Where Gullak money came from".
+ * Sits inside <InsightList> next to BehavioralInsightRow, so the Insights list reads as one family.
  */
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../store/themeStore';
-import { BorderRadius, FontFamily, FontSize, LetterSpacing, Spacing } from '../../config/theme';
+import { FontFamily, FontSize, Spacing } from '../../config/theme';
 import { formatCurrency } from '../../lib/formatters';
+import { dustyColor } from '../../lib/colorUtils';
 
 export interface BreakdownSegment {
   label: string;
@@ -24,7 +25,7 @@ interface Props {
 }
 
 export const InsightBreakdownCard: React.FC<Props> = ({ title, headline, segments, extraLine, footnote }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const total = segments.reduce((s, x) => s + x.amount, 0);
   const shown = segments.filter((s) => s.amount > 0);
   const summary = shown.map((s) => `${s.label} ${formatCurrency(s.amount)}`).join(', ');
@@ -33,7 +34,7 @@ export const InsightBreakdownCard: React.FC<Props> = ({ title, headline, segment
     <View
       accessible
       accessibilityLabel={`${title}: ${headline}. ${summary}.${extraLine ? ` ${extraLine.label} ${formatCurrency(extraLine.amount)}.` : ''}${footnote ? ` ${footnote}` : ''}`}
-      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}
+      style={styles.card}
     >
       <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
         {title}
@@ -44,12 +45,12 @@ export const InsightBreakdownCard: React.FC<Props> = ({ title, headline, segment
 
       <View style={[styles.bar, { backgroundColor: colors.chartTrack }]}>
         {total > 0 &&
-          shown.map((s) => <View key={s.label} style={{ flex: s.amount / total, backgroundColor: s.color }} />)}
+          shown.map((s) => <View key={s.label} style={{ flex: s.amount / total, backgroundColor: dustyColor(s.color) }} />)}
       </View>
 
       {shown.map((s) => (
         <View key={s.label} style={styles.legendRow}>
-          <View style={[styles.dot, { backgroundColor: s.color }]} />
+          <View style={[styles.dot, { backgroundColor: dustyColor(s.color) }]} />
           <Text style={[styles.legendLabel, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
             {s.label}
           </Text>
@@ -83,18 +84,14 @@ export const InsightBreakdownCard: React.FC<Props> = ({ title, headline, segment
 const styles = StyleSheet.create({
   card: {
     padding: Spacing.block,
-    borderRadius: BorderRadius.card,
-    marginBottom: Spacing.group,
   },
   title: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: 12.5,
+    fontFamily: FontFamily.medium,
   },
   headline: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     marginTop: Spacing.micro,
   },
   bar: {
@@ -129,7 +126,7 @@ const styles = StyleSheet.create({
   },
   legendAmount: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   footnote: {
     fontSize: FontSize.caption,

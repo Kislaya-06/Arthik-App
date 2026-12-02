@@ -1,5 +1,5 @@
 import { StyleSheet, Platform } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../config/theme';
 
 export const styles = StyleSheet.create({
   modalOverlay: {
@@ -45,12 +45,13 @@ export const styles = StyleSheet.create({
   },
   celebrationAmount: {
     fontSize: 26,
+    letterSpacing: amountTracking(26),
     fontFamily: FontFamily.bold,
     marginBottom: Spacing.nano,
   },
   celebrationTitle: {
     fontSize: FontSize.cta,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     marginBottom: Spacing.micro,
   },
   celebrationSub: {
@@ -83,7 +84,7 @@ export const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: FontSize.cta,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   modalSubtitle: {
     fontSize: 13,
@@ -121,7 +122,7 @@ export const styles = StyleSheet.create({
   },
   sourceTitle: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     flexShrink: 1,
     marginRight: Spacing.element,
   },
@@ -131,16 +132,12 @@ export const styles = StyleSheet.create({
     lineHeight: 17,
   },
   badgePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
     flexShrink: 1,
     maxWidth: '55%',
   },
   badgeText: {
-    fontSize: 11,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.semibold,
   },
   fullWidthCancelBtn: {
     height: ControlHeight.cta,
@@ -187,6 +184,7 @@ export const styles = StyleSheet.create({
   },
   modalAmountText: {
     fontSize: 28,
+    letterSpacing: amountTracking(28),
     fontFamily: FontFamily.bold,
   },
   presetsRow: {
@@ -204,7 +202,7 @@ export const styles = StyleSheet.create({
   },
   presetChipText: {
     fontSize: 13,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   noteInput: {
     borderWidth: 1,
@@ -242,7 +240,7 @@ export const styles = StyleSheet.create({
   },
   modalCancelText: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   modalSaveBtn: {
     flex: 1.3,

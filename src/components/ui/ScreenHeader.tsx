@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     textAlign: 'center',
   },
   right: {

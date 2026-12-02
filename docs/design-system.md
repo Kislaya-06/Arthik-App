@@ -1,9 +1,9 @@
 # Arthik — Unified Design System & UI Specification
 
 > **Document Type:** Canonical Human & AI Agent Design System Specification (Contract & Usage Guide)  
-> **Target Framework:** React Native 0.86 + Expo SDK 57 (Android-first, Quicksand Typography)  
+> **Target Framework:** React Native 0.86 + Expo SDK 57 (Android-first, Figtree text + Quicksand headings)  
 > **Status:** Single Approved Source of Truth for all UI, Styling, and Interaction Design  
-> **Last Updated:** November 2026 (v2.1.0, UI consistency pass: token tables re-synced with `theme.ts`, header / press / button / scrim rules)
+> **Last Updated:** December 2026 (v2.1.0, [ADR 0026](adr/0026-two-fonts-sentence-case-scarce-mint.md): two fonts, sentence case, mint only for actions)
 
 ---
 
@@ -34,7 +34,10 @@ The Arthik Design System is governed by two complementary layers of authority:
 4. **Premium, not boxy:** Use generous whitespace, crisp typography, precise alignment, subtle surfaces, and progressive disclosure before adding another card or border.
 5. **One visual language across themes:** Light, Dark, and AMOLED change colors and contrast, never layout hierarchy or component anatomy.
 6. **Reusable primitives before screen-specific styles:** Recurring patterns belong in shared components (`src/components/ui/`) rather than ad-hoc inline styles.
-7. **Accessibility is foundational:** Minimum 44dp touch targets, readable contrast in all 3 themes, scalable text, and clear feedback states.
+7. **Mint is scarce:** mint means tappable, selected or money in (plus Gullak badges). Plain information is neutral (`textSecondary` on `cardSubtle`).
+8. **A pill can be tapped:** the pill shape is for buttons, filters and choices. A status, date, share or note is plain text of at least 12px, coloured only when it is good (`mintText`) or a warning (`coralText`).
+9. **One filled button per screen:** every other action is a text link (`mintText`), `outline` or `ghost`.
+10. **Accessibility is foundational:** Secondary text is at least 4.5:1. Minimum 44dp touch targets, readable contrast in all 3 themes, scalable text, and clear feedback states.
 
 ---
 
@@ -65,17 +68,19 @@ Arthik enforces a strict **4/8-point spatial grid**. Numeric values reflect recu
 
 ## 4. Typography Scale & Font Architecture
 
-Typography is set exclusively in **Quicksand** via `@expo-google-fonts/quicksand`. The scale is strictly role-based.
+Two fonts. **Quicksand Bold** (`FontFamily.heading`) is only for names and titles of 18px and up. **Figtree** is everything else, amounts included: it reads better at small sizes and its digits can have equal widths (`fontVariant: ['tabular-nums']`, always on for `AmountText` and `RollingText`). The scale is strictly role-based.
 
 ### Typography Tokens (`FontSize` & `FontFamily` in `src/config/theme.ts`)
 
-Font weights: `FontFamily.regular` (400), `FontFamily.medium` (500), `FontFamily.semibold` (600), `FontFamily.bold` (700).
+Font weights: `FontFamily.regular` (400), `FontFamily.medium` (500), `FontFamily.semibold` (600), `FontFamily.bold` (700), all Figtree; `FontFamily.heading` is Quicksand 700.
+
+**Bold is scarce (ADR 0026):** `FontFamily.bold` is only for amounts and numbers of 20px and up, the labels of filled / full-width buttons and dialog buttons, keypad keys, the ring's number and badge initials. Row titles, row amounts, labels, pills, chips and text links are `semibold`; helper text is `medium`.
 
 | Token Name | Size | Line Height | Semantic Role |
 | :--- | :--- | :--- | :--- |
 | `FontSize.micro` | `11px` | `LineHeight.micro` 14 | Chart axis labels, compact calendar cell dates, badge text |
-| `FontSize.caption` | `12px` | `LineHeight.caption` 16 | Uppercase section labels, timestamps, compact tags, status pills |
-| `FontSize.bodySmall` | `14px` | `LineHeight.bodySmall` 18 | Secondary body text, subtitles, helper notes, compact button labels |
+| `FontSize.caption` | `12px` | `LineHeight.caption` 16 | Timestamps, compact tags, status pills |
+| `FontSize.bodySmall` | `14px` | `LineHeight.bodySmall` 18 | Section and field labels (semibold, sentence case), secondary body text, subtitles, helper notes, compact button labels |
 | `FontSize.body` | `16px` | `LineHeight.body` 22 | Body text, input text, row labels, 48px button labels, paired 60px sheet buttons |
 | `FontSize.titleSmall` | `18px` | `LineHeight.titleSmall` 24 | Single full-width 60px CTA labels, prominent alert titles |
 | `FontSize.titleMedium` | `20px` | `LineHeight.titleMedium` 26 | **Pushed-page header titles**, modal / sheet titles, section titles |
@@ -91,9 +96,11 @@ Intermediate literals (`11`, `13`, `15`) are allowed only where §9.3 of `AGENTS
 
 | Token Name | Value | Semantic Role |
 | :--- | :--- | :--- |
-| `LetterSpacing.label` | `0.8px` | Every small UPPERCASE label: section labels ("CATEGORY", "EXPENSES"), form field labels, card captions ("TOTAL SPENT", "YOU WILL GET BACK"), sheet section headers |
+| `LetterSpacing.label` | `0.8px` | Only the small tag on the Year Story slides |
 
-Weight stays with the label's own role (bold for section labels, medium / semibold for form labels). Badges (`BETA`, pill counts), chart labels and fixed-size strip tiles keep their own tuned spacing: they are fixed shapes and wider tracking could push the text out. `tests/uiConsistency.test.ts` fails if a caption-size uppercase label uses another value.
+**Big amounts are tight:** numbers of 20px and up use `amountTracking(fontSize)` (−2%); smaller ones have no tracking. `AmountText` and `RollingText` do it by themselves.
+
+Labels are **sentence case** without letter spacing ("Category", "You will get back"). Capitals are only for the segment badge, `BETA` and the ring's `SPENT`. `tests/uiConsistency.test.ts` fails if another file uses `textTransform: 'uppercase'`.
 
 ---
 
@@ -138,10 +145,10 @@ Corner radii reflect surface elevation and interaction roles.
 
 | Token Name | Value | Semantic Role | Intended Usage | Allowed Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `BorderRadius.input` | `16px` | Control & Container Radius | Text inputs, modal inputs, compact containers, section cards inside sheets | None |
-| `BorderRadius.card` | `24px` | Surface Radius | Major content cards, alert dialogs, settings cards | None |
-| `BorderRadius.cardLarge` | `28px` | Hero & Sheet Radius | Hero / summary cards, modal sheets, date picker, update dialog | None |
-| `BorderRadius.pill` | `9999px` | Stadium Pill Radius | Every button, segmented controls, filter pills, chips, floating capsule bar | None |
+| `BorderRadius.input` | `16px` | Control & Inner Box Radius | Inputs, boxes and banners inside a card or sheet | An auth input's 2px focus ring is 18 (16 + 2) |
+| `BorderRadius.card` | `24px` | Surface Radius | Every card on a page (hero and chart cards too), alert dialogs | None |
+| `BorderRadius.cardLarge` | `28px` | Sheet Radius | Sheets and popups only: modal sheets, the Add keypad panel, date picker, update dialog | None |
+| `BorderRadius.pill` | `9999px` | Stadium Pill Radius | Every button, segmented controls, filter pills, choice chips, floating capsule bar | Never on plain information (a status, date or share is text). `BETA` and count badges stay |
 
 Small badge corners (`4`–`8`) stay literal where no token fits (§9.3 of `AGENTS.md`).
 
@@ -192,16 +199,16 @@ Every centered dialog and bottom sheet dims the screen with the same theme value
 Home mint is the brand. Savings (Gullak) and Insights each keep one vivid hero colour (owner request 2026-11-21: the softened tints `#8267C1` / `#E0887B` looked dull and were reverted to the original hues):
 | Token | Value | Use |
 | :--- | :--- | :--- |
-| `ScreenHue.gullak.from` → `.to` | `#8B5CF6` → `#581C87` | Gullak hero card, Daily Allowance card, Deposit sheet, Budget edit sheet (gradient + solid fallback). White text is ~4.2:1 on `from` and higher towards `to`, so card text on it stays large or bold. |
+| `ScreenHue.gullak.from` → `.to` | `#8B5CF6` → `#581C87` | Gullak hero card, Deposit sheet, Budget edit sheet (gradient + solid fallback). The Daily Allowance card on Savings is a normal `colors.card` card since 2 Dec 2026 (violet only on its progress bar). White text is ~4.2:1 on `from` and higher towards `to`, so card text on it stays large or bold. |
 | `ScreenHue.gullak.ink` | `#5B21B6` | Violet used as text on white (Deposit button). Text on white pills inside the violet sheets uses `gullak.to`. |
 | `ScreenHue.insights.from` → `.to` | `#F07167` → `#FED0A8` | Insights spend hero card (dark text `#2D1E1E`). No decorative circles on it. |
-| (same hue) | | Insights year story banner and full-screen story (`src/screens/insights/YearStory.tsx`), text in `colors.forestGreen`. On Android the story's gradient is sized to the full screen so it also fills behind the navigation bar. |
+| (same hue) | | Insights full-screen year story (its entry on the Yearly tab is a normal `colors.card` card, so only the hero is coral) (`src/screens/insights/YearStory.tsx`), text in `colors.forestGreen`. On Android the story's gradient is sized to the full screen so it also fills behind the navigation bar. |
 
 The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same values. Never write these hex values in a component; import `ScreenHue`. Add Transaction passes `tone` by side: the Insights coral on Expense (spending), Home mint on Income. When a screen's tone changes, `AmbientBackground` fades the old wash + glow out over 240 ms (none with reduce motion).
 
 ### Pill & Container Surface Rule
 - **Segmented Control Containers:** Strictly use `colors.cardSubtle` with border `colors.borderSubtle`. Never use raw card background or pitch-black for pill tracks; tracks must maintain an elevated, subtle surface across all themes.
-- **Active Pill Contrast:** Active pill background uses `colors.mintGreen` or `colors.peachCoral`. Active label text must strictly use deep contrast `colors.forestGreen` (`#1A2B4C`) + `FontFamily.bold`. **Never use white or matching light text on an active pill.**
+- **Active Pill Contrast:** Active pill background uses `colors.mintGreen` or `colors.peachCoral`. Active label text must strictly use deep contrast `colors.forestGreen` (`#1A2B4C`) + `FontFamily.semibold`. **Never use white or matching light text on an active pill.**
 
 ---
 
@@ -237,12 +244,12 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
    - **Haptics**: selection tick only when the selection really changes (like `UISegmentedControl`); on iOS also a soft impact when the pill lands. Android gets the single tick only (no double buzz). Honours OS reduce-motion (snap, no stretch, no wait).
    - **`commitOnSettle`**: heavy screens (Home, Expense | Income, Insights, Savings history) receive `onChange` only when the pill has LANDED (both edges within 1px; exact per tap from `pillLandingMs`, ~300-350ms). A React commit during the glide pauses Reanimated's UI commits and freezes the pill, so nothing commits mid-glide. `PILL_COMMIT_MS` (= `PILL_SETTLE_MS`, 320ms) is only the fallback before the control is measured. The soft landing tick (iOS) fires at the same landing time. Rapid taps debounce clean. Any other touch delivers the pending value first (touch fence, `selectionCommitFence.ts`), so a form can never save a stale value. Cheap forms (Cash/UPI, Profile) report at once.
 4. **`<GradientIconBadge />`**:
-   - Mandatory for all category icons, feature badges, and Gullak/PiggyBank symbols. Pre-configured gradient pairs.
-   - **Grouped lists (Ledger pattern)**: long lists of similar rows (Ledger, Savings history, Notifications) are split into groups. Each group has an UPPERCASE label (`FontSize.caption`, `LetterSpacing.label`, bold, `textSecondary`) with an optional total on the right (History day-header wording "−₹X  •  +₹Y", `mintText` / `coralText`), then ONE card (`colors.card`, `borderSubtle`, `BorderRadius.card`) holding the rows, separated by a hairline `borderSubtle` divider (none under the last row). "See More" shows whole groups, never half a group. Dates inside a group skip the year when it is this year. Row amounts use `mintText` / `coralText`.
+   - Mandatory for all category icons, feature badges, and Gullak/PiggyBank symbols. Despite the name it is a quiet flat badge (2 Dec 2026, `getSubtleBadgeColors` in `src/lib/colorUtils.ts`): the colour keeps its hue but is dusty, never neon (saturation cut to 40%, max 0.45; fixed lightness 0.74 on Dark / AMOLED, 0.30 on Light), on a 14% wash of the same tone, so every badge has the same weight. No gradient, no rim light, so colour only draws the eye where it means something. Letters inside a badge (History row initial 22 bold, Ledger person initial 18 bold) are sized to read at a glance. The render-prop `iconColor` is the icon (or initial letter) colour.
+   - **Grouped lists (Ledger pattern)**: long lists of similar rows (Ledger, Savings history, Notifications) are split into groups. Each group has a sentence-case label ("This week", "Yesterday, 1 Dec"; `FontSize.bodySmall`, semibold, `textSecondary`, no capitals, no tracking since 2 Dec 2026) with an optional total on the right (History day-header wording "−₹X  •  +₹Y", `mintText` / `coralText`), then ONE card (`colors.card`, `borderSubtle`, `BorderRadius.card`) holding the rows, separated by a hairline `borderSubtle` divider (none under the last row). "See More" shows whole groups, never half a group. Dates inside a group skip the year when it is this year. Row amounts use `mintText` / `coralText`.
    - **Keypad (`KeyButton`, `keypad*` tokens)**: digits sit on the neutral key surface; operators (÷ × − +) use a soft mint tint with a mint sign, and delete a soft coral tint with a coral icon (Light: `#E8F5EC` / `#2E7A53`, `#FCE9E6` / `#B9473A`; Dark & AMOLED: 16% brand tints with `#B8E0C8` / `#F4B8AE`). Never solid fills: the amount and the Save button must lead.
    - **Insights cards**: every insight is a `BehavioralInsightRow`; a card that shows a split of one amount into 2+ parts (time of day, Gullak sources) uses `InsightBreakdownCard` (one part: a plain `BehavioralInsightRow` sentence, never a bar filled 100%) (`src/screens/insights/`): same card surface, one 10dp stacked bar in `CATEGORY_PALETTE` colours, a legend of the non-zero parts, an optional line kept out of the bar. Gullak parts and badges use `#ADEBB3` (§9.9).
-   - **No emoji as icons in data**: pills, badges and rows that show numbers or status use drawn icons (Lucide, `PiggyBankCoinIcon`, a coloured status dot), never emoji in the text (🐷 🟢 ⚠️ 🎉 📅 🪙 ✎ were removed in 2026-11). Insights pills pass `pillIcon: 'gullak' | 'onTrack' | 'highBurn'` to `BreathingStripShell` (INS-002). A one-off celebration title (e.g. "You're Up to Date 🎉") may keep its emoji.
-   - **Info badge (`MoneyHelpBadge`, `src/components/MoneyExplainerModal.tsx`)**: the small tappable circle next to a title that opens a "how it works" explainer. Brand mint gradient (`moneyBadge*` tokens) with a drawn SVG "i", announced as "How this works". It is information, so it never uses warning amber or a "!" (that reads as an error).
+   - **No emoji as icons in data**: pills, badges and rows that show numbers or status use drawn icons (Lucide, `PiggyBankCoinIcon`, a coloured status dot), never emoji in the text (🐷 🟢 ⚠️ 🎉 📅 🪙 ✎ were removed in 2026-11). The notes under the Insights numbers are plain text; `pillIcon: 'onTrack' | 'highBurn'` draws a status dot before them in `BreathingStripShell` (INS-002). A one-off celebration title (e.g. "You're Up to Date 🎉") may keep its emoji.
+   - **Info badge (`MoneyHelpBadge`, `src/components/MoneyExplainerModal.tsx`)**: the small tappable line icon (lucide `Info`) next to a title that opens a "how it works" explainer. `textSecondary` by default, white on the violet Gullak cards (`color` prop), announced as "How this works". It never uses mint, warning amber or a "!".
 5. **`<RollingText />`**:
    - Vertical odometer-style digit rolling animations on amount updates and screen focus across Home, Savings, and Insights.
    - Zero-flash planning: rolls are planned synchronously during render on frame 0, mounting `DigitWheel`s immediately from the old value to the new value with zero frames of static new text leaking to the display.
@@ -261,7 +268,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
    - Hardware-accelerated transform-only animation (`transform: [{ translateX: pillX.value }]`, static `left: 0`), preventing per-frame Android native relayout passes.
    - Apple-calibrated critically damped spring slide (`stiffness: 447.4, damping: 49, mass: 1, overshootClamping: true`) preserving pure stadium pill geometry (`BorderRadius.pill`) with zero scale distortion.
    - Synchronous touch-driven dispatch (`handleSelect` launches animation immediately on touch before `onChange` state updates).
-   - Zero-shift typography architecture: invisible bold placeholder (`hiddenPlaceholder` with `opacity: 0`, `FontFamily.bold`) locks tab width across medium/bold active weight transitions.
+   - Zero-shift typography architecture: invisible placeholder (`hiddenPlaceholder` with `opacity: 0`) locks tab width; the placeholder and both label layers use the same `FontFamily.semibold`.
    - Fixed outer container height `ControlHeight.standard` (`48px`), stadium pill geometry (`BorderRadius.pill`), with clipping `overflow: 'hidden'` preserving rounded ends.
 
 8. **`<Skeleton />`** (`src/components/ui/Skeleton.tsx`, motion numbers in `src/lib/skeletonMotion.ts`):
@@ -275,13 +282,14 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
    - Built on `react-native-gesture-handler` (`Gesture.Pan()`) with strict directional activation thresholds (`activeOffsetX([-10, 10])`, `failOffsetY([-8, 8])`) guaranteeing uninterrupted vertical scrolling in `@shopify/flash-list`.
    - Apple Fluid Interfaces architecture: `contextX` tracking to eliminate touch-start jumps, exponential momentum projection (`project(velocityX, 0.992)`), progressive rubber-banding (`rubberband(overshoot, ACTION_WIDTH * 1.4, 0.45)`), and ultra-snappy velocity handoff springs (`mass: 0.6, damping: 22, stiffness: 320`).
    - Dynamic expanding underlay (`Math.max(ACTION_WIDTH, -translateX.value)`) eliminating empty gaps during overswipe, accompanied by choreographed scale/opacity transitions and press compression (`scale: 0.92`).
+   - **Delete has no dialog** (owner-approved 2026-12-02): tap Delete → `onDeleteRequest` (money check, false = row stays) → the SAME red (`peachCoral`) button grows into the full-bleed row (corners square off, insets close; no second layer, so no blink) while the row slides out (240 ms ease-out) → the row folds to zero height (200 ms) → `onDelete` starts the 5 s Undo window (`UndoDeleteBar`, `src/store/undoDeleteStore.ts`). `resetKey` (the item id) clears a recycled cell. Reduced motion: no animation, the row just goes to the Undo bar.
    - Multi-row coordination (`isOpen`, `onSwipeOpen`, `onSwipeClose`) ensuring at most one row remains revealed at any moment across the feed.
    - Reveals a brand-aligned underlay action button (`colors.peachCoral` / `#F4B8AE` background with high-contrast `colors.forestGreen` / `#1A2B4C` icon and text) with tactile haptic feedback (`Haptics.ImpactFeedbackStyle.Light` on snap open, `Medium` on destructive press) and explicit confirmation dialog, protecting against accidental deletions.
 
 10. **`<AppAlertModal />`** (`src/components/ui/AppAlertModal.tsx`, store in `src/store/alertStore.ts`):
     - Unified, themed replacement for stock white Android `AlertDialog` across Light, Dark, and AMOLED themes.
     - Glassmorphic card styling (`BorderRadius.card`), WCAG AAA text contrast (`colors.textPrimary` bold 18px title, `colors.textSecondary` medium 14.5px message), and the shared scrim from `src/lib/scrim.ts` (`0.45` slate Light, `0.72` Dark, `0.88` AMOLED), the same one every popup uses.
-    - Apple-inspired spring physics (`scale: 0.93 -> 1.0`, `opacity: 0 -> 1` with damping 18, stiffness 260) with fast 130ms exit choreography.
+    - Ease-out motion, no spring and no bounce (`scale: 0.95 -> 1.0` over 200 ms on `(0.23, 1, 0.32, 1)`, `opacity: 0 -> 1`) with fast 130ms exit choreography.
     - Tactile pill buttons (`BorderRadius.pill`, 48px height): `0.96` press compression, `expo-haptics` tactile feedback, danger/mint/subtle variant styling from `src/lib/alertButtonPalette.ts`. Every button is >= 4.5:1 in all three themes: destructive is `#DC2626` + white in Light, `colors.danger` + dark text (`#1A2B4C`, AMOLED `#000`) in Dark/AMOLED (white on the soft red was 2.77:1). Button labels are capped at `FIXED_SHAPE_MAX_FONT_SCALE`.
     - Safe lifecycle: the first tap closes the dialog and every later tap is ignored (a double tap on Delete runs it once); the chosen action runs exactly once after the exit, even if the exit animation is interrupted; the entrance plays once per alert (`id`); an alert asked for while another is open is queued, not swapped in (the same title + message is ignored as a duplicate).
     - Edge-to-edge window (`statusBarTranslucent` + `navigationBarTranslucent`), so the scrim also dims the system navigation bar.
@@ -289,6 +297,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
     - Zero-touch runtime interception: `patchNativeAlert()` routes all legacy `Alert.alert` calls automatically.
 
 ### Home Card Details Sheet & Hero Card Geometry (`BrandedHeroCard`)
+- **Hero card content (2 Dec 2026):** no boxes inside the card. The caption under the amount ("of ₹250 daily allowance") is plain 13px text (red only when over), Available / Spent / Inflow / Outflow have no arrow circles, and the Gullak rollover row is a plain row under a hairline. Only the over-budget Gullak warning keeps a small tinted badge.
 - `HeroDetailsSheet` is a `BottomSheetModal` (with `swipeToDismiss`: grab handle 40×5, drag follows the finger, backdrop lightens with the drag, closes past 28% of the sheet height or on a flick > 900pt/s, otherwise springs back) with `colors.cardSubtle` section cards (`BorderRadius.input`, `Spacing.block`), caption section labels and `FontSize.bodySmall` rows. No new tokens.
 - The Home ring (`DonutChart`, used in BOTH Budget Mode and Pure Mode) sweeps on the UI thread via `useRingSweep`: from empty the first time it is shown, then it glides from where it is whenever the value changes (pill switch, new expense). Coming back to Home does NOT replay the sweep (an unchanged number stays still, like an instrument).
 - The ring shows the REAL spent percent (`UX-004`, `src/lib/heroRing.ts`): ₹460 of ₹250 = `184%`. Above 100% a second, darker lap (`#991B1B` over the `#EF4444` first lap) is drawn from the top, at most two laps; the text caps at `999%+`.
@@ -296,13 +305,13 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 - The card opens its breakdown: a 16px chevron after the title says so (no hint line under the card). The Recent Transactions link reads **See all ›**.
 - Splash: entrance/exit are single Reanimated clocks; the bloom is a full-screen centred layer above all splash content; handoff goes through the mint `SplashCover` (above the navigator, below the app-lock overlay). The Home card is a `Pressable` and keeps exactly one primary chip.
 - **Hero Card Subtext Chips Boundary Enclosure**: In `BrandedHeroCard`, `subtextContainer` is nested inside `topSection`, sharing the exact `paddingRight: podSize + GAP + 6` constraint to prevent chips from protruding into the top-right circular chart pod and SVG socket cutout.
-- **Fintech Gullak Alert Badges**: When money is drawn from Gullak, it renders as a dedicated alert badge (`gullakSpendingBadge`) with a `PiggyBankCoinIcon`, bold red typography (`#DC2626`), and `maxWidth: '100%'` with text truncation protection. If remaining income is zero, redundant `+₹0 income` chips are discarded in favor of the standalone Gullak chip.
+- **Money drawn from Gullak** is one line without a box (`gullakSpendingBadge`): a `PiggyBankCoinIcon`, semibold red typography (`#DC2626`), and `maxWidth: '100%'` with text truncation protection. If remaining income is zero, the `+₹0 income` text is not shown, only the Gullak line.
 
 ### Expense Detail actions & funding (`ExpenseDetailScreen`, `ExpenseFundingCard`)
 - Edit and Delete appear ONCE, at the bottom (thumb reach): `AppButton` primary "Edit Expense" (pencil icon) and a quiet `ghost` "Delete Expense" in `colors.coralText` with a trash icon (the confirm dialog guards it). No header icons.
-- The type badge (`EXPENSE` / `INCOME` / `TRANSFER` / `MONEY BACK`) is centred under the centred amount.
+- The type (Income / Transfer / Money back, `StatusBadge`: coloured text, no box) is centred under the centred amount.
 - In Budget Mode the Funding Source card explains where the money came from, so the "Deducted from" row is not repeated in the details card (it stays in Pure Mode and for income, where the card is not drawn).
-- The "Over Limit" / "Gullak Used" badge is a warning: `colors.peachSoft` with `colors.coralText`, never green.
+- "Over Limit" / "Gullak Used" is a warning: plain `colors.coralText`, never green.
 
 ### Spending Flow chart (`SpendingFlowChart`)
 - Spending bars use the expense coral (Dark `#F6C4BB → #E0887B`, Light `#F0A193 → #C9604F`); the peak day label is `colors.coralText`. Green is kept for "good" (saved, income).
@@ -312,7 +321,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 Built only from existing tokens and primitives (no new tokens): `SplitExtras` (a `FormRow` switch in the Add Transaction details card; once on, name / share fields + suggestion pills open inside the row; the switch calls `onReveal`, only text fields call `onFieldFocus`), `TransferExtras` (a one-line `FormRow` in the same details card; its explanation and the "Yes, always" / "Only this time" choice open inside it when on; "Yes, always" is never disabled: without a descriptive note it focuses the note field and the line under the pills turns `coralText` to say a note is needed), `MoneyBackExtras` (mode pills + person / expense option rows), `MoneyBackSheet` (`BottomSheetModal` with `AppButton` footer), `SplitDetailCard` (detail-screen card, `BorderRadius.card`, `Spacing.surface`). Pills use `BorderRadius.pill`; the active pill uses `colors.mintGreen` with `colors.forestGreen` text.
 
 ### AutoLog Review Sheet Specifications (`src/components/autolog/ReviewSheet.tsx`)
-- **Compact Split-Row Receipt Card**: Top summary card employs a balanced split row (`summarySplitRow`): large amount (26px, `FontFamily.bold`) and merchant title on the left; compact account pill (`accountPill`, `BorderRadius.pill`) and date/source on the right. Raw SMS text is condensed into a 1-line italic quote box (`summaryQuoteBox`), eliminating 30% vertical height and right-side void space.
+- **Compact Split-Row Receipt Card**: Top summary card employs a balanced split row (`summarySplitRow`): large amount (26px, `FontFamily.bold`) and merchant title on the left; account name (`accountPill`, plain text) and date/source on the right. Raw SMS text is condensed into a 1-line italic quote box (`summaryQuoteBox`), eliminating 30% vertical height and right-side void space.
 - **Horizontal Category Chip Scroll with Edge Fades**: Matches `ExpenseFormScreen.tsx` with horizontal chip scrolling (`categoryList`), left/right SVG LinearGradient edge faders (`reviewCategoryFadeLeft`, `reviewCategoryFadeRight`), animated scale press feedback, the same 24dp category `GradientIconBadge` in unpicked chips, and category SVG gradient fills (`getCategoryChipGradient`). The chips show only the categories of the chosen side (income categories for income). There is no "None" chip: a category must be picked before the primary Save button turns on (only "Settle with <person>", "Mark as self transfer" and "Teach Format" work without one).
 - **Uniform 48px Stadium Pills**: "Remember preference", "Mark as Self Transfer", and "Save and split with friends" strictly share uniform 48px stadium pill height (`ControlHeight.standard`, `BorderRadius.pill`).
 - **Self Transfer Action & Invariant**: "Mark as Self Transfer" confirms and purges any pre-logged expense, updates status to `'transfer'`, registers the transfer rule in `self_transfer_rules`, and persists merchant preference to automatically route future transfers as non-expenses.
@@ -337,7 +346,7 @@ Built only from existing tokens and primitives (no new tokens): `SplitExtras` (a
   - **Dynamic Banner Layout Transitions:** Banners like `AutoLogHomeBanner` employ `LinearTransition.duration(240)` and snappy 180ms `FadeIn`/`FadeOut` to avoid jarring hero card displacement.
   - **Empty State Parity:** Screen empty states (e.g. `NotificationsScreen`) coordinate `opacity: 0 -> 1` and `scale: 0.96 -> 1.0` over 180ms (`Motion.duration.snappy`, `curves.easeOut`).
   - **Modal Spring Settle & Error Disclosure:** Profile dialogs settle with `Motion.springs.settle` (`scale: 0.95 -> 1.0`, `translateY: 12 -> 0`, `opacity: 0 -> 1`), and form validation errors reveal smoothly via `LinearTransition.duration(180)` and `FadeIn.duration(160)`.
-- **Hand-made bottom sheets (Cadence Switch, Period Renewal, Vault guard):** one shared motion, `runSheetTransition` (`src/lib/sheetTransition.ts`): open = backdrop fade (220 ms; Vault 200 ms) + sheet spring `Motion.springs.sheet` from below; close = backdrop 160 ms + slide 180 ms on the iOS drawer curve `(0.32, 0.72, 0, 1)`, then unmount; reduce motion = instant. Each sheet passes its own off-screen distance (500 / 450 / 400). New hand-made sheets use it; `BottomSheetModal` keeps its own gesture-driven motion.
+- **Hand-made bottom sheets (Cadence Switch, Period Renewal, Vault guard):** one shared motion, `runSheetTransition` (`src/lib/sheetTransition.ts`): open = backdrop fade (220 ms; Vault 200 ms) + sheet spring `Motion.springs.sheet` from below (critically damped, damping 32: it settles with no bounce); close = backdrop 160 ms + slide 180 ms on the iOS drawer curve `(0.32, 0.72, 0, 1)`, then unmount; reduce motion = instant. Each sheet passes its own off-screen distance (500 / 450 / 400). New hand-made sheets use it; `BottomSheetModal` keeps its own gesture-driven motion.
 - **Hidden popups do no work:** a popup that stays mounted while closed reads full-history store values through `useStoreWhileVisible` (last value while hidden, live value on open), so it never re-renders on background store changes.
 - **Pull-to-refresh:** one native Material circle for the whole app (`AppRefreshControl`; Home hosts it through `RefreshScrollShell`). It drops once, spins, and slides up once. All four screens use the same `usePullRefresh` handler (`src/hooks/usePullRefresh.ts`), which keeps the circle on for at least 700 ms and never switches it off or re-configures it while it is refreshing; otherwise the native circle vanishes and pops back (blink).
 - **Reduced Motion:** When `useReduceMotion()` (`src/hooks/useReduceMotion.ts`) is true, disable animations and use immediate snapping. It is the one app-wide hook: live (follows the OS setting while the app is open), one shared subscription (`src/lib/reduceMotionStore.ts`), and it starts from the value the system had when the app started, so there is no wrong first frame. Reanimated animations (`withTiming`, `withSpring`) already follow the system setting by default (`reduceMotion: ReduceMotion.System`), so no per-animation option is needed. `SegmentedControl`, `AnimatedToggle`, `useRingSweep` and `SplashScreen` still read Reanimated's `useReducedMotion()` (the same system value at startup). All layout transitions and spring effects bypass animation immediately when reduced motion is enabled.
@@ -357,11 +366,11 @@ Haptics have a fixed meaning. Never add a haptic to scrolling or to every keypad
 Every call ends with `.catch(() => {})`. Save success is wired through `saveSuccessHaptic()` (`src/lib/saveFeedback.ts`) in the expense form (both save paths), the Gullak deposit and the budget save.
 
 ### Form field anatomy (stand-alone fields)
-UPPERCASE section label (`LetterSpacing.label`) → the control (56dp `ControlHeight.row`, `BorderRadius.pill`, `colors.inputBg`, no border) → optional one-line helper (caption, `textSecondary`, indented by `Spacing.surface`). Used where a form has one or two fields (Add Category name, the Gullak amount field, auth fields). Segmented options must fit at the control's normal size; shorten the label ("Paid back") instead of shrinking the font.
+Sentence-case section label (14px semibold) → the control (56dp `ControlHeight.row`, `BorderRadius.pill`, `colors.inputBg`, no border) → optional one-line helper (caption, `textSecondary`, indented by `Spacing.surface`). Used where a form has one or two fields (Add Category name, the Gullak amount field, auth fields). Segmented options must fit at the control's normal size; shorten the label ("Paid back") instead of shrinking the font.
 
 ### Grouped form (Add Transaction, `FormGroup` / `FormRow`)
 Choices made on every entry stay full-size sections; optional details go in ONE inset grouped card instead of a stack of labelled pills (ADR 0021, 2026-11-21 amendment).
-- **Order**: (income only) WHAT IS THIS MONEY? → CATEGORY chips → PAID VIA / ADDED VIA → details card (Date · Split with friends (expense) · Between my own accounts (new only) · Note). Every row is ONE 56dp line, no subtitle at rest; an explanation that matters only once a switch is on (self-transfer: "Won’t count as income, expense or Gullak" + the remember choice) opens inside the row, starting under the title. Sections are caption (`sectionLabel`, 12dp to the control) + control, `Spacing.gutter` between groups.
+- **Order**: (income only) What is this money? → Category chips → Paid via / Added via → details card (Date · Split with friends (expense) · Between my own accounts (new only) · Note). Every row is ONE 56dp line, no subtitle at rest; an explanation that matters only once a switch is on (self-transfer: "Won’t count as income, expense or Gullak" + the remember choice) opens inside the row, starting under the title. Sections are a label (`sectionLabel`, 12dp to the control) + control, `Spacing.gutter` between groups.
 - **Choice controls** (Paid via, What is this money?) are full-width 48dp (`ControlHeight.standard`) `SegmentedControl` tracks on `cardSubtle`, labels 16px; Paid via shows icons (16px). Never a thin 36dp track for a primary choice. The Expense | Income switch is one step bigger (full-width 56dp, `ControlHeight.row`) because it switches the whole page.
 - **Switches** in rows are the app-wide `AnimatedToggle` size (58x30, as on Profile); never a smaller one in the same form.
 - `FormGroup` (`src/components/ui/FormGroup.tsx`): `colors.card`, 1px `borderSubtle`, `BorderRadius.card`, gutter margins; hairline `borderSubtle` dividers between rows, inset to start under the title (none under the last row); `false` / `null` rows leave no gap.
@@ -373,7 +382,7 @@ Choices made on every entry stay full-size sections; optional details go in ONE 
 - **Save button**: grey (`cardSubtle` + `borderSubtle`) until an amount exists, then eases to `mintGreen` over 200 ms (`interpolateColor` on the UI thread; the label colour switches once). With an amount the label names it: "Save ₹250" / "Update ₹250" (`formatCurrency`, shrinks to 85% before it is cut); without one it reads "Save Expense" / "Save Transaction".
 
 ### Inset grouped lists
-A list of settings-like rows (Profile settings, Manage Categories, FAQ questions, Ledger people) sits in one `colors.card` card (`BorderRadius.card`, 1px `borderSubtle`) with hairline / subtle dividers, not as rows on the bare background and not as one card per row. Expandable rows use the shared `ChevronRotator` (`src/components/ui/ChevronRotator.tsx`).
+A list of settings-like rows (Profile settings, Manage Categories, FAQ questions, Ledger people) sits in one `colors.card` card (`BorderRadius.card`, 1px `borderSubtle`) with hairline / subtle dividers, not as rows on the bare background and not as one card per row. Insights rows use the same pattern: `BehavioralInsightRow` is a row without its own card (40dp `GradientIconBadge`, normal-case 12.5 title, bold body headline, muted detail, result as plain coloured text on the right, chevron when tappable) and `InsightList` (`src/components/InsightList.tsx`) draws the one surface and the hairlines. `InsightBreakdownCard` is a row of the same list. Expandable rows use the shared `ChevronRotator` (`src/components/ui/ChevronRotator.tsx`).
 
 ### FAQs & Help (help-centre layout)
 48dp search field → the History topic pill filter (`BouncyCategoryFilter`, inside the gutter) → one group per topic: icon + topic name header, then an inset card of questions (16px semibold, 56dp minimum rows). A question opens in place (answer 14px on the 22px body line height) and the chevron turns. Nothing is open by default. No support button until a real support channel exists.
@@ -399,7 +408,7 @@ Every data surface must cleanly handle 4 foundational states:
    - `size="section"` when one card or list inside a page is empty (56dp badge, 18px title): FAQ search, Savings history card, Category Detail list, Insights breakdown.
    - It has no motion of its own; a screen that fades its empty state in (History, Notifications) keeps its own animated wrapper. The small inline "No expenses today" line on Home stays a line of text (it sits inside a compact list, not in place of a page).
 3. **Error State:** Non-intrusive alert banner or inline card with retry action.
-4. **Offline State:** Non-blocking top banner (`OfflineBanner`) that closes by itself after 4 s (it sits over the screen header), then Home's inline "Offline · Changes saved locally" pill keeps showing it (`shouldShowHomeNetworkPill`); all cached items remain readable and interactive.
+4. **Offline State:** Non-blocking top banner (`OfflineBanner`) that closes by itself after 4 s (it sits over the screen header), then Home's inline "Offline, saved on phone" pill keeps showing it (`shouldShowHomeNetworkPill`); all cached items remain readable and interactive.
 
 ---
 
@@ -439,4 +448,5 @@ Before declaring any UI task done, verify:
 ### Bottom Navigation (`BottomNavBar`)
 - Look and animation are the original: Budget pill 68dp with a center + (48dp), Pure pill 68dp tall (same height, radius 34, tab capsule height 48, and animations as the Budget pill, with width 216dp tailored for 3 tabs without stretching across the screen; padding 9 + `space-between` + 36dp icon-only tabs, so an end capsule is always 10dp from the edge, the same as above and below it) with a separate two-layer + button, 10dp to the right: a 68dp ring (pill surface, border and shadow) with the 48dp mint circle inside (same size as the Budget Mode center add button); per-tab capsule (height 48, `rgba(184,224,200,0.22)` light / `0.16` dark) that fades in, label expanding 0 → room over 180ms, icon cross-fade to `mintGreen`, press scale spring (tension 70, friction 8) to 0.92 (tabs) / 0.88 (add).
 - Only SPACING is responsive, from `src/lib/navBarLayout.ts`: bottom gap `max(insetBottom, 12) + 8`; side margin `clamp(width × 0.04, 12, 16)`; bar width `min(width − 2 × margin, 400)`; center slot `clamp(width × 0.16, 56, 68)`; icon-only tab 44 (34 when the wing is short); active label room up to 50, reduced on narrow screens so the active capsule always fits its wing; labels follow the system font up to 1.15x and ellipsize.
+- Inactive icons use `colors.navBarIcon` (the bar is dark in every theme), never `textSecondary`.
 - Screens never hard-code bottom padding: use `useNavBarContentInset(extra)`.

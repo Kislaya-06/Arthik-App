@@ -53,6 +53,6 @@ export const AutoLogHomeBanner: React.FC = () => {
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element, borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.block, paddingVertical: 10, marginTop: Spacing.group },
-  text: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
-  cta: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
+  text: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
+  cta: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
 });

@@ -193,8 +193,8 @@ describe('period helpers', () => {
     expect(heroDetailsTitle('Daily', true)).toBe('Today');
     expect(heroDetailsTitle('Daily', false)).toBe('Selected day');
     expect(heroDetailsTitle('Weekly', true)).toBe('This week');
-    expect(withTillToday('12–18 Oct', 'Weekly', true, '18 Oct')).toBe('12–18 Oct · till today');
-    expect(withTillToday('1–31 Oct 2026', 'Monthly', true, '18 Oct')).toBe('1–31 Oct 2026 · till 18 Oct');
+    expect(withTillToday('12–18 Oct', 'Weekly', true, '18 Oct')).toBe('12–18 Oct, till today');
+    expect(withTillToday('1–31 Oct 2026', 'Monthly', true, '18 Oct')).toBe('1–31 Oct 2026, till 18 Oct');
     expect(withTillToday('1–31 Sep 2026', 'Monthly', false, '18 Oct')).toBe('1–31 Sep 2026');
     expect(withTillToday('Since 14 Sep 2026', 'All', true, '18 Oct')).toBe('Since 14 Sep 2026');
     expect(withTillToday('Sunday, 18 Oct', 'Daily', true, '18 Oct')).toBe('Sunday, 18 Oct');

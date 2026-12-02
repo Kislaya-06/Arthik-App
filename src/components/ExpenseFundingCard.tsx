@@ -10,7 +10,7 @@ import Calendar from 'lucide-react-native/icons/calendar';
 import Wallet from 'lucide-react-native/icons/wallet';
 import AlertCircle from 'lucide-react-native/icons/circle-alert';
 import CheckCircle2 from 'lucide-react-native/icons/circle-check';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import HandCoins from 'lucide-react-native/icons/hand-coins';
 
 export const ExpenseFundingCard: React.FC<{ funding: ExpenseFundingBreakdown }> = ({ funding }) => {
   const { colors, isDark } = useTheme();
@@ -24,18 +24,18 @@ export const ExpenseFundingCard: React.FC<{ funding: ExpenseFundingBreakdown }> 
 
   const isG = funding.coveredByGullak > 0;
   const isI = funding.coveredByIncome > 0;
-  const Icon = isG ? AlertCircle : isI ? Sparkles : CheckCircle2;
+  const Icon = isG ? AlertCircle : isI ? HandCoins : CheckCircle2;
   const iconColor = isG ? colors.coral : colors.mintGreenDark;
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle, borderWidth: isDark ? 1 : 0 }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.textSecondary }]}>
-          {rows.length > 1 ? 'SPLIT FUNDING BREAKDOWN' : 'FUNDING SOURCE'}
+          {rows.length > 1 ? 'Split funding' : 'Funding source'}
         </Text>
         {funding.isOverBudget && (
           // Over the limit is a warning whoever paid it, so it is never drawn in the "all good" green.
-          <View style={[styles.badge, { backgroundColor: colors.peachSoft }]}>
+          <View>
             <Text style={[styles.badgeText, { color: colors.coralText }]}>{isG ? 'Gullak Used' : 'Over Limit'}</Text>
           </View>
         )}
@@ -63,14 +63,13 @@ export const ExpenseFundingCard: React.FC<{ funding: ExpenseFundingBreakdown }> 
 const styles = StyleSheet.create({
   card: { borderRadius: BorderRadius.card, padding: Spacing.surface, marginTop: Spacing.block },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.element },
-  title: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: 0.8 },
-  badge: { paddingHorizontal: Spacing.element, paddingVertical: 3, borderRadius: BorderRadius.pill },
-  badgeText: { fontSize: FontSize.micro, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
+  badgeText: { fontSize: FontSize.micro, fontFamily: FontFamily.semibold },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.group },
   content: { flex: 1, marginLeft: Spacing.group },
-  rowTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  rowTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   rowSub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: 2 },
-  amt: { fontSize: FontSize.body, fontFamily: FontFamily.bold, marginLeft: Spacing.element },
+  amt: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, marginLeft: Spacing.element },
   callout: { flexDirection: 'row', alignItems: 'center', borderRadius: BorderRadius.input, padding: Spacing.group, marginTop: Spacing.group },
   calloutIcon: { marginRight: Spacing.element, flexShrink: 0 },
   calloutText: { flex: 1, fontSize: FontSize.caption, fontFamily: FontFamily.medium, lineHeight: 18 },

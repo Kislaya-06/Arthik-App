@@ -110,7 +110,7 @@ export const CategoryRowItem: React.FC<CategoryRowItemProps> = React.memo(({
         <Text
           style={[
             styles.categoryName,
-            { color: colors.textPrimary, fontFamily: FontFamily.bold },
+            { color: colors.textPrimary, fontFamily: FontFamily.semibold },
           ]}
           numberOfLines={2}
         >

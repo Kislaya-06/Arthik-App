@@ -20,6 +20,6 @@ export const TransferDetailCard: React.FC<{ expense: Expense }> = ({ expense }) 
 
 const styles = StyleSheet.create({
   card: { borderRadius: BorderRadius.card, padding: Spacing.surface, marginTop: Spacing.block, borderWidth: 1, gap: Spacing.micro },
-  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
 });

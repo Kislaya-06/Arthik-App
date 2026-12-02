@@ -171,7 +171,7 @@ const ReviewCardItem = React.memo<ReviewCardItemProps>(({
             <Text style={[styles.sub, { color: colors.textSecondary }]}>
               {[directionWord(item), acc, dateTime(item.occurredAt)].filter(Boolean).join(' — ')}
             </Text>
-            <View style={[styles.chip, { backgroundColor: colors.peachSoft }]}>
+            <View style={styles.chip}>
               <Text style={[styles.chipText, { color: colors.coralText }]}>{reviewLabelFor(item)}</Text>
             </View>
             {unrecognized ? (
@@ -311,7 +311,7 @@ export const AutoLogReviewScreen: React.FC<Props> = ({ navigation }) => {
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ScreenHeader
-        title={`Pending Review${items.length ? ` · ${items.length}` : ''}`}
+        title={`Pending Review${items.length ? ` (${items.length})` : ''}`}
         onBack={() => navigation.goBack()}
         right={
           items.length > 0 ? (
@@ -386,17 +386,17 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     fontSize: FontSize.micro,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: 0.4,
   },
   rowTop: { flexDirection: 'row', alignItems: 'baseline' },
-  amount: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.bold },
+  amount: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.semibold },
   title: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.micro },
-  chip: { alignSelf: 'flex-start', borderRadius: BorderRadius.pill, paddingHorizontal: 10, paddingVertical: 4, marginTop: Spacing.element },
-  chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
+  chip: { alignSelf: 'flex-start', marginTop: Spacing.element },
+  chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
   row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
   empty: { paddingTop: EMPTY_STATE_TOP_OFFSET },
-  toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginBottom: Spacing.element },
+  toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.element },
   headerClearBtn: { padding: Spacing.element },
 });

@@ -120,7 +120,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
 
         <View style={navStyles.labelBlock}>
           <Text
-            style={[navStyles.dateLabel, { fontFamily: FontFamily.bold }]}
+            style={[navStyles.dateLabel, { fontFamily: FontFamily.semibold }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}

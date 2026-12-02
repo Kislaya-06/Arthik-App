@@ -76,6 +76,7 @@ All architectural and financial logic decisions are recorded in [`docs/adr/`](ad
 | [0023](adr/0023-one-transaction-classifier.md) | One Transaction Classifier, No Categories (TXN-002 Retired) | Active |
 | [0024](adr/0024-architecture-review-candidates-not-pursued.md) | Architecture Review Candidates Not Pursued (Expense Sync, Budget Period, Insights Data) | Active |
 | [0025](adr/0025-gullak-is-one-running-balance.md) | Gullak Is One Running Balance; Simpler Switching | Active |
+| [0026](adr/0026-two-fonts-sentence-case-scarce-mint.md) | Two Fonts, Sentence Case, Mint Only for Actions | Active |
 
 ---
 

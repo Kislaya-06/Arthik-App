@@ -14,6 +14,7 @@ import { FontFamily } from '../config/theme';
 import { prepareCategoryBlockSegments, PreparedBlockSegment } from '../lib/chartUtils';
 import { formatCurrency } from '../lib/formatters';
 import { useReduceMotion } from '../hooks/useReduceMotion';
+import { dustyColor } from '../lib/colorUtils';
 
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
@@ -56,7 +57,7 @@ const SegmentSlice: React.FC<SegmentSliceProps> = React.memo(({
   return (
     <AnimatedPath
       d={seg.path}
-      fill={seg.color}
+      fill={dustyColor(seg.color)}
       fillRule="evenodd"
       animatedProps={animatedProps}
       stroke={isSelected ? (isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.25)') : 'none'}
@@ -295,7 +296,7 @@ export const AnimatedCategoryDonut: React.FC<AnimatedCategoryDonutProps> = ({
               styles.chartCenterAmount,
               {
                 color: textColorPrimary,
-                fontFamily: FontFamily.bold,
+                fontFamily: FontFamily.semibold,
                 fontSize: isAnySelected ? Math.min(18, Math.max(13, Math.round(size * 0.105))) : Math.min(24, Math.max(18, Math.round(size * 0.145))),
               },
             ]}
@@ -309,7 +310,7 @@ export const AnimatedCategoryDonut: React.FC<AnimatedCategoryDonutProps> = ({
               styles.chartCenterSubtext,
               {
                 color: isAnySelected ? (isDark ? '#B8E0C8' : '#2D7A4D') : textColorSecondary,
-                fontFamily: isAnySelected ? FontFamily.bold : FontFamily.medium,
+                fontFamily: isAnySelected ? FontFamily.semibold : FontFamily.medium,
                 fontSize: isAnySelected ? 10.5 : 9.5,
               },
             ]}
@@ -342,8 +343,6 @@ const styles = StyleSheet.create({
   },
   chartCenterLabel: {
     fontSize: 9,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
     marginBottom: 2,
   },
   chartCenterAmount: {

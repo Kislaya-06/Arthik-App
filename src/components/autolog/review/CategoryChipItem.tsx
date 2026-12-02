@@ -82,7 +82,7 @@ export const CategoryChipItem: React.FC<{
         <Text
           numberOfLines={1}
           ellipsizeMode="tail"
-          style={[styles.categoryChipText, { color: contentColor, fontFamily: FontFamily.bold }]}
+          style={[styles.categoryChipText, { color: contentColor, fontFamily: FontFamily.semibold }]}
         >
           {category.name}
         </Text>

@@ -16,14 +16,14 @@ export interface NotificationGroup<T> {
 
 function labelFor(createdAt: string, now: Date): { key: string; label: string } {
   const d = parseISO(createdAt);
-  if (Number.isNaN(d.getTime())) return { key: 'earlier', label: 'EARLIER' };
+  if (Number.isNaN(d.getTime())) return { key: 'earlier', label: 'Earlier' };
   const days = differenceInCalendarDays(now, d);
-  if (days <= 0) return { key: 'today', label: 'TODAY' };
-  if (days === 1) return { key: 'yesterday', label: 'YESTERDAY' };
-  if (differenceInCalendarDays(d, startOfWeek(now, WEEK_OPTIONS)) >= 0) return { key: 'week', label: 'THIS WEEK' };
-  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return { key: 'month', label: 'THIS MONTH' };
+  if (days <= 0) return { key: 'today', label: 'Today' };
+  if (days === 1) return { key: 'yesterday', label: 'Yesterday' };
+  if (differenceInCalendarDays(d, startOfWeek(now, WEEK_OPTIONS)) >= 0) return { key: 'week', label: 'This week' };
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return { key: 'month', label: 'This month' };
   const year = d.getFullYear() === now.getFullYear() ? '' : ` ${format(d, 'yyyy')}`;
-  return { key: format(d, 'yyyy-MM'), label: `${format(d, 'MMMM')}${year}`.toUpperCase() };
+  return { key: format(d, 'yyyy-MM'), label: `${format(d, 'MMMM')}${year}` };
 }
 
 export function groupNotificationsByDate<T extends { createdAt: string }>(items: T[], now: Date): NotificationGroup<T>[] {

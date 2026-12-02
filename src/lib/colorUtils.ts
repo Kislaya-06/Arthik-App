@@ -82,6 +82,58 @@ export function getBadgeGradientColors(baseHex: string, isDark = false): {
   };
 }
 
+/** hex -> [h 0..360, s 0..1, l 0..1] */
+function hexToHsl(hex: string): [number, number, number] {
+  const full = hex.replace('#', '').trim();
+  const six = full.length === 3 ? full.split('').map((c) => c + c).join('') : full.padEnd(6, '0').slice(0, 6);
+  const r = (parseInt(six.substring(0, 2), 16) || 0) / 255;
+  const g = (parseInt(six.substring(2, 4), 16) || 0) / 255;
+  const b = (parseInt(six.substring(4, 6), 16) || 0) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+}
+
+/**
+ * Chart colour that keeps its hue but not its neon (owner request 2026-12-02): saturation x0.6 (max 0.55),
+ * lightness held between 0.5 and 0.7 so every slice reads on Light, Dark and AMOLED.
+ */
+export function dustyColor(hex: string): string {
+  const [h, s, l] = hexToHsl((hex || '#ADEBB3').trim());
+  const [r, g, b] = hslToRgb(h, Math.min(0.55, s * 0.6), Math.max(0.5, Math.min(0.7, l)));
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/**
+ * Quiet icon badge (owner request 2026-12-02, twice: glossy gradient discs, then neon icons, looked machine-made).
+ * The colour keeps its hue (so categories stay tell-apart-able) but is dusty, never neon:
+ * saturation is cut to 40% (max 0.45) and lightness is fixed, so every badge has the same weight.
+ * Dark / AMOLED: icon at lightness 0.74 on a 14% wash. Light: icon at lightness 0.30 on a 14% wash.
+ */
+export function getSubtleBadgeColors(baseHex: string, isDark = false): { backgroundColor: string; iconColor: string } {
+  const [h, s] = hexToHsl((baseHex || '#ADEBB3').trim());
+  const sat = Math.min(0.45, s * 0.4);
+  const [ir, ig, ib] = hslToRgb(h, sat, isDark ? 0.74 : 0.3);
+  const [wr, wg, wb] = hslToRgb(h, sat, isDark ? 0.6 : 0.5);
+  const hex2 = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  return {
+    backgroundColor: `rgba(${wr}, ${wg}, ${wb}, 0.14)`,
+    iconColor: `#${hex2(ir)}${hex2(ig)}${hex2(ib)}`,
+  };
+}
+
 /**
  * Calculates a lightened, non-glaring 3-stop diagonal gradient specifically for selected category pills.
  * Softens raw saturated colors by 20-38% with a gentle gradient, eliminating eye strain in dark mode

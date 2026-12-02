@@ -6,6 +6,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { GradientIconBadge } from './GradientIconBadge';
 import {
+  amountTracking,
   ThemeColors,
   FontFamily,
   FontSize,
@@ -61,7 +62,7 @@ export const YearlySavingsMilestoneCard: React.FC<YearlySavingsMilestoneCardProp
             {({ iconColor: badgeIconColor }) => <PiggyBankCoinIcon size={22} color={badgeIconColor} />}
           </GradientIconBadge>
           <View style={styles.titleColumn}>
-            <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
               Savings & Gullak
             </Text>
             <Text style={[styles.subTitle, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
@@ -72,12 +73,12 @@ export const YearlySavingsMilestoneCard: React.FC<YearlySavingsMilestoneCardProp
 
         {onOpenSavings && (
           <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-            style={[styles.savingsBadge, { backgroundColor: isDark ? 'rgba(184, 224, 200, 0.12)' : '#E8F5EE' }]}
+            style={styles.savingsBadge}
             onPress={onOpenSavings}
             accessibilityRole="button"
             accessibilityLabel="Open Gullak savings"
           >
-            <Text style={[styles.savingsBadgeText, { color: iconColor, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.savingsBadgeText, { color: iconColor, fontFamily: FontFamily.semibold }]}>
               Gullak
             </Text>
             <ChevronRight size={12} color={iconColor} />
@@ -87,7 +88,7 @@ export const YearlySavingsMilestoneCard: React.FC<YearlySavingsMilestoneCardProp
 
       {/* ── Hero Metric: Total Saved in Year ── */}
       <View style={styles.heroMetricContainer}>
-        <Text style={[styles.heroLabel, { fontFamily: FontFamily.bold, color: colors.textSecondary }]}>
+        <Text style={[styles.heroLabel, { fontFamily: FontFamily.semibold, color: colors.textSecondary }]}>
           TOTAL SAVED IN {yearLabel}
         </Text>
         <View style={styles.amountRow}>
@@ -139,7 +140,7 @@ export const YearlySavingsMilestoneCard: React.FC<YearlySavingsMilestoneCardProp
             {bestSavingsMonth.month !== 'None' ? bestSavingsMonth.month : '—'}
           </Text>
           <Text
-            style={[styles.statSubtext, { color: iconColor, fontFamily: FontFamily.bold }]}
+            style={[styles.statSubtext, { color: iconColor, fontFamily: FontFamily.semibold }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
@@ -187,7 +188,7 @@ export const YearlySavingsMilestoneCard: React.FC<YearlySavingsMilestoneCardProp
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: BorderRadius.cardLarge,
+    borderRadius: BorderRadius.card,
     padding: Spacing.surface,
     borderWidth: 1,
     marginTop: Spacing.surface,
@@ -216,13 +217,10 @@ const styles = StyleSheet.create({
   savingsBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: BorderRadius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
     gap: 3,
   },
   savingsBadgeText: {
-    fontSize: 11,
+    fontSize: FontSize.caption,
   },
   heroMetricContainer: {
     marginTop: Spacing.block,
@@ -242,6 +240,7 @@ const styles = StyleSheet.create({
   },
   amountValue: {
     fontSize: 34,
+    letterSpacing: amountTracking(34),
     flexShrink: 1,
   },
   helperNote: {
@@ -279,7 +278,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 20,
-    letterSpacing: -0.2,
+    letterSpacing: amountTracking(20),
   },
   statSubtext: {
     fontSize: 13,

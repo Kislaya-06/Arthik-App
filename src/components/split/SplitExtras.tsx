@@ -62,7 +62,7 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
         <View style={styles.editor}>
           {/* Header Row: Title + Split Equally Action */}
           <View style={styles.headerRow}>
-            <Text style={[styles.headerTitle, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
+            <Text style={[styles.headerTitle, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
               WHO SHARES THIS?
             </Text>
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
@@ -72,7 +72,7 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
               accessibilityRole="button"
               accessibilityLabel="Split equally"
             >
-              <Text style={[styles.equalBtnText, { color: activeColor, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.equalBtnText, { color: activeColor, fontFamily: FontFamily.semibold }]}>
                 Split equally
               </Text>
             </PressableOpacity>
@@ -105,7 +105,7 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
 
                 {/* Amount Input */}
                 <View style={[styles.inputBox, styles.amountBox, { backgroundColor: colors.inputBg, borderColor: colors.borderSubtle }]}>
-                  <Text style={[styles.rupeePrefix, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>₹</Text>
+                  <Text style={[styles.rupeePrefix, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>₹</Text>
                   <TextInput
                     value={member.shareText}
                     onChangeText={(text) => split.updateMemberShareText(index, text)}
@@ -113,7 +113,7 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
                     keyboardType="decimal-pad"
                     placeholder="0"
                     placeholderTextColor={colors.textMuted}
-                    style={[styles.input, styles.amountInput, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+                    style={[styles.input, styles.amountInput, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
                   />
                 </View>
 
@@ -149,7 +149,7 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
               accessibilityLabel="Add person"
             >
               <Plus size={14} color={colors.textPrimary} />
-              <Text style={[styles.addPersonText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.addPersonText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 Add Person
               </Text>
             </PressableOpacity>
@@ -180,12 +180,12 @@ export const SplitExtras: React.FC<SplitExtrasProps> = ({ split, onFieldFocus, o
           {split.totalShare > 0 && (
             <View style={[styles.summaryBar, { backgroundColor: colors.inputBg }]}>
               <Text style={[styles.summaryText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
-                Your share: <Text style={{ fontFamily: FontFamily.bold }}>{formatCurrency(split.myShare)}</Text>
-                {'  ·  '}
+                Your share: <Text style={{ fontFamily: FontFamily.semibold }}>{formatCurrency(split.myShare)}</Text>
+                {', '}
                 {split.members.length === 1
                   ? `${split.members[0].person.trim() || 'They'} owe${split.members[0].person.trim() ? 's' : ''}: `
                   : `${split.members.length} friends owe: `}
-                <Text style={{ fontFamily: FontFamily.bold, color: activeColor }}>{formatCurrency(split.totalShare)}</Text>
+                <Text style={{ fontFamily: FontFamily.semibold, color: activeColor }}>{formatCurrency(split.totalShare)}</Text>
               </Text>
             </View>
           )}

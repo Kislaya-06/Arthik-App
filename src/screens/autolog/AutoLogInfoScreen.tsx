@@ -50,8 +50,8 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
               ) : null}
               <Body muted style={{ marginTop: Spacing.element }}>Last checked: {relative(s.lastChecked)}</Body>
               <View style={styles.lock}>
-                <Lock size={14} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
-                <Text style={[styles.lockText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Processed on this device</Text>
+                <Lock size={14} color={colors.textSecondary} />
+                <Text style={[styles.lockText, { color: colors.textSecondary }]}>Processed on this device</Text>
               </View>
             </Card>
             <Card>
@@ -100,7 +100,7 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Body muted>{STATE_COPY[k].body}</Body>
                 </View>
               ))}
-              <Body style={{ fontFamily: FontFamily.bold }}>Discovery = learning, not logging.</Body>
+              <Body style={{ fontFamily: FontFamily.semibold }}>Discovery = learning, not logging.</Body>
             </Card>
             <Card>
               <SectionLabel>When a payment happens</SectionLabel>
@@ -146,10 +146,10 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: Spacing.gutter },
-  h: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.bold, marginBottom: Spacing.element },
-  h2: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
-  sub: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  h: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.heading, marginBottom: Spacing.element },
+  h2: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
+  sub: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   acc: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing.element },
-  lockText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
+  lockText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
 });

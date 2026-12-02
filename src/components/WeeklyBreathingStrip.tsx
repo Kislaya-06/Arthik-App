@@ -49,11 +49,11 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
       ? isOverBudget
         ? 'Budget exceeded\nspend cautiously'
         : addedIncome > 0
-          ? `Boosted by ₹${formatAmountWithCommas(String(addedIncome))} income · ${remainingDays}d left`
+          ? `Incl. ₹${formatAmountWithCommas(String(addedIncome))} income`
           : `${remainingDaysLabel} left to pace safely`
       : isOverBudget
-        ? 'Finalized · Over budget'
-        : 'Finalized · Within budget'
+        ? 'Over budget'
+        : 'Within budget'
     : `Across ${transactionCount} logged ${transactionCount === 1 ? 'transaction' : 'transactions'}`;
 
   const isMonthlyCadence = isBudgetMode && budgetCadence === 'monthly';
@@ -62,7 +62,7 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
   const rightTileConfig =
     isMonthlyCadence && monthlyBudgetShare
       ? {
-        label: 'MONTH BUDGET SHARE',
+        label: 'Month budget share',
         value: `${monthlyBudgetShare.percentage}%`,
         valueColor:
           monthlyBudgetShare.status !== 'on_track'
@@ -78,7 +78,7 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
         accessibilityLabel: `Monthly budget share: ${monthlyBudgetShare.percentage}%. ${monthlyBudgetShare.subtext}.`,
       }
       : {
-        label: 'AUTO-SAVED TO GULLAK',
+        label: 'Auto-saved to Gullak',
         value:
           totalWeekSavings > 0
             ? `+${formatCurrency(totalWeekSavings)}`
@@ -92,7 +92,6 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
         pillText:
           savedPillLabel ||
           `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
-        pillIcon: 'gullak' as const,
         pillVariant: 'neutral' as const,
         onPress: onPressSavings,
         accessibilityLabel: `Gullak savings this week: ${totalWeekSavings > 0
@@ -107,7 +106,7 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
       takeawayStatus={takeaway.status}
       leftTile={{
         // A finished week has nothing left to pace: it shows what was really spent per day instead.
-        label: showSafePace ? 'SAFE DAILY PACE' : 'DAILY BURN',
+        label: showSafePace ? 'Safe daily pace' : 'Daily burn',
         value: showSafePace
           ? `₹${formatAmountWithCommas(String(safeDailyPace))}`
           : `₹${formatAmountWithCommas(String(weeklyDailyBurnPace))}`,

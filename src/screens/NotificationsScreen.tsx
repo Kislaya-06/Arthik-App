@@ -8,7 +8,7 @@ import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import BellOff from 'lucide-react-native/icons/bell-off';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import { PiggyBankCoinIcon } from '../components/PiggyBankCoinIcon';
 import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
 import AlertCircle from 'lucide-react-native/icons/circle-alert';
 import Coins from 'lucide-react-native/icons/coins';
@@ -32,7 +32,7 @@ import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { GradientIconBadge } from '../components/GradientIconBadge';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
-import { Spacing, FontSize, FontFamily, LineHeight, Motion, BorderRadius, LetterSpacing } from '../config/theme';
+import { Spacing, FontSize, FontFamily, LineHeight, Motion, BorderRadius } from '../config/theme';
 import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel } from '../lib/notificationGroups';
 import { ChevronRotator } from '../components/ui/ChevronRotator';
 
@@ -101,7 +101,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         return <AlertTriangle size={20} color={iconColor} strokeWidth={2.2} />;
       case 'savings_rollover':
       case 'gullak_reward':
-        return <Sparkles size={20} color={iconColor} strokeWidth={2.2} />;
+        return <PiggyBankCoinIcon size={20} color={iconColor} />;
       case 'weekly_recap':
       case 'monthly_recap':
         return <CalendarDays size={20} color={iconColor} strokeWidth={2.2} />;
@@ -197,7 +197,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                 styles.notifTitle,
                 {
                   color: colors.textPrimary,
-                  fontFamily: n.read ? FontFamily.semibold : FontFamily.bold,
+                  fontFamily: n.read ? FontFamily.semibold : FontFamily.semibold,
                 },
               ]}
               numberOfLines={2}
@@ -307,7 +307,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                             <Text
                               style={[
                                 styles.notifTitle,
-                                { color: colors.textPrimary, fontFamily: hasUnread ? FontFamily.bold : FontFamily.semibold },
+                                { color: colors.textPrimary, fontFamily: hasUnread ? FontFamily.semibold : FontFamily.semibold },
                               ]}
                               numberOfLines={2}
                             >
@@ -321,7 +321,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                             </View>
                           </View>
                           <Text style={[styles.notifMessage, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                            {isOpen ? range : `${range} · Tap to see each one`}
+                            {isOpen ? range : range}
                           </Text>
                         </View>
                       </PressableOpacity>
@@ -355,9 +355,8 @@ const styles = StyleSheet.create({
     gap: Spacing.element,
   },
   groupLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     paddingHorizontal: Spacing.micro,
   },
   groupCard: {

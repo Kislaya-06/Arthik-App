@@ -326,12 +326,12 @@ describe('Yearly Insights Pure Analytics & Engine', () => {
     it('generates smart annual takeaway copy accurately for surplus and deficit', () => {
       const surplus = computeSmartYearlyTakeaway(78000, 22, 10, true, 42000);
       expect(surplus.status).toBe('green');
-      expect(surplus.text).toContain('net surplus of +₹78,000');
-      expect(surplus.text).toContain('22% annual savings rate');
+      expect(surplus.text).toContain('Net surplus +₹78,000');
+      expect(surplus.text).toContain('22% saved across');
 
       const deficit = computeSmartYearlyTakeaway(-25000, null, 10, true, 0);
       expect(deficit.status).toBe('coral');
-      expect(deficit.text).toContain('Annual outflow exceeded inflows by ₹25,000');
+      expect(deficit.text).toContain('Spent ₹25,000 more than came in this year');
     });
   });
 });

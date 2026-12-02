@@ -21,7 +21,7 @@ const Line: React.FC<{ label: string; value: string; bold?: boolean; color?: str
   return (
     <View style={styles.line}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-      <Text style={[styles.value, { color: color || colors.textPrimary, fontFamily: bold ? FontFamily.bold : FontFamily.semibold }]}>{value}</Text>
+      <Text style={[styles.value, { color: color || colors.textPrimary, fontFamily: bold ? FontFamily.semibold : FontFamily.semibold }]}>{value}</Text>
     </View>
   );
 };
@@ -62,11 +62,11 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
               accessibilityRole="button"
             >
               <View style={styles.flex}>
-                <Text numberOfLines={2} style={[styles.value, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                <Text numberOfLines={2} style={[styles.value, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                   {s.expense?.note || 'Expense'}
                 </Text>
                 <Text style={[styles.sub, { color: colors.textSecondary }]}>
-                  {s.expense ? formatDate(s.expense.expense_date || '') : 'Deleted'} · settled {formatCurrency(s.amount)}
+                  {s.expense ? formatDate(s.expense.expense_date || '') : 'Deleted'}, settled {formatCurrency(s.amount)}
                 </Text>
               </View>
               {s.expense ? <ChevronRight size={16} color={colors.textSecondary} /> : null}
@@ -98,7 +98,7 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
                     <Text style={[styles.allocName, { color: colors.textPrimary }]}>{alloc.person}</Text>
                     <Text style={[styles.sub, { color: colors.textSecondary }]}>
                       Share {formatCurrency(alloc.theirShare)}
-                      {alloc.settled > 0 ? ` · Paid back ${formatCurrency(alloc.settled)}` : ''}
+                      {alloc.settled > 0 ? `, paid back ${formatCurrency(alloc.settled)}` : ''}
                     </Text>
                   </View>
                   <Text
@@ -106,7 +106,7 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
                       styles.allocStatus,
                       {
                         color: alloc.isSettled ? successColor : colors.coral,
-                        fontFamily: FontFamily.bold,
+                        fontFamily: FontFamily.semibold,
                       },
                     ]}
                   >
@@ -160,8 +160,8 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
             accessibilityRole="button"
           >
             <View style={styles.flex}>
-              <Text style={[styles.value, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-                {r.recovery_kind === 'refund' ? 'Refund' : 'Paid back'} · {formatCurrency(part)}
+              <Text style={[styles.value, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
+                {r.recovery_kind === 'refund' ? 'Refund' : 'Paid back'} {formatCurrency(part)}
                 {targetLabel ? ` (${targetLabel})` : ''}
               </Text>
               <Text style={[styles.sub, { color: colors.textSecondary }]}>{formatDate(r.expense_date || '')}</Text>
@@ -177,7 +177,7 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
 const styles = StyleSheet.create({
   card: { borderRadius: BorderRadius.card, padding: Spacing.surface, marginTop: Spacing.block, borderWidth: 1, gap: Spacing.element },
   flex: { flex: 1 },
-  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },

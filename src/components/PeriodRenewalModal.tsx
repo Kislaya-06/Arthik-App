@@ -6,7 +6,6 @@ import Check from 'lucide-react-native/icons/check';
 import X from 'lucide-react-native/icons/x';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
@@ -17,7 +16,7 @@ import { GradientIconBadge } from './GradientIconBadge';
 import { KeypadGrid } from './ui/KeypadGrid';
 import { formatAmountWithCommas, formatCurrency, round2 } from '../lib/formatters';
 import { applyKeypadPress, KeypadKey } from '../lib/amountKeypad';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import { useScrimColor } from '../hooks/useScrimColor';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { runSheetTransition } from '../lib/sheetTransition';
@@ -193,7 +192,7 @@ export const PeriodRenewalModal: React.FC<PeriodRenewalModalProps> = ({
               {/* Rollover Savings Pill (if unspent rolled over) */}
               {rolloverSavings > 0 && (
                 <View style={styles.rolloverHighlightPill}>
-                  <Sparkles size={14} color="#15803D" />
+                  <Check size={14} color="#15803D" />
                   <Text style={styles.rolloverHighlightText}>
                     +{formatCurrency(rolloverSavings)} deposited to Gullak!
                   </Text>
@@ -205,7 +204,7 @@ export const PeriodRenewalModal: React.FC<PeriodRenewalModalProps> = ({
                 {`New ${cadenceName}, Fresh Budget`}
               </Text>
               <View style={styles.datePillRow}>
-                <View style={[styles.datePill, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+                <View>
                   <Text style={[styles.datePillText, { color: colors.textSecondary }]}>
                     {dateRangeLabel}
                   </Text>
@@ -303,7 +302,7 @@ export const PeriodRenewalModal: React.FC<PeriodRenewalModalProps> = ({
                               : colors.textPrimary,
                           fontFamily:
                             inputAmount === String(val)
-                              ? FontFamily.bold
+                              ? FontFamily.semibold
                               : FontFamily.medium,
                         },
                       ]}
@@ -419,34 +418,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(34, 197, 94, 0.3)',
-    borderRadius: BorderRadius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
     marginBottom: Spacing.element,
   },
   rolloverHighlightText: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     color: '#15803D',
   },
   sheetTitle: {
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     textAlign: 'center',
     marginBottom: Spacing.micro,
   },
   datePillRow: {
     marginBottom: Spacing.element,
-  },
-  datePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
   },
   datePillText: {
     fontSize: FontSize.caption,
@@ -513,6 +500,7 @@ const styles = StyleSheet.create({
   },
   amountValue: {
     fontSize: 34,
+    letterSpacing: amountTracking(34),
     fontFamily: FontFamily.bold,
   },
   presetsRow: {

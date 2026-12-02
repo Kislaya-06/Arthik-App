@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
-import { ThemeColors, FontFamily, FontSize, Spacing, BorderRadius, ControlHeight, LetterSpacing } from '../../config/theme';
+import { ThemeColors, FontFamily, FontSize, Spacing, BorderRadius, ControlHeight } from '../../config/theme';
 import { PressableOpacity } from './PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 
@@ -83,7 +83,7 @@ export const AuthFormField: React.FC<AuthFormFieldProps> = ({
   return (
     <View style={[styles.container, { marginTop: topSpacing }]}>
       <View style={styles.labelRow}>
-        <Text style={[styles.label, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
+        <Text style={[styles.label, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
           {label}
         </Text>
         {rightLabel}
@@ -180,9 +180,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   label: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
   },
   inputWrapper: {
     borderRadius: 18,

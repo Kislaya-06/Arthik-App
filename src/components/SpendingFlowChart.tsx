@@ -170,11 +170,11 @@ const FlowBarColumn: React.FC<FlowBarColumnProps> = React.memo(({
             color: isPeak
               ? colors.coralText
               : (isDark ? colors.textMuted : colors.textSecondary),
-            fontFamily: isPeak ? FontFamily.bold : FontFamily.medium,
+            fontFamily: isPeak ? FontFamily.semibold : FontFamily.medium,
           },
         ]}
       >
-        {item.day.toUpperCase()}
+        {item.day}
       </Text>
 
       {/* Optional sub-label */}
@@ -224,7 +224,7 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
       {/* ── Card Header ── */}
       <View style={styles.headerRow}>
         <View style={styles.titleContainer}>
-          <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+          <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             {title}
           </Text>
           {subTitle ? (
@@ -237,14 +237,7 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
         {/* Trend badge */}
         {percentageChange !== undefined && (
           <View
-            style={[
-              styles.trendBadge,
-              {
-                backgroundColor: isIncrease
-                  ? (isDark ? 'rgba(244, 184, 174, 0.14)' : '#FDEEEC')
-                  : (isDark ? 'rgba(184, 224, 200, 0.14)' : '#E8F5EE'),
-              },
-            ]}
+            style={styles.trendBadge}
           >
             {isIncrease ? (
               <TrendingUp size={14} color={colors.coral} />
@@ -258,7 +251,7 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
                   color: isIncrease
                     ? colors.coral
                     : (isDark ? colors.mintGreen : colors.mintGreenDark),
-                  fontFamily: FontFamily.bold,
+                  fontFamily: FontFamily.semibold,
                 },
               ]}
             >
@@ -333,9 +326,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: BorderRadius.pill,
   },
   trendText: {
     fontSize: FontSize.caption,

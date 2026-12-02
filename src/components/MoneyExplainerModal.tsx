@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,15 +13,15 @@ import {
   NativeScrollEvent,
 } from 'react-native';
 import { PressableOpacity } from './ui/PressableOpacity';
-import Svg, { Defs, LinearGradient, Stop, Circle, Rect } from 'react-native-svg';
 import X from 'lucide-react-native/icons/x';
 import CheckCircle2 from 'lucide-react-native/icons/circle-check';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Calendar from 'lucide-react-native/icons/calendar';
 import Coins from 'lucide-react-native/icons/coins';
 import Wallet from 'lucide-react-native/icons/wallet';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import Lightbulb from 'lucide-react-native/icons/lightbulb';
 import Clock from 'lucide-react-native/icons/clock';
+import Info from 'lucide-react-native/icons/info';
 import Lock from 'lucide-react-native/icons/lock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../store/themeStore';
@@ -35,13 +35,14 @@ import {
 import { useScrimColor } from '../hooks/useScrimColor';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 
-let badgeGradCounter = 0;
 
-// ─── 1. Tactile Gradient Info Circle Badge ("how it works", never a warning) ─
+// ─── 1. Info icon ("how it works", never a warning) ─
 export interface MoneyHelpBadgeProps {
   onPress: () => void;
   size?: number;
   highlight?: boolean;
+  /** Icon colour. Default: the secondary text colour; violet Gullak cards pass white. */
+  color?: string;
   style?: object;
   testID?: string;
 }
@@ -50,18 +51,13 @@ export const MoneyHelpBadge: React.FC<MoneyHelpBadgeProps> = ({
   onPress,
   size = 20,
   highlight = false,
+  color,
   style,
   testID,
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const scaleAnim = useAnimatedValue(1);
   const reduceMotion = useReduceMotion();
-  const radius = size / 2;
-
-  const gradId = useMemo(() => {
-    badgeGradCounter = (badgeGradCounter + 1) % 1000000;
-    return `mhelp_grad_${badgeGradCounter}`;
-  }, []);
 
   useEffect(() => {
     if (highlight) {
@@ -93,46 +89,8 @@ export const MoneyHelpBadge: React.FC<MoneyHelpBadgeProps> = ({
         testID={testID || 'money-help-badge'}
         accessibilityRole="button"
         accessibilityLabel="How this works"
-        style={[
-          styles.badgeCircle,
-          {
-            width: size,
-            height: size,
-            borderRadius: radius,
-            shadowColor: colors.moneyBadgeGradEnd,
-            shadowOpacity: isDark ? 0.35 : 0.25,
-            shadowRadius: 4,
-            elevation: 2,
-          },
-        ]}
       >
-        <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id={gradId} x1="12%" y1="0%" x2="88%" y2="100%">
-              <Stop offset="0%" stopColor={colors.moneyBadgeGradStart} />
-              <Stop offset="50%" stopColor={colors.moneyBadgeGradMid} />
-              <Stop offset="100%" stopColor={colors.moneyBadgeGradEnd} />
-            </LinearGradient>
-          </Defs>
-          <Circle
-            cx={radius}
-            cy={radius}
-            r={radius - 0.5}
-            fill={`url(#${gradId})`}
-            stroke={colors.moneyBadgeBorder}
-            strokeWidth={1}
-          />
-          {/* Drawn "i" (information), not a warning "!": the badge opens a "how it works" explainer. */}
-          <Circle cx={radius} cy={size * 0.29} r={size * 0.075} fill={colors.moneyBadgeText} />
-          <Rect
-            x={radius - size * 0.065}
-            y={size * 0.43}
-            width={size * 0.13}
-            height={size * 0.33}
-            rx={size * 0.065}
-            fill={colors.moneyBadgeText}
-          />
-        </Svg>
+        <Info size={size} color={color ?? colors.textSecondary} strokeWidth={2} />
       </PressableOpacity>
     </Animated.View>
   );
@@ -144,7 +102,7 @@ const ICON_MAP = {
   calendar: Calendar,
   coins: Coins,
   wallet: Wallet,
-  sparkles: Sparkles,
+  sparkles: Lightbulb,
   clock: Clock,
   lock: Lock,
   check: CheckCircle2,
@@ -284,11 +242,10 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
           {/* Header */}
           <View style={styles.headerRow}>
             <View style={styles.headerTitleWrap}>
-              <MoneyHelpBadge size={26} onPress={() => {}} style={{ marginRight: Spacing.element }} />
               <Text
                 style={[
                   styles.headerTitle,
-                  { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                  { color: colors.textPrimary, fontFamily: FontFamily.heading },
                 ]}
                 numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
               >
@@ -355,8 +312,8 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
                           style={[
                             styles.itemTag,
                             {
-                              color: isDark ? colors.mintGreen : colors.forestGreen,
-                              fontFamily: FontFamily.bold,
+                              color: colors.textSecondary,
+                              fontFamily: FontFamily.semibold,
                             },
                           ]}
                         >
@@ -366,7 +323,7 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
                       <Text
                         style={[
                           styles.itemTitle,
-                          { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                          { color: colors.textPrimary, fontFamily: FontFamily.semibold },
                         ]}
                       >
                         {item.title}
@@ -390,8 +347,8 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
                   style={[
                     styles.footerTipCard,
                     {
-                      backgroundColor: isDark ? 'rgba(184, 224, 200, 0.08)' : '#F0FAF4',
-                      borderColor: isDark ? 'rgba(184, 224, 200, 0.25)' : '#C6ECD3',
+                      backgroundColor: colors.cardSubtle,
+                      borderColor: colors.borderSubtle,
                     },
                   ]}
                 >
@@ -399,7 +356,7 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
                     style={[
                       styles.footerTipText,
                       {
-                        color: isDark ? colors.mintGreen : colors.forestGreen,
+                        color: colors.textSecondary,
                         fontFamily: FontFamily.medium,
                       },
                     ]}
@@ -447,11 +404,6 @@ export const MoneyExplainerModal: React.FC<MoneyExplainerModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  badgeCircle: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   backdrop: {
     flex: 1,
     justifyContent: 'center',
@@ -549,8 +501,6 @@ const styles = StyleSheet.create({
   },
   itemTag: {
     fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   itemTitle: {
     fontSize: FontSize.bodySmall + 1,

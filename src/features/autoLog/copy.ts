@@ -64,11 +64,11 @@ export const sourceLabel = (e: AutoLogEvent) =>
 export const statusLine = (e: AutoLogEvent): string => {
   switch (e.status) {
     case 'awaiting_sms': return 'Waiting for bank confirmation…';
-    case 'logged': return e.needsCategory ? 'Logged · choose a category' : 'Logged automatically';
+    case 'logged': return e.needsCategory ? 'Logged, choose a category' : 'Logged automatically';
     case 'queued': return 'Will be logged when you are online';
     case 'pending': return 'Needs your review';
     case 'merged': return 'Matched automatically';
-    case 'transfer': return 'Own transfer · not counted as expense';
+    case 'transfer': return 'Own transfer, not an expense';
     default: return '';
   }
 };

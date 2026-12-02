@@ -110,14 +110,14 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Feature | Detail |
 |---|---|
 | Period navigation | Weekly / Monthly / Yearly with tactile bouncy filter pills. |
-| Custom date range | A "Custom date range" button opens its own page: presets (7 / 30 / 90 days, this year) or From / To dates. Total spent, entries, daily average, same-days-before comparison, categories, highest day, largest purchase, income, habits, shared expenses; Budget Mode adds the estimated budget (no over-budget verdict) and Gullak sources. Works offline (`INS-012`). |
+| Custom date range | A calendar icon in the Insights header ("Custom date range") opens its own page: presets (7 / 30 / 90 days, this year) or From / To dates. Total spent, entries, daily average, same-days-before comparison, categories, highest day, largest purchase, income, habits, shared expenses; Budget Mode adds the estimated budget (no over-budget verdict) and Gullak sources. Works offline (`INS-012`). |
 | Category breakdown | Spending split by category with dynamic palettes. |
 | Spending flow chart | Daily bars in the spend (coral) colour with the peak day called out. Hidden for a week with no spending (the hero and the By Category empty state already say so). |
 | Timeline dots | Dynamic bounds derived from earliest transaction (no phantom dots). |
 | Where you're heading | Week / month-end spending estimate vs budget (Pure Mode: vs last period) with the daily cut needed (`INS-007`); money runway in days, Gullak kept apart (`INS-008`); next Gullak milestone ETA, Budget Mode only (`INS-009`). Current period only. Shown right under the summary strip, above the charts. |
 | Your habits | No-spend days + longest run; small spends under ₹200 (5+ in the period); when you spend (morning / afternoon / evening / night, only entries added the same day); categories ≥ 1.5x or ≤ 0.5x their own 4-week / 3-month average (rises only while the period runs; 2x and up reads "4x"); top places from notes, only places visited 2+ times, most visits first. |
 | Money with others & Gullak | Still owed to you leads (+ who owes most, oldest debt), then paid for others, came back, refunds (opens Ledger); where Gullak money came from + overspend cover (one sentence when there is one source), Budget Mode only (`INS-010`); best month and least-money-left month, Yearly (`INS-011`). |
-| Year story | "Your <year> in Arthik" banner on the Yearly tab (30+ days with entries) opens a tap-through story: totals, top category, top place, no-spend days, best month, Gullak (Budget Mode), closing. Swipe down to close. No sharing in v1. |
+| Year story | "Your <year> in Arthik" card on the Yearly tab (30+ days with entries) opens a tap-through story: totals, top category, top place, no-spend days, best month, Gullak (Budget Mode), closing. Swipe down to close. No sharing in v1. |
 
 ### 4.7 Categories ✅ Shipped
 

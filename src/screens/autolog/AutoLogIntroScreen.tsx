@@ -47,7 +47,7 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
             <Zap size={34} color={colors.textPrimary} />
           </GradientIconBadge>
           <View style={styles.newRow}>
-            <Text style={[styles.newText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>NEW IN ARTHIK 2.0</Text>
+            <Text style={[styles.newText, { color: colors.textSecondary }]}>New in Arthik 2.0</Text>
             <BetaPill />
           </View>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Automatic Logging</Text>
@@ -66,7 +66,7 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
 
         <Card tone="mint">
           <View style={styles.lockRow}>
-            <Lock size={16} color={colors.mintGreenDark} />
+            <Lock size={16} color={colors.textSecondary} />
             <Text style={[styles.lockTitle, { color: colors.textPrimary }]}>Processed on your phone</Text>
           </View>
           <Body muted style={{ marginTop: Spacing.micro }}>
@@ -101,10 +101,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.section },
   hero: { alignItems: 'center', marginTop: Spacing.section, marginBottom: Spacing.surface },
   newRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element, marginTop: Spacing.surface },
-  newText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: 1 },
-  title: { fontSize: FontSize.titleLarge, lineHeight: LineHeight.titleLarge, fontFamily: FontFamily.bold, marginTop: Spacing.element, marginBottom: Spacing.element },
+  newText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, letterSpacing: 1 },
+  title: { fontSize: FontSize.titleLarge, lineHeight: LineHeight.titleLarge, fontFamily: FontFamily.heading, marginTop: Spacing.element, marginBottom: Spacing.element },
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element },
-  lockTitle: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  lockTitle: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   footer: { paddingHorizontal: Spacing.gutter, paddingTop: Spacing.group, borderTopWidth: 1 },
   hint: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, textAlign: 'center', marginTop: Spacing.element },
 });

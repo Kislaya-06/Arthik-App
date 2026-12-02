@@ -54,7 +54,7 @@ export const SavingsHistorySection: React.FC<SavingsHistorySectionProps> = React
       {/* ── Day-by-Day Savings History ── */}
       <View style={styles.historySectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {budgetCadence === 'weekly' ? 'Week-by-Week Savings History' : budgetCadence === 'monthly' ? 'Month-by-Month Savings History' : 'Day-by-Day Savings History'}
+          Savings History
         </Text>
       </View>
 

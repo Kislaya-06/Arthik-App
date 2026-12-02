@@ -102,7 +102,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
             <Heading style={styles.big}>{reason === 'pause' ? 'Resume Automatic Logging' : 'Welcome back 👋'}</Heading>
             <Body>
               {reason === 'pause' ? 'Automatic Logging was paused for ' : 'You were signed out for '}
-              <Text style={{ fontFamily: FontFamily.bold }}>{formatGap(gap)}</Text>.
+              <Text style={{ fontFamily: FontFamily.semibold }}>{formatGap(gap)}</Text>.
             </Body>
             <Body muted style={{ marginTop: Spacing.micro }}>
               {dateTime(from)} → {dateTime(to)}
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   big: { fontSize: FontSize.titleLarge, lineHeight: LineHeight.titleLarge },
   option: { borderWidth: 2, borderRadius: BorderRadius.card, padding: Spacing.surface, marginBottom: Spacing.group },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, marginBottom: Spacing.element },
-  optionTitle: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  optionTitle: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   counter: { fontSize: FontSize.display, lineHeight: LineHeight.display, fontFamily: FontFamily.bold },

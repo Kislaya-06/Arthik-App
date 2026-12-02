@@ -34,7 +34,7 @@ export const EmailSourceInfo: React.FC = () => {
       </Card>
       <Card tone="mint">
         <View style={styles.row}>
-          <Lock size={16} color={colors.mintGreenDark} />
+          <Lock size={16} color={colors.textSecondary} />
           <Text style={[styles.title, { color: colors.textPrimary }]}>Processed on this device</Text>
         </View>
         <Body muted style={{ marginTop: Spacing.micro }}>
@@ -43,7 +43,7 @@ export const EmailSourceInfo: React.FC = () => {
       </Card>
       <Card>
         <SectionLabel>Works with</SectionLabel>
-        <Body muted>{SUPPORTED_EMAIL_APPS.join(' · ')}</Body>
+        <Body muted>{SUPPORTED_EMAIL_APPS.join(', ')}</Body>
         <Body muted style={{ marginTop: Spacing.element }}>
           Keep notifications on for bank emails in your email app. Arthik needs Android Notification access to read these alerts.
         </Body>
@@ -54,5 +54,5 @@ export const EmailSourceInfo: React.FC = () => {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element },
-  title: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
 });

@@ -395,7 +395,7 @@ export const StreakCalendarModal: React.FC<StreakCalendarModalProps> = ({
                       { color: colors.textSecondary },
                     ]}
                   >
-                    SAVINGS & STREAK • BEST: {formatCadenceStreakLabel(currentCadenceBest, budgetCadence).toUpperCase()}
+                    Best streak: {formatCadenceStreakLabel(currentCadenceBest, budgetCadence)}
                   </Text>
                   <Text
                     style={[
@@ -410,13 +410,7 @@ export const StreakCalendarModal: React.FC<StreakCalendarModalProps> = ({
                 {/* Top-Right Streak Badge + Close */}
                 <View style={styles.headerRight}>
                   <View
-                    style={[
-                      styles.streakPill,
-                      {
-                        backgroundColor: colors.cardSubtle,
-                        borderColor: colors.borderSubtle,
-                      },
-                    ]}
+                    style={styles.streakPill}
                   >
                     <StreakFlame streak={savingsStreak} size={20} />
                     <Text style={[styles.streakPillText, { color: colors.coralText }]}>
@@ -623,7 +617,7 @@ export const StreakCalendarModal: React.FC<StreakCalendarModalProps> = ({
                             {
                               color: textColor,
                               fontFamily: isSaved || isMissed || isToday
-                                ? FontFamily.bold
+                                ? FontFamily.semibold
                                 : FontFamily.semibold,
                             },
                           ]}
@@ -667,7 +661,7 @@ export const StreakCalendarModal: React.FC<StreakCalendarModalProps> = ({
                     {activeTooltip.status === 'saved' ? (
                       <Text style={[styles.tooltipTitle, { color: colors.textPrimary }]}>
                         You saved{' '}
-                        <Text style={{ color: colors.isDark ? colors.mintGreenDark : colors.mintText, fontFamily: FontFamily.bold }}>
+                        <Text style={{ color: colors.isDark ? colors.mintGreenDark : colors.mintText, fontFamily: FontFamily.semibold }}>
                           {formatCurrency(activeTooltip.amount)}
                         </Text>{' '}
                         on {activeTooltip.formattedDate}

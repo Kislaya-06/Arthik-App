@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../config/supabase';
 import { AuthFormField } from '../components/ui/AuthFormField';
 import { AuthMessageBanner } from '../components/ui/AuthMessageBanner';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import { useAuthStore } from '../store/authStore';
 import { hasRecoveryGrant } from '../lib/authLinkHandler';
 import { useTheme } from '../store/themeStore';
@@ -216,7 +216,7 @@ export const ResetPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
 
           {/* Heading and description */}
-          <Text style={[styles.heading, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+          <Text style={[styles.heading, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             Set New Password
           </Text>
           <Text style={[styles.subtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
@@ -239,7 +239,7 @@ export const ResetPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* New Password */}
             <AuthFormField
               topSpacing={16}
-              label="NEW PASSWORD"
+              label="New password"
               placeholder="At least 8 characters"
               value={password}
               onChangeText={(val) => {
@@ -264,7 +264,7 @@ export const ResetPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* Confirm New Password */}
             <AuthFormField
               topSpacing={16}
-              label="CONFIRM NEW PASSWORD"
+              label="Confirm new password"
               placeholder="Re-enter your password"
               value={confirmPassword}
               onChangeText={(val) => {
@@ -383,10 +383,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.gutter,
   },
   label: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     color: '#8A8FA3',
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
     marginBottom: Spacing.element,
     marginTop: Spacing.block,
   },

@@ -99,9 +99,9 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: isDark ? 1 : 0 }]}>
       <View style={styles.head}>
-        <View style={[styles.chip, { backgroundColor: colors.mintGreenSoft }]}>
-          <Zap size={12} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
-          <Text style={[styles.chipText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>
+        <View style={styles.chip}>
+          <Zap size={12} color={colors.textSecondary} />
+          <Text style={[styles.chipText, { color: colors.textSecondary }]}>
             {main.origin === 'recovery' ? 'Recovered automatically' : 'Automatically detected'}
           </Text>
         </View>
@@ -115,7 +115,7 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
       </PressableOpacity>
       {open ? (
         <View style={[styles.why, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.text, { color: colors.textPrimary }]}>{money(main.amount)}{main.merchant ? ` · ${main.merchant}` : ''}</Text>
+          <Text style={[styles.text, { color: colors.textPrimary }]}>{money(main.amount)}{main.merchant ? `, ${main.merchant}` : ''}</Text>
           <Text style={[styles.sub, { color: colors.textSecondary }]}>Arthik detected:</Text>
           <Text style={[styles.text, { color: colors.textPrimary }]}>
             • {main.source === 'email' ? `Financial email detected (${main.sender})` : `${main.sender} transaction ${kindWord(main)}`}
@@ -169,16 +169,16 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
 const styles = StyleSheet.create({
   card: { borderRadius: BorderRadius.card, padding: Spacing.surface, marginTop: Spacing.block },
   head: { flexDirection: 'row', marginBottom: Spacing.group },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: BorderRadius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
   label: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
-  value: { fontSize: FontSize.body, fontFamily: FontFamily.bold, marginTop: Spacing.nano },
+  value: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, marginTop: Spacing.nano },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.block },
-  toggleText: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  toggleText: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   why: { borderTopWidth: 1, marginTop: Spacing.element, paddingTop: Spacing.element },
-  sub: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginTop: Spacing.element, marginBottom: Spacing.micro },
+  sub: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginTop: Spacing.element, marginBottom: Spacing.micro },
   text: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.medium },
-  done: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginTop: Spacing.group },
+  done: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginTop: Spacing.group },
   report: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing.block },
   reportText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
 });

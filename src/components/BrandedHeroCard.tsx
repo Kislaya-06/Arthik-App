@@ -11,13 +11,11 @@ import {
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
-import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { DonutChart } from './DonutChart';
 import { RollingText } from './RollingText';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
-import { ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
+import { Spacing, ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
 import { formatCurrency, formatAmountWithCommas, round2 } from '../lib/formatters';
 import { calculatePureHeroMetrics, buildHeroSubtextChips } from '../lib/homeCalculations';
 import { pickPrimaryChip } from '../lib/heroDetails';
@@ -308,22 +306,22 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
         }
         if (activeFilter === 'Daily') {
           return cadencePeriodSummary.isOver
-            ? `Weekly budget exceeded · 0 daily target remaining`
+            ? `Weekly budget used up`
             : `Daily target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
         }
         if (activeFilter === 'Monthly') {
-          return `Weekly budget active · ${cadencePeriodSummary.remainingDays} days left this week`;
+          return `${cadencePeriodSummary.remainingDays} days left this week`;
         }
       } else if (budgetCadence === 'monthly') {
         if (activeFilter === 'Monthly') {
           return formatCadenceRolloverStrip(cadencePeriodSummary, 'monthly');
         }
         if (activeFilter === 'Weekly') {
-          return `${cadencePeriodSummary.remainingDays} days left in month · ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day target`;
+          return `${cadencePeriodSummary.remainingDays} days left, about ₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day`;
         }
         if (activeFilter === 'Daily') {
           return cadencePeriodSummary.isOver
-            ? `Monthly budget exceeded · 0 daily target remaining`
+            ? `Monthly budget used up`
             : `Daily target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
         }
       }
@@ -534,12 +532,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
 
                   return (
                     <View key={item.id} style={styles.subtextChipRow}>
-                      <View
-                        style={[
-                          styles.subtextChip,
-                          effectiveIsOver && { backgroundColor: 'rgba(239, 68, 68, 0.12)' },
-                        ]}
-                      >
+                      <View style={styles.subtextChip}>
                         <Text
                           style={[
                             styles.subtextChipText,
@@ -581,9 +574,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                     fitWidth={metricAmountMaxWidth}
                     minScale={0.6}
                   />
-                  <View style={styles.trendChipIncome}>
-                    <ArrowDownLeft size={12} color="#15803D" strokeWidth={2.5} />
-                  </View>
                 </View>
               </View>
 
@@ -597,9 +587,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                     fitWidth={metricAmountMaxWidth}
                     minScale={0.6}
                   />
-                  <View style={styles.trendChipExpense}>
-                    <ArrowUpRight size={12} color="#DC2626" strokeWidth={2.5} />
-                  </View>
                 </View>
               </View>
             </View>
@@ -616,9 +603,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                     fitWidth={metricAmountMaxWidth}
                     minScale={0.6}
                   />
-                  <View style={styles.trendChipIncome}>
-                    <ArrowDownLeft size={12} color="#15803D" strokeWidth={2.5} />
-                  </View>
                 </View>
               </View>
 
@@ -632,9 +616,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                     fitWidth={metricAmountMaxWidth}
                     minScale={0.6}
                   />
-                  <View style={styles.trendChipExpense}>
-                    <ArrowUpRight size={12} color="#DC2626" strokeWidth={2.5} />
-                  </View>
                 </View>
               </View>
             </View>
@@ -731,11 +712,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    marginBottom: 3,
+    marginBottom: Spacing.nano,
   },
   primaryLabel: {
     fontSize: FontSize.body, // 16px (~1.5x of 11px metricColLabel for strong card heading hierarchy)
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: 0.15,
     flexShrink: 1,
   },
@@ -750,7 +731,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     flexDirection: 'column',
     alignItems: 'flex-start',
-    gap: 5,
+    gap: Spacing.micro,
     maxWidth: '100%',
   },
   subtextChipRow: {
@@ -760,16 +741,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     maxWidth: '100%',
   },
+  // Plain text, not a box: "of ₹250 daily allowance" is a caption, not a control.
   subtextChip: {
-    backgroundColor: 'rgba(26, 43, 76, 0.08)',
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 8,
     alignSelf: 'flex-start',
     maxWidth: '100%',
   },
   subtextChipText: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: FontFamily.semibold,
     color: 'rgba(26, 43, 76, 0.88)',
     includeFontPadding: false,
@@ -778,19 +756,13 @@ const styles = StyleSheet.create({
   gullakSpendingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4.5,
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(220, 38, 38, 0.3)',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 8,
+    gap: Spacing.micro,
     alignSelf: 'flex-start',
     maxWidth: '100%',
   },
   gullakSpendingText: {
-    fontSize: 10.5,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.micro,
+    fontFamily: FontFamily.semibold,
     color: '#DC2626',
     includeFontPadding: false,
     flexShrink: 1,
@@ -800,7 +772,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginTop: 13,
+    marginTop: Spacing.group,
   },
   metricCol: {
     flex: 1,
@@ -811,7 +783,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   metricColLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: FontFamily.medium,
     color: 'rgba(26, 43, 76, 0.70)',
     marginBottom: 2,
@@ -823,43 +795,24 @@ const styles = StyleSheet.create({
   },
   metricAmount: {
     fontSize: 18,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
   },
   pureMetricAmount: {
     fontSize: 16,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
-  },
-  trendChipIncome: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(21, 128, 61, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  trendChipExpense: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(220, 38, 38, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rolloverStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: 'rgba(26, 43, 76, 0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(26, 43, 76, 0.08)',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(26, 43, 76, 0.18)',
   },
   rolloverText: {
     flex: 1,

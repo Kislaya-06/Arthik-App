@@ -20,7 +20,7 @@ import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import { RootStackParamList } from '../../types';
 import { useTheme } from '../../store/themeStore';
 import { useAuthStore } from '../../store/authStore';
-import { Spacing, FontSize, FontFamily, LineHeight, BorderRadius } from '../../config/theme';
+import { amountTracking, Spacing, FontSize, FontFamily, LineHeight, BorderRadius } from '../../config/theme';
 import { AppButton } from '../../components/ui/AppButton';
 import { BetaPill, Body, Card, CheckLine, NavRow, ScreenHeader, SectionLabel, StatusDot } from '../../components/autolog/AutoLogUi';
 import { useAutoLogStore } from '../../features/autoLog/store';
@@ -195,8 +195,8 @@ export const AutoLogCenterScreen: React.FC<Props> = ({ navigation }) => {
                 <View style={[styles.metaRow, { borderTopColor: colors.borderSubtle }]}>
                   <Text style={[styles.meta, { color: colors.textSecondary }]}>Last checked: {relative(s.lastChecked)}</Text>
                   <View style={styles.lockRow}>
-                    <Lock size={12} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
-                    <Text style={[styles.meta, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Processed on this device</Text>
+                    <Lock size={12} color={colors.textSecondary} />
+                    <Text style={[styles.meta, { color: colors.textSecondary }]}>Processed on this device</Text>
                   </View>
                 </View>
               </>
@@ -296,10 +296,10 @@ export const AutoLogCenterScreen: React.FC<Props> = ({ navigation }) => {
               >
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.activityTitle, { color: colors.textPrimary }]} numberOfLines={2}>
-                    {money(e.amount)} · {eventTitle(e)}
+                    {money(e.amount)}, {eventTitle(e)}
                   </Text>
                   <Text style={[styles.activitySub, { color: e.status === 'pending' ? colors.peachCoral : colors.textSecondary }]}>
-                    {statusLine(e)} · {dateTime(e.occurredAt)}
+                    {statusLine(e)}, {dateTime(e.occurredAt)}
                   </Text>
                 </View>
                 <Text style={[styles.src, { color: colors.textMuted }]}>{e.source === 'sms' ? 'SMS' : e.sender}</Text>
@@ -349,7 +349,7 @@ export const AutoLogCenterScreen: React.FC<Props> = ({ navigation }) => {
                 <NavRow
                   icon={<Mail size={18} color={colors.textPrimary} />}
                   label="Email notifications"
-                  detail={s.emailEnabled ? (s.health?.email ? 'On' : 'On · needs notification access') : 'Off'}
+                  detail={s.emailEnabled ? (s.health?.email ? 'On' : 'Needs notification access') : 'Off'}
                   onPress={() => navigation.navigate('AutoLogEmail')}
                 />
               ) : null}
@@ -377,8 +377,8 @@ export const AutoLogCenterScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: Spacing.gutter },
-  title: { fontSize: FontSize.titleMedium, lineHeight: LineHeight.titleMedium, fontFamily: FontFamily.bold, marginTop: Spacing.element, marginBottom: Spacing.micro },
-  cardTitle: { fontSize: FontSize.body, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  title: { fontSize: FontSize.titleMedium, lineHeight: LineHeight.titleMedium, fontFamily: FontFamily.heading, marginTop: Spacing.element, marginBottom: Spacing.micro },
+  cardTitle: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   account: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   metaRow: { borderTopWidth: 1, marginTop: Spacing.group, paddingTop: Spacing.group, gap: Spacing.micro },
   meta: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
@@ -388,10 +388,10 @@ const styles = StyleSheet.create({
   notMineText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, textDecorationLine: 'underline' },
   stats: { flexDirection: 'row' },
   stat: { flex: 1 },
-  statNum: { fontSize: FontSize.titleLarge, lineHeight: LineHeight.titleLarge, fontFamily: FontFamily.bold },
+  statNum: { fontSize: FontSize.titleLarge, letterSpacing: amountTracking(FontSize.titleLarge), lineHeight: LineHeight.titleLarge, fontFamily: FontFamily.bold },
   statLabel: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   activity: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.group, gap: Spacing.element },
-  activityTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  activityTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   activitySub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.nano },
-  src: { fontSize: FontSize.micro, fontFamily: FontFamily.bold, borderRadius: BorderRadius.pill },
+  src: { fontSize: FontSize.micro, fontFamily: FontFamily.semibold, borderRadius: BorderRadius.pill },
 });

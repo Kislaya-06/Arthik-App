@@ -32,7 +32,6 @@ import {
   CATEGORY_PALETTE,
   getNextCategoryColor,
   getContrastTextColor,
-  LetterSpacing,
 } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
@@ -163,15 +162,15 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
               )
             }
           </GradientIconBadge>
-          <Text style={[styles.previewLabel, { color: colors.textTertiary, fontFamily: FontFamily.bold }]}>
-            PREVIEW
+          <Text style={[styles.previewLabel, { color: colors.textTertiary, fontFamily: FontFamily.semibold }]}>
+            Preview
           </Text>
         </View>
 
         {/* Category Name Input */}
         <View style={styles.inputHeaderRow}>
-          <Text style={[styles.inputLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-            CATEGORY NAME
+          <Text style={[styles.inputLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+            Category name
           </Text>
           <Text style={[styles.charCount, { color: colors.textTertiary, fontFamily: FontFamily.medium }]}>
             {name.length}/24
@@ -189,8 +188,8 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
         </View>
 
         {/* Choose Icon Grid */}
-        <Text style={[styles.inputLabel, styles.chooseIconLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-          CHOOSE ICON
+        <Text style={[styles.inputLabel, styles.chooseIconLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+          Choose icon
         </Text>
         <View style={styles.iconGrid}>
           {iconsGrid.map(iconName => {
@@ -217,8 +216,8 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
         </View>
 
         {/* Choose Color Grid */}
-        <Text style={[styles.inputLabel, styles.chooseColorLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-          CHOOSE COLOR
+        <Text style={[styles.inputLabel, styles.chooseColorLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+          Choose color
         </Text>
         <View style={styles.colorGrid}>
           {displayPalette.map((colorHex: string) => {
@@ -289,10 +288,8 @@ const styles = StyleSheet.create({
   },
   previewLabel: {
     marginTop: Spacing.group,
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     color: '#B0B4C0',
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
   },
 
   // Name Input
@@ -304,10 +301,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   inputLabel: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     color: '#8A8FA3',
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
   },
   charCount: {
     fontSize: FontSize.caption,

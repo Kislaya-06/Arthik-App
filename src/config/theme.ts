@@ -23,6 +23,7 @@ export interface ThemeColors {
   border: string;
   borderSubtle: string;
   navBarBg: string;
+  navBarIcon: string;
   chartTrack: string;
   danger: string;
   /** Mint used as TEXT (income amounts, positive links). Light: deep mint, >= 4.8:1 on every light surface. Dark / AMOLED: the brand mint. */
@@ -40,12 +41,6 @@ export interface ThemeColors {
   keypadDeleteBg: string;
   keypadDeleteBorder: string;
   keypadDeleteIcon: string;
-  // Money badge gradient tokens
-  moneyBadgeGradStart: string;
-  moneyBadgeGradMid: string;
-  moneyBadgeGradEnd: string;
-  moneyBadgeBorder: string;
-  moneyBadgeText: string;
 }
 
 export const LightColors: ThemeColors = {
@@ -57,9 +52,9 @@ export const LightColors: ThemeColors = {
   gradientStart: '#F0F8F4', // very soft mint green
   gradientEnd: '#FFFFFF',
   textPrimary: '#1A2B4C', // dark navy
-  textSecondary: '#8A8FA3', // slate/gray for helper/secondary text
-  textMuted: '#B0B4C0',
-  textTertiary: '#B0B4C0',
+  textSecondary: '#666C80', // helper/secondary text, >= 4.6:1 on every light surface
+  textMuted: '#767C90',
+  textTertiary: '#767C90',
   mintGreen: '#B8E0C8', // primary/positive
   mint: '#B8E0C8',
   mintGreenDark: '#7FB896', // darker mint for primary buttons/accents
@@ -73,6 +68,7 @@ export const LightColors: ThemeColors = {
   border: '#E0E2E8',
   borderSubtle: '#F0F1F4',
   navBarBg: '#1A2B4C',
+  navBarIcon: '#A3B1C6', // inactive tab icon: the bar is dark in every theme
   chartTrack: '#E8E9EE',
   danger: '#EF4444',
   mintText: '#2E7A53',
@@ -88,12 +84,6 @@ export const LightColors: ThemeColors = {
   keypadDeleteBg: '#FCE9E6',
   keypadDeleteBorder: '#F4B8AE',
   keypadDeleteIcon: '#B9473A',
-  // Info ("how it works") badge: brand mint, never warning amber.
-  moneyBadgeGradStart: '#DDF3E4',
-  moneyBadgeGradMid: '#B8E0C8',
-  moneyBadgeGradEnd: '#7FB896',
-  moneyBadgeBorder: 'rgba(46, 122, 83, 0.30)',
-  moneyBadgeText: '#1A2B4C',
 };
 
 export const DarkColors: ThemeColors = {
@@ -105,9 +95,9 @@ export const DarkColors: ThemeColors = {
   gradientStart: '#131D2F',
   gradientEnd: '#0B111E',
   textPrimary: '#F8FAFC', // crisp light slate
-  textSecondary: '#94A3B8', // muted slate
-  textMuted: '#64748B',
-  textTertiary: '#64748B',
+  textSecondary: '#A3B1C6', // muted slate
+  textMuted: '#7C8BA3',
+  textTertiary: '#7C8BA3',
   mintGreen: '#B8E0C8', // vibrant mint accent
   mint: '#B8E0C8',
   mintGreenDark: '#65A882',
@@ -121,6 +111,7 @@ export const DarkColors: ThemeColors = {
   border: '#243248', // subtle dark slate border
   borderSubtle: '#182335',
   navBarBg: '#131D2F', // floating bottom bar surface
+  navBarIcon: '#A3B1C6',
   chartTrack: '#243248', // dark donut chart track
   danger: '#F87171',
   mintText: '#B8E0C8',
@@ -136,12 +127,6 @@ export const DarkColors: ThemeColors = {
   keypadDeleteBg: 'rgba(244, 184, 174, 0.16)',
   keypadDeleteBorder: 'rgba(244, 184, 174, 0.32)',
   keypadDeleteIcon: '#F4B8AE',
-  // Info ("how it works") badge: brand mint, never warning amber.
-  moneyBadgeGradStart: '#DDF3E4',
-  moneyBadgeGradMid: '#B8E0C8',
-  moneyBadgeGradEnd: '#65A882',
-  moneyBadgeBorder: 'rgba(184, 224, 200, 0.45)',
-  moneyBadgeText: '#1A2B4C',
 };
 
 export const AmoledColors: ThemeColors = {
@@ -154,8 +139,8 @@ export const AmoledColors: ThemeColors = {
   gradientEnd: '#000000',
   textPrimary: '#FFFFFF', // crisp brilliant white
   textSecondary: '#A1A1AA', // muted neutral zinc
-  textMuted: '#71717A',
-  textTertiary: '#52525B',
+  textMuted: '#85858E',
+  textTertiary: '#85858E',
   mintGreen: '#B8E0C8', // signature mint accent
   mint: '#B8E0C8',
   mintGreenDark: '#65A882',
@@ -169,6 +154,7 @@ export const AmoledColors: ThemeColors = {
   border: '#1F1F1F', // crisp dark border defining surfaces against #000000
   borderSubtle: '#141414',
   navBarBg: '#050505', // floating bottom bar surface
+  navBarIcon: '#A1A1AA',
   chartTrack: '#1A1A1A',
   danger: '#F87171',
   mintText: '#B8E0C8',
@@ -184,12 +170,6 @@ export const AmoledColors: ThemeColors = {
   keypadDeleteBg: 'rgba(244, 184, 174, 0.16)',
   keypadDeleteBorder: 'rgba(244, 184, 174, 0.32)',
   keypadDeleteIcon: '#F4B8AE',
-  // Info ("how it works") badge: brand mint, never warning amber.
-  moneyBadgeGradStart: '#DDF3E4',
-  moneyBadgeGradMid: '#B8E0C8',
-  moneyBadgeGradEnd: '#65A882',
-  moneyBadgeBorder: 'rgba(184, 224, 200, 0.45)',
-  moneyBadgeText: '#1A2B4C',
 };
 
 /**
@@ -214,9 +194,9 @@ export const Spacing = {
  * Note: Circle radii (e.g. 40 for 80x80 avatars) are width/2 geometry, not radius tokens.
  */
 export const BorderRadius = {
-  input: 16,        // Text inputs, modal inputs, compact containers
-  card: 24,         // Major surface cards (ProfileCard, SettingsCard, ModalCard)
-  cardLarge: 28,    // Hero and summary cards, modal sheets
+  input: 16,        // Inputs and boxes inside a card
+  card: 24,         // Every card on a page, hero cards included
+  cardLarge: 28,    // Sheets and popups only
   pill: 9999,       // Full stadium/pill for interactive buttons, chips, tags (AGENTS.md 9.2)
 } as const;
 
@@ -264,15 +244,20 @@ export const LetterSpacing = {
   label: 0.8,
 } as const;
 
+/** Letter spacing of an amount: numbers of 20px and up sit 2% closer, smaller ones are untouched. */
+export const amountTracking = (fontSize: number): number => (fontSize >= 20 ? fontSize * -0.02 : 0);
+
 /**
  * Font family tokens
- * All four Quicksand font weights supported by the app (AGENTS.md 9.2).
+ * heading (Quicksand) is only for names and titles of 18px and up. Everything else, amounts included, is Figtree:
+ * it reads better at small sizes and has equal-width digits, so money lines up in a column.
  */
 export const FontFamily = {
-  regular: 'Quicksand_400Regular',
-  medium: 'Quicksand_500Medium',
-  semibold: 'Quicksand_600SemiBold',
-  bold: 'Quicksand_700Bold',
+  regular: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
+  heading: 'Quicksand_700Bold',
 } as const;
 
 /**
@@ -326,8 +311,8 @@ export const Motion = {
     release: { tension: 180, friction: 14 },
     // Crisp settlement with zero oscillation
     settle: { stiffness: 447.4, damping: 49, mass: 1 },
-    // Interactive sheet snapping
-    sheet: { damping: 24, stiffness: 280, mass: 0.9 },
+    // Sheet enter + snap-back: critically damped (2·√(stiffness·mass) ≈ 31.7), so it settles with no bounce
+    sheet: { damping: 32, stiffness: 280, mass: 0.9 },
     // High-frequency keypad release
     keypad: { tension: 180, friction: 12 },
   },

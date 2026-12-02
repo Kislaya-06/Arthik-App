@@ -6,7 +6,6 @@ import Check from 'lucide-react-native/icons/check';
 import X from 'lucide-react-native/icons/x';
 import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import Calendar from 'lucide-react-native/icons/calendar';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -194,18 +193,13 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
             <View style={{ flex: 1 }}>
               <View style={styles.badgeRow}>
                 <View
-                  style={[
-                    styles.transitionBadge,
-                    {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                    },
-                  ]}
+                  style={styles.transitionBadge}
                 >
                   <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
                     {currentLabel}
                   </Text>
                   <ArrowRight size={12} color={colors.textSecondary} style={{ marginHorizontal: 4 }} />
-                  <Text style={[styles.badgeText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                  <Text style={[styles.badgeText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                     {targetLabel}
                   </Text>
                 </View>
@@ -294,7 +288,6 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
                     activeOpacity={0.8}
                     onPress={() => handleApplySafeAmount(plan.validation.maxSafeWeeklyAmount!)}
                   >
-                    <Sparkles size={13} color={colors.white} style={{ marginRight: 6 }} />
                     <Text style={styles.safeActionText}>
                       Set Safe Budget: {formatCurrency(plan.validation.maxSafeWeeklyAmount)}/week
                     </Text>
@@ -307,7 +300,6 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
                     activeOpacity={0.8}
                     onPress={() => handleApplySafeAmount(plan.validation.maxSafeDailyAmount!)}
                   >
-                    <Sparkles size={13} color={colors.white} style={{ marginRight: 6 }} />
                     <Text style={styles.safeActionText}>
                       Set Safe Budget: {formatCurrency(plan.validation.maxSafeDailyAmount)}/day
                     </Text>
@@ -324,12 +316,7 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
                     What should happen to {formatCurrency(plan.unspentAmount)}?
                   </Text>
                   <View
-                    style={[
-                      styles.datePill,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                      },
-                    ]}
+                    style={styles.datePill}
                   >
                     <Calendar size={12} color={colors.textSecondary} />
                     <Text style={[styles.datePillText, { color: colors.textSecondary }]}>
@@ -443,7 +430,7 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
               ]}
             >
               <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                ⓘ Starts tomorrow • Unspent money at cycle end goes to Gullak
+                Starts tomorrow. Unspent money goes to Gullak at the end.
               </Text>
               {!isFromDaily && (
                 <Text style={[styles.activationText, { color: colors.textSecondary, marginTop: 4 }]}>
@@ -576,9 +563,6 @@ const styles = StyleSheet.create({
   transitionBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
   },
   badgeText: {
     fontSize: FontSize.caption,
@@ -587,7 +571,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   sheetSubtitle: {
     fontSize: FontSize.bodySmall,
@@ -622,7 +606,7 @@ const styles = StyleSheet.create({
   },
   gullakTitle: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   gullakRowText: {
     fontSize: FontSize.caption,
@@ -646,7 +630,7 @@ const styles = StyleSheet.create({
   },
   warningTitle: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   warningBody: {
     fontSize: FontSize.caption,
@@ -666,7 +650,7 @@ const styles = StyleSheet.create({
   safeActionText: {
     color: '#FFFFFF',
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   modeSection: {
     marginBottom: Spacing.block,
@@ -680,9 +664,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.micro,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
     marginTop: 2,
   },
   datePillText: {
@@ -691,7 +672,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   modeOptionCard: {
     borderRadius: BorderRadius.card,
@@ -710,7 +691,7 @@ const styles = StyleSheet.create({
   },
   modeCardTitle: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   modeCardDesc: {
     fontSize: FontSize.caption,
@@ -757,7 +738,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   confirmBtn: {
     flex: 1,

@@ -36,15 +36,15 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
   const { colors, isDark } = useTheme();
 
   // Title for Left Tile:
-  // If surplus: "NET SURPLUS"
-  // If deficit: "NET DEFICIT"
-  // If pure mode with 0 inflow: "NET OUTFLOW"
+  // If surplus: "Net saved"
+  // If deficit: "Net overspent"
+  // If pure mode with 0 inflow: "Net spent"
   const leftTileTitle =
     totalInflow === 0 && !isBudgetMode
-      ? 'NET OUTFLOW'
+      ? 'Net spent'
       : isSurplus
-      ? 'NET SURPLUS'
-      : 'NET DEFICIT';
+      ? 'Net saved'
+      : 'Net overspent';
 
   const leftTileColor =
     totalInflow === 0 && !isBudgetMode
@@ -62,12 +62,12 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
 
   const leftSubtext =
     totalInflow > 0
-      ? `${formatCompactCurrency(totalInflow, { trimTrailingZero: true })} In · ${formatCompactCurrency(totalOutflow, { trimTrailingZero: true })} Out`
+      ? `${formatCompactCurrency(totalInflow, { trimTrailingZero: true })} in, ${formatCompactCurrency(totalOutflow, { trimTrailingZero: true })} out`
       : `Across ${transactionCount} logged ${transactionCount === 1 ? 'transaction' : 'transactions'}`;
 
   const rightPillText =
     savingsRate !== null && savingsRate > 0
-      ? `${savingsRate}% Saved · ${savedDaysCount}d`
+      ? `${savingsRate}% saved`
       : `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`;
 
   return (
@@ -89,7 +89,7 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
         accessibilityLabel: `Annual Net Cash Flow: ${netSign}${formatCurrency(absNet)}. Total inflow: ${formatCurrency(totalInflow)}, total outflow: ${formatCurrency(totalOutflow)}.`,
       }}
       rightTile={{
-        label: 'SAVINGS & GULLAK',
+        label: 'Savings & Gullak',
         value:
           totalYearSavings > 0
             ? `+${formatCurrency(Math.round(totalYearSavings))}`
@@ -101,7 +101,6 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
               : colors.forestGreen
             : colors.textPrimary,
         pillText: rightPillText,
-        pillIcon: 'gullak',
         pillVariant: 'neutral',
         onPress: onPressSavings,
         accessibilityLabel: `Annual Gullak savings: ${

@@ -25,7 +25,7 @@ import { getCategoryIcon } from '../lib/iconUtils';
 import { classifyTransaction, isIncomeTransaction } from '../lib/transactionUtils';
 import { sumCountedSpending } from '../money/ledger';
 import { isDateInBounds } from '../lib/insightsCommon';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 
@@ -183,8 +183,8 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
         <View style={styles.summaryCircle1} />
         <View style={styles.summaryCircle2} />
 
-        <Text style={[styles.summaryLabel, { fontFamily: FontFamily.bold }]}>
-          {dateRangeLabel ? `TOTAL SPENT (${dateRangeLabel.toUpperCase()})` : 'TOTAL SPENT'}
+        <Text style={[styles.summaryLabel, { fontFamily: FontFamily.semibold }]}>
+          {dateRangeLabel ? `Spent, ${dateRangeLabel}` : 'Total spent'}
         </Text>
         <View style={styles.summaryAmountRow}>
           <AmountText
@@ -202,7 +202,7 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
       </View>
 
       {/* Transactions Section Header */}
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
         Transactions
       </Text>
 
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
 
   // Summary Card
   summaryCard: {
-    borderRadius: BorderRadius.cardLarge,
+    borderRadius: BorderRadius.card,
     padding: Spacing.gutter,
     marginTop: Spacing.block,
     overflow: 'hidden',
@@ -287,9 +287,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   summaryLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
     color: 'rgba(60, 35, 35, 0.8)',
   },
   summaryAmountRow: {

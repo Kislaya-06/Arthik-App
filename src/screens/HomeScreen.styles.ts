@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, FontSize, FontFamily, LineHeight } from '../config/theme';
+import { BorderRadius, Spacing, FontSize, FontFamily, LineHeight } from '../config/theme';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 export const styles = StyleSheet.create({
@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
   nameText: {
     fontSize: FontSize.display,
     lineHeight: LineHeight.display,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     marginTop: -4,
     includeFontPadding: false,
   },
@@ -75,7 +75,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 14,
+    borderRadius: BorderRadius.pill,
     borderWidth: 1,
     marginTop: 8,
     marginBottom: -2,
@@ -131,7 +131,7 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     letterSpacing: -0.2,
   },
   historyAffordanceBtn: {

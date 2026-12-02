@@ -70,7 +70,7 @@ describe('Headers: one back button on every pushed screen', () => {
     expect(src).toContain('marginTop: Spacing.micro,');
     expect(src).toContain('marginBottom: Spacing.element,');
     expect(src).toContain('fontSize: FontSize.titleMedium,');
-    expect(src).toContain('fontFamily: FontFamily.bold,');
+    expect(src).toContain('fontFamily: FontFamily.heading,');
     expect(src).toContain("textAlign: 'center',");
     expect(src).toContain('accessibilityRole="header"');
     // Symmetric inset: the title layer is inset by the same `side` on the left and the right.
@@ -218,34 +218,16 @@ describe('Empty states: one design everywhere', () => {
   });
 });
 
-describe('Section labels: one letter spacing for every small UPPERCASE label', () => {
+describe('Labels: sentence case everywhere', () => {
   it('the token is 0.8', () => {
     expect(LetterSpacing.label).toBe(0.8);
   });
 
-  it('every caption-size uppercase label uses LetterSpacing.label', () => {
-    const offenders: string[] = [];
-    for (const file of walk(SRC)) {
-      const source = readFileSync(file, 'utf8');
-      const at = source.indexOf('StyleSheet.create(');
-      if (at < 0) continue;
-      for (const m of source.slice(at).matchAll(/^ {2}(\w+): \{([^{}]*)\}/gm)) {
-        const block = m[2];
-        if (!/textTransform:\s*'uppercase'/.test(block) || !/fontSize:\s*FontSize\.caption\b/.test(block)) continue;
-        if (!/letterSpacing:\s*LetterSpacing\.label\b/.test(block)) offenders.push(`${rel(file)} ${m[1]}`);
-      }
-    }
-    expect(offenders).toEqual([]);
-  });
-
-  it('the all-caps captions written in capitals use it too', () => {
-    for (const [file, key] of [
-      ['src/screens/LedgerScreen.tsx', 'summaryLabel'], ['src/screens/LedgerScreen.tsx', 'sectionLabel'],
-      ['src/components/HeroDetailsSheet.tsx', 'heroLabel'], ['src/components/WelcomeBackGapModal.tsx', 'amountLabel'],
-      ['src/components/split/SettleExpenseSheet.tsx', 'sectionLabel'], ['src/components/split/MoneyBackSheet.tsx', 'breakdownHeader'],
-    ]) {
-      expect(read(file), `${file} ${key}`).toMatch(new RegExp(`${key}: \\{[^{}]*letterSpacing: LetterSpacing\\.label`));
-    }
+  it('labels are sentence case: only the tiny segment badge is uppercase (owner decision 2026-12-02)', () => {
+    const uppercase = walk(SRC)
+      .filter((file) => /textTransform:\s*'uppercase'/.test(readFileSync(file, 'utf8')))
+      .map(rel);
+    expect(uppercase).toEqual(['components/ui/SegmentedControl.tsx']);
   });
 });
 
@@ -337,7 +319,7 @@ describe('Add Transaction details are one inset grouped card (FormGroup / FormRo
     expect(screen.match(/<FormGroup\b/g)).toHaveLength(1);
     expect(screen).toContain('title="Date"');
     expect(screen).toContain('icon={PenLine}');
-    expect(screen).toContain("{isIncome ? 'ADDED VIA' : 'PAID VIA'}");
+    expect(screen).toContain("{isIncome ? 'Added via' : 'Paid via'}");
     // What is this money? comes before the category (it decides whether a category is needed).
     expect(screen.indexOf('<MoneyBackExtras')).toBeLessThan(screen.indexOf('Category Selector'));
     // Rows use a plain line icon, no tile per row.
@@ -390,7 +372,7 @@ describe('Add Transaction details are one inset grouped card (FormGroup / FormRo
     expect(pay).not.toContain('ControlHeight.compact');
     const money = read('src/components/split/MoneyBackExtras.tsx');
     expect(money).toContain('height={ControlHeight.standard}');
-    expect(money).toContain('>WHAT IS THIS MONEY?</Text>');
+    expect(money).toContain('>What is this money?</Text>');
     expect(read('src/components/BouncyTypeToggle.tsx')).toContain('height={ControlHeight.row}');
   });
 
