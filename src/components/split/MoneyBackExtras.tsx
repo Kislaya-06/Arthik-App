@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, LayoutChangeEvent } from 'react-nati
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../store/themeStore';
 import { useExpenseStore } from '../../store/expenseStore';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LetterSpacing } from '../../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../../config/theme';
 import { formatCurrency, formatDate } from '../../lib/formatters';
 import { MAX_PERSON_NAME, splitAllocationsOf } from '../../lib/splitLedger';
 import { SegmentedControl, SegmentedOption } from '../ui/SegmentedControl';
@@ -38,7 +38,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
   // First section of an income on Add Transaction (it decides whether a category is needed at all, SPL-003).
   return (
     <View style={styles.wrap} onLayout={onLayout}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>WHAT IS THIS MONEY?</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>What is this money?</Text>
       <SegmentedControl
         options={MODES}
         selectedKey={mb.mode}
@@ -72,7 +72,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
                       accessibilityState={{ selected: active }}
                     >
                       <Text style={[styles.pillText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
-                        {p.name} · owes {formatCurrency(p.owed)}
+                        {p.name} owes {formatCurrency(p.owed)}
                       </Text>
                     </PressableOpacity>
                   );
@@ -117,7 +117,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
                   <View style={styles.flex}>
                     <Text numberOfLines={2} style={[styles.title, { color: colors.textPrimary }]}>{c.note || 'Expense'}</Text>
                     <Text style={[styles.sub, { color: colors.textSecondary }]}>
-                      {formatDate(c.date)}{matches ? ' · same amount' : ''}
+                      {formatDate(c.date)}{matches ? ', same amount' : ''}
                     </Text>
                   </View>
                   <Text style={[styles.title, { color: colors.textPrimary }]}>{formatCurrency(c.remaining)}</Text>
@@ -152,7 +152,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
                       styles.pillText,
                       {
                         color: (!mb.refundTarget || mb.refundTarget === 'everyone') ? colors.forestGreen : colors.textPrimary,
-                        fontFamily: (!mb.refundTarget || mb.refundTarget === 'everyone') ? FontFamily.bold : FontFamily.medium,
+                        fontFamily: (!mb.refundTarget || mb.refundTarget === 'everyone') ? FontFamily.semibold : FontFamily.medium,
                       },
                     ]}
                   >
@@ -180,7 +180,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
                       styles.pillText,
                       {
                         color: mb.refundTarget === 'user' ? colors.forestGreen : colors.textPrimary,
-                        fontFamily: mb.refundTarget === 'user' ? FontFamily.bold : FontFamily.medium,
+                        fontFamily: mb.refundTarget === 'user' ? FontFamily.semibold : FontFamily.medium,
                       },
                     ]}
                   >
@@ -212,7 +212,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
                           styles.pillText,
                           {
                             color: isTarget ? colors.forestGreen : colors.textPrimary,
-                            fontFamily: isTarget ? FontFamily.bold : FontFamily.medium,
+                            fontFamily: isTarget ? FontFamily.semibold : FontFamily.medium,
                           },
                         ]}
                       >
@@ -226,7 +226,7 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
               {mb.plan?.previewBreakdown ? (
                 <View style={[styles.breakdownCard, { borderColor: colors.borderSubtle }]}>
                   <Text style={[styles.breakdownHeader, { color: colors.textSecondary }]}>
-                    NEW BALANCES AFTER REFUND
+                    New balances after refund
                   </Text>
                   <View style={styles.breakdownItem}>
                     <Text style={[styles.breakdownLabel, { color: colors.textPrimary }]}>Your share</Text>
@@ -272,17 +272,17 @@ export const MoneyBackExtras: React.FC<MoneyBackExtrasProps> = ({ moneyBack: mb,
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.group, paddingHorizontal: Spacing.gutter, marginBottom: Spacing.gutter },
-  label: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: LetterSpacing.label, textTransform: 'uppercase' },
+  label: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold, },
   flex: { flex: 1 },
   card: { borderRadius: BorderRadius.input, padding: Spacing.block, gap: Spacing.element },
-  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: 2 },
   input: { height: ControlHeight.standard, borderRadius: BorderRadius.input, paddingHorizontal: Spacing.block, fontSize: FontSize.body },
   pills: { flexDirection: 'row', gap: Spacing.group, flexWrap: 'wrap' },
   pill: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingVertical: Spacing.element, paddingHorizontal: Spacing.block },
   pillText: { fontSize: FontSize.bodySmall },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, borderWidth: 1, borderRadius: BorderRadius.input, padding: Spacing.group },
-  summary: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  summary: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   error: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   targetSection: { gap: Spacing.element, marginTop: Spacing.element },
   breakdownCard: {
@@ -294,8 +294,7 @@ const styles = StyleSheet.create({
   },
   breakdownHeader: {
     fontSize: FontSize.micro,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
+    fontFamily: FontFamily.semibold,
     marginBottom: Spacing.micro,
   },
   breakdownItem: {
@@ -310,6 +309,6 @@ const styles = StyleSheet.create({
   },
   breakdownValue: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 });

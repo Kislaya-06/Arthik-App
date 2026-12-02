@@ -1,9 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, StyleProp, ViewStyle, TextStyle } from 'react-native';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
+import { Spacing, FontSize, FontFamily } from '../config/theme';
 import { RollingText } from './RollingText';
-import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 
 export interface BreathingStripTileConfig {
   label: string;
@@ -16,9 +15,10 @@ export interface BreathingStripTileConfig {
   subtextNumberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   minimumFontScale?: number;
+  /** Short note under the number: plain text, never a box. */
   pillText?: string;
-  /** Drawn icon before the pill text (INS-002): Gullak piggy bank, or a status dot. Never an emoji in the text. */
-  pillIcon?: 'gullak' | 'onTrack' | 'highBurn';
+  /** Status dot before the note (INS-002). Never an emoji in the text. */
+  pillIcon?: 'onTrack' | 'highBurn';
   pillVariant?: 'mint' | 'neutral';
   pillTextColor?: string;
   onPress?: () => void;
@@ -44,7 +44,7 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
   rightTile,
   style,
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   // Vibrant status dot: coral for alerts, mint green for takeaways/positive
   const dotColor =
@@ -74,7 +74,7 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
         <Text
           style={[
             styles.tileLabel,
-            { color: colors.textSecondary, fontFamily: FontFamily.bold },
+            { color: colors.textSecondary, fontFamily: FontFamily.semibold },
           ]}
         >
           {tile.label}
@@ -120,53 +120,30 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
           </Text>
         ) : null}
 
-        {tile.pillText ? (() => {
-          const isNeutralPill = tile.pillVariant === 'neutral' || (!tile.pillVariant && tile.pillText.includes('0 Saved Day'));
-          const pillTextColor = tile.pillTextColor || (isDark ? colors.mintGreen : colors.mintGreenDark);
-          return (
-            <View
-              style={[
-                styles.savingsPill,
-                isNeutralPill
-                  ? {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.035)',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                      borderWidth: 1,
-                    }
-                  : {
-                      backgroundColor: isDark
-                        ? 'rgba(184, 224, 200, 0.14)'
-                        : colors.mintGreenSoft,
-                      borderColor: colors.mintGreen,
-                      borderWidth: 0.8,
-                    },
-              ]}
-            >
-              {tile.pillIcon === 'gullak' ? (
-                <PiggyBankCoinIcon size={13} color={pillTextColor} />
-              ) : tile.pillIcon ? (
-                <View
-                  style={[
-                    styles.pillDot,
-                    { backgroundColor: tile.pillIcon === 'highBurn' ? colors.coralText : colors.mintText },
-                  ]}
-                />
-              ) : null}
-              <Text
+        {tile.pillText ? (
+          <View style={styles.noteRow}>
+            {tile.pillIcon ? (
+              <View
                 style={[
-                  styles.savingsPillText,
-                  {
-                    color: tile.pillTextColor || (isDark ? colors.mintGreen : colors.mintGreenDark),
-                    fontFamily: FontFamily.bold,
-                  },
+                  styles.pillDot,
+                  { backgroundColor: tile.pillIcon === 'highBurn' ? colors.coralText : colors.mintText },
                 ]}
-                numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-              >
-                {tile.pillText}
-              </Text>
-            </View>
-          );
-        })() : null}
+              />
+            ) : null}
+            <Text
+              style={[
+                styles.noteText,
+                {
+                  color: tile.pillTextColor || (tile.pillVariant === 'mint' ? colors.mintText : colors.textSecondary),
+                  fontFamily: FontFamily.medium,
+                },
+              ]}
+              numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+            >
+              {tile.pillText}
+            </Text>
+          </View>
+        ) : null}
       </Container>
     );
   };
@@ -175,11 +152,6 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
     <View
       style={[
         styles.container,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderWidth: isDark ? 1 : 0,
-        },
         style,
       ]}
     >
@@ -225,14 +197,9 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: BorderRadius.card, // 20
-    padding: Spacing.block, // 16
+    // No card: the verdict and the two numbers sit straight on the screen, under the hero.
+    paddingHorizontal: Spacing.micro,
     marginBottom: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
   },
   takeawayRow: {
     flexDirection: 'row',
@@ -275,9 +242,7 @@ const styles = StyleSheet.create({
     paddingLeft: 12,
   },
   tileLabel: {
-    fontSize: 10.5,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 12.5,
     marginBottom: Spacing.nano,
   },
   valueRow: {
@@ -289,23 +254,20 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   tileSubtext: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 4,
   },
-  savingsPill: {
-    alignSelf: 'flex-start',
+  noteRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.micro,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 0.8,
-    marginTop: 5,
+    marginTop: 4,
   },
-  savingsPillText: {
-    fontSize: 11,
+  noteText: {
+    fontSize: 12,
+    lineHeight: 16,
+    flexShrink: 1,
   },
   pillDot: {
     width: 7,

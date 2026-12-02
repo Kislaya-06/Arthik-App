@@ -150,7 +150,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
       expect(comp.matchedPrevTotal).toBe(8000);
       expect(comp.percentageChange).toBe(63); // (8000 - 3000) / 8000 = 62.5% -> 63%
       expect(comp.isIncrease).toBe(false);
-      expect(comp.trendLabel).toBe('63% vs same days last month');
+      expect(comp.trendLabel).toBe('−63% vs same days last month');
     });
 
     it('handles zero previous spend safely without NaN or Infinity', () => {
@@ -286,7 +286,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
       ];
       const earlyPeak = computeMonthlyPeakWeek(earlyWeeks, 3500);
       expect(earlyPeak.status).toBe('in_progress');
-      expect(earlyPeak.text).toContain('W1 in progress');
+      expect(earlyPeak.text).toContain('W1 so far');
     });
 
     it('a month with money in but nothing spent says "no spending", never "no cash flow"', () => {
@@ -335,7 +335,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
         monthlyDailyBurnPace: 600,
       });
       expect(takeaway.status).toBe('coral');
-      expect(takeaway.text).toContain('exceeded budget by ₹2,000');
+      expect(takeaway.text).toContain('Over budget by ₹2,000');
     });
 
     it('formats safe daily pace with correct singular and plural grammar for remaining days', () => {
@@ -356,7 +356,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
         monthlyDailyBurnPace: 300,
       });
       expect(takeawayPlural.status).toBe('mint');
-      expect(takeawayPlural.text).toContain('₹250/day safe pace with 14 days remaining.');
+      expect(takeawayPlural.text).toContain('₹250/day safe pace, 14 days left.');
 
       // Singular day
       const takeawaySingular = computeSmartMonthlyTakeaway({
@@ -375,7 +375,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
         monthlyDailyBurnPace: 300,
       });
       expect(takeawaySingular.status).toBe('mint');
-      expect(takeawaySingular.text).toContain('₹250/day safe pace with 1 day remaining.');
+      expect(takeawaySingular.text).toContain('₹250/day safe pace, 1 day left.');
     });
   });
 });

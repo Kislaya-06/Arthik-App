@@ -108,7 +108,7 @@ export const CategoryChipItem = React.memo<{
           ellipsizeMode="tail"
           style={[
             styles.categoryChipText,
-            { color: contentColor, fontFamily: FontFamily.bold },
+            { color: contentColor, fontFamily: FontFamily.semibold },
           ]}
         >
           {category.name}

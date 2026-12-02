@@ -47,7 +47,7 @@ describe('HistoryScreen 4-Day Progressive Pagination & "See More" Behavior', () 
     expect(historySrc).toMatch(/borderRadius:\s*BorderRadius\.pill/);
     expect(historySrc).toMatch(/paddingHorizontal:\s*Spacing\.surface/);
     expect(historySrc).toMatch(/seeMoreText:\s*\{/);
-    expect(historySrc).toMatch(/fontFamily:\s*FontFamily\.bold/);
+    expect(historySrc).toMatch(/fontFamily:\s*FontFamily\.semibold/);
   });
 
   describe('Logical simulation of section slice and pagination cycle', () => {

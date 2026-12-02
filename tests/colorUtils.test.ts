@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tintColor, shadeColor, getBadgeGradientColors, getCategoryChipGradient } from '../src/lib/colorUtils';
+import { tintColor, shadeColor, getBadgeGradientColors, getCategoryChipGradient, getSubtleBadgeColors, dustyColor } from '../src/lib/colorUtils';
 
 describe('colorUtils', () => {
   describe('tintColor', () => {
@@ -64,6 +64,48 @@ describe('colorUtils', () => {
       const fallback = getBadgeGradientColors('');
       expect(fallback.midColor).toBe('#ADEBB3');
       expect(fallback.iconColor).toBe('#1A2B4C');
+    });
+  });
+
+  describe('getSubtleBadgeColors', () => {
+    const sat = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      return Math.max(r, g, b) - Math.min(r, g, b);
+    };
+
+    it('is dusty, not neon: the icon is far less saturated than the source colour', () => {
+      const dark = getSubtleBadgeColors('#FF857A', true);
+      expect(sat(dark.iconColor)).toBeLessThan(sat('#FF857A') * 0.6);
+      expect(dark.backgroundColor).toMatch(/^rgba\(\d+, \d+, \d+, 0\.14\)$/);
+    });
+
+    it('is light on dark themes and deep on Light, whatever the source lightness', () => {
+      const lum = (hex: string) => {
+        const n = parseInt(hex.slice(1), 16);
+        return (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3;
+      };
+      for (const c of ['#FF857A', '#ADEBB3', '#1A2B4C']) {
+        expect(lum(getSubtleBadgeColors(c, true).iconColor)).toBeGreaterThan(150);
+        expect(lum(getSubtleBadgeColors(c, false).iconColor)).toBeLessThan(110);
+      }
+    });
+
+    it('falls back to a mint family when empty', () => {
+      expect(getSubtleBadgeColors('', true).iconColor).toMatch(/^#[0-9A-F]{6}$/);
+    });
+  });
+
+  describe('dustyColor', () => {
+    it('keeps the hue family but cuts the saturation', () => {
+      const spread = (hex: string) => {
+        const n = parseInt(hex.slice(1), 16);
+        const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        return Math.max(...c) - Math.min(...c);
+      };
+      expect(spread(dustyColor('#4A90E2'))).toBeLessThan(spread('#4A90E2'));
+      expect(dustyColor('#4A90E2')).toMatch(/^#[0-9A-F]{6}$/);
+      expect(dustyColor('')).toMatch(/^#[0-9A-F]{6}$/);
     });
   });
 

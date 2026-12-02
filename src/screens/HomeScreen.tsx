@@ -572,7 +572,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               <>
                 <WifiOff size={13} color={isDark ? '#FF8A80' : '#D32F2F'} strokeWidth={2.2} />
                 <Text style={[styles.networkStatusText, { color: isDark ? '#FF8A80' : '#D32F2F' }]}>
-                  Offline · {pendingSyncCount > 0 ? `${pendingSyncCount} saved locally` : 'Changes saved locally'}
+                  Offline, {pendingSyncCount > 0 ? `${pendingSyncCount} saved on phone` : 'saved on phone'}
                 </Text>
               </>
             ) : (
@@ -647,7 +647,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               <Text style={[styles.historyAffordanceText, { color: colors.mintText, fontFamily: FontFamily.semibold }]}>
                 See all
               </Text>
-              <ChevronRight size={13} color={colors.mintGreen} style={{ marginLeft: 2 }} />
+              <ChevronRight size={13} color={colors.mintText} style={{ marginLeft: 2 }} />
             </PressableOpacity>
           )}
         </View>

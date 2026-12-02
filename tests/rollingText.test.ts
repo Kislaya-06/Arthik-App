@@ -17,8 +17,8 @@ import {
   getMaxDigitEm,
   measureTextWidth,
   METRIC_CHARS,
-  QUICKSAND_ADVANCES,
-} from '../src/lib/quicksandMetrics';
+  FONT_ADVANCES,
+} from '../src/lib/fontMetrics';
 
 describe('rollingText', () => {
   describe('parseText', () => {
@@ -165,28 +165,31 @@ describe('rollingText', () => {
   });
 });
 
-describe('quicksandMetrics', () => {
+describe('fontMetrics', () => {
   it('has one advance per covered character for every weight', () => {
-    for (const fam of Object.keys(QUICKSAND_ADVANCES)) {
-      expect(QUICKSAND_ADVANCES[fam].length).toBe(METRIC_CHARS.length);
+    for (const fam of Object.keys(FONT_ADVANCES)) {
+      expect(FONT_ADVANCES[fam].length).toBe(METRIC_CHARS.length);
     }
   });
 
-  it('digits are proportional: a 1 is narrower than a 0', () => {
-    expect(getAdvanceEm('Quicksand_700Bold', '1')).toBeLessThan(getAdvanceEm('Quicksand_700Bold', '0'));
-    expect(getMaxDigitEm('Quicksand_700Bold')).toBeCloseTo(0.614, 3);
+  it('digits are equal width: a rolling 1 -> 0 never moves the rest of the number', () => {
+    for (const fam of Object.keys(FONT_ADVANCES)) {
+      for (const d of '123456789') expect(getAdvanceEm(fam, d)).toBe(getAdvanceEm(fam, '0'));
+    }
+    expect(getMaxDigitEm('Figtree_700Bold')).toBeCloseTo(0.632, 3);
   });
 
   it('measures text by summing advances', () => {
-    const w = measureTextWidth('₹1,250', 'Quicksand_700Bold', 30);
+    const w = measureTextWidth('₹1,250', 'Figtree_700Bold', 30);
     const expected =
-      (getAdvanceEm('Quicksand_700Bold', '₹') +
-        getAdvanceEm('Quicksand_700Bold', '1') +
-        getAdvanceEm('Quicksand_700Bold', ',') +
-        getAdvanceEm('Quicksand_700Bold', '2') +
-        getAdvanceEm('Quicksand_700Bold', '5') +
-        getAdvanceEm('Quicksand_700Bold', '0')) * 30;
+      (getAdvanceEm('Figtree_700Bold', '₹') +
+        getAdvanceEm('Figtree_700Bold', '1') +
+        getAdvanceEm('Figtree_700Bold', ',') +
+        getAdvanceEm('Figtree_700Bold', '2') +
+        getAdvanceEm('Figtree_700Bold', '5') +
+        getAdvanceEm('Figtree_700Bold', '0')) * 30;
     expect(w).toBeCloseTo(expected, 6);
+    expect(measureTextWidth('₹1,250', 'Figtree_700Bold', 30, -0.02)).toBeCloseTo(expected - 6 * 0.02 * 30, 6);
     expect(w).toBeGreaterThan(60);
     expect(w).toBeLessThan(120);
   });
@@ -194,7 +197,7 @@ describe('quicksandMetrics', () => {
   it('unknown family / character fall back safely', () => {
     expect(getAdvanceEm(undefined, '5')).toBeGreaterThan(0);
     expect(getAdvanceEm('Nope', '5')).toBeGreaterThan(0);
-    expect(getAdvanceEm('Quicksand_700Bold', '€€')).toBeGreaterThan(0);
+    expect(getAdvanceEm('Figtree_700Bold', '€€')).toBeGreaterThan(0);
   });
 });
 
@@ -202,7 +205,7 @@ describe('splitRollingStyles — wheel strip pitch preservation', () => {
   it('extracts marginTop: 1 to containerStyle so digit wheel pitch is not corrupted', () => {
     const input = {
       fontSize: 30,
-      fontFamily: 'Quicksand_700Bold',
+      fontFamily: 'Figtree_700Bold',
       marginTop: 1,
       includeFontPadding: false,
       fontVariant: ['tabular-nums'],
@@ -216,7 +219,7 @@ describe('splitRollingStyles — wheel strip pitch preservation', () => {
 
     // Text style retains typography but strips out marginTop and forces zero margins
     expect(textStyle.fontSize).toBe(30);
-    expect(textStyle.fontFamily).toBe('Quicksand_700Bold');
+    expect(textStyle.fontFamily).toBe('Figtree_700Bold');
     expect(textStyle.color).toBe('#1A2B4C');
     expect(textStyle.includeFontPadding).toBe(false);
     expect(textStyle.fontVariant).toEqual(['tabular-nums']);

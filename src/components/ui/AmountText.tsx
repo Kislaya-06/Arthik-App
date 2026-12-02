@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View, StyleSheet, TextStyle, StyleProp } from 'react-native';
 import { useTheme } from '../../store/themeStore';
-import { FontFamily, LineHeight, FontSize } from '../../config/theme';
+import { amountTracking, FontFamily, LineHeight, FontSize } from '../../config/theme';
 import { RollingText } from '../RollingText';
 import { formatRupeeNumber } from '../../lib/formatters';
 
@@ -23,6 +23,8 @@ export interface AmountTextProps {
   rolling?: boolean;
   /** true = rolls up from zero whenever the screen gains focus. */
   rollOnFocus?: boolean;
+  /** true = one line that shrinks to fit (list rows: a huge amount must never push the title away). */
+  fit?: boolean;
 }
 
 const formatterDec2 = new Intl.NumberFormat('en-IN', {
@@ -48,8 +50,13 @@ export const AmountText: React.FC<AmountTextProps> = ({
   testID,
   rolling = false,
   rollOnFocus,
+  fit = false,
 }) => {
   const { colors } = useTheme();
+  const tight = (base: TextStyle): TextStyle => {
+    const flat = StyleSheet.flatten([base, style]);
+    return { letterSpacing: amountTracking(flat.fontSize ?? FontSize.body) };
+  };
   const numVal = Number(value) || 0;
   const isNegative = numVal < 0 || direction === 'expense';
   const isPositive = direction === 'income' && numVal > 0;
@@ -122,6 +129,7 @@ export const AmountText: React.FC<AmountTextProps> = ({
               styles.heroNumber,
               { color: resolvedColor },
               style,
+              tight(styles.heroNumber),
             ]}
           >
             {formattedNumber}
@@ -151,10 +159,12 @@ export const AmountText: React.FC<AmountTextProps> = ({
       accessible
       accessibilityRole="text"
       accessibilityLabel={resolvedA11yLabel}
+      {...(fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : null)}
       style={[
         roleStyle,
         { color: resolvedColor },
         style,
+        tight(roleStyle),
       ]}
       testID={testID}
     >
@@ -168,30 +178,35 @@ const getRoleStyle = (role: AmountRole): TextStyle => {
     case 'primary':
       return {
         fontFamily: FontFamily.bold,
+        fontVariant: ['tabular-nums'],
         fontSize: 24,
         lineHeight: LineHeight.titleLarge,
       };
     case 'row':
       return {
         fontFamily: FontFamily.semibold,
+        fontVariant: ['tabular-nums'],
         fontSize: FontSize.body,
         lineHeight: LineHeight.body,
       };
     case 'compact':
       return {
         fontFamily: FontFamily.semibold,
+        fontVariant: ['tabular-nums'],
         fontSize: FontSize.bodySmall,
         lineHeight: LineHeight.bodySmall,
       };
     case 'metric':
       return {
         fontFamily: FontFamily.bold,
+        fontVariant: ['tabular-nums'],
         fontSize: FontSize.caption,
         lineHeight: LineHeight.caption,
       };
     default:
       return {
         fontFamily: FontFamily.bold,
+        fontVariant: ['tabular-nums'],
         fontSize: 24,
         lineHeight: 30,
       };
@@ -217,12 +232,14 @@ const styles = StyleSheet.create({
   },
   heroSymbol: {
     fontFamily: FontFamily.bold,
+    fontVariant: ['tabular-nums'],
     fontSize: 24,
     lineHeight: 32,
     marginRight: 2,
   },
   heroNumber: {
     fontFamily: FontFamily.bold,
+    fontVariant: ['tabular-nums'],
     fontSize: 32,
     lineHeight: LineHeight.display,
   },

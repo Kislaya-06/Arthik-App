@@ -87,7 +87,7 @@ export const YearlyCashFlowChart: React.FC<YearlyCashFlowChartProps> = ({
   return (
     <View style={styles.container}>
       {title ? (
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
           {title}
         </Text>
       ) : null}
@@ -111,24 +111,16 @@ export const YearlyCashFlowChart: React.FC<YearlyCashFlowChartProps> = ({
           </View>
 
           {/* Legend Capsule */}
-          <View
-            style={[
-              styles.legendCapsule,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-              },
-            ]}
-          >
+          <View style={styles.legendCapsule}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: inColor }]} />
-              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 In
               </Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: outColor }]} />
-              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 Out
               </Text>
             </View>
@@ -241,7 +233,7 @@ export const YearlyCashFlowChart: React.FC<YearlyCashFlowChartProps> = ({
                       styles.monthLabel,
                       {
                         color: isCurrent ? inColor : colors.textSecondary,
-                        fontFamily: isCurrent ? FontFamily.bold : FontFamily.medium,
+                        fontFamily: isCurrent ? FontFamily.semibold : FontFamily.medium,
                       },
                     ]}
                     numberOfLines={1}
@@ -272,7 +264,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   card: {
-    borderRadius: BorderRadius.cardLarge,
+    borderRadius: BorderRadius.card,
     paddingHorizontal: Spacing.block,
     paddingTop: Spacing.block,
     paddingBottom: Spacing.group,
@@ -297,10 +289,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.group,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 0.8,
   },
   legendItem: {
     flexDirection: 'row',

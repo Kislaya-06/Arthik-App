@@ -188,23 +188,23 @@ const FilterItem = React.memo<FilterItemProps>(({
     >
       <Animated.View style={animStyle}>
         <View style={styles.labelWrapper}>
-          {/* Invisible bold placeholder reserves stable width to eliminate onLayout font-shift churn */}
+          {/* Invisible same-weight placeholder reserves stable width to eliminate onLayout font-shift churn */}
           <Text
             numberOfLines={1}
             maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-            style={[styles.label, styles.hiddenPlaceholder, { fontFamily: FontFamily.bold }]}
+            style={[styles.label, styles.hiddenPlaceholder, { fontFamily: FontFamily.semibold }]}
             aria-hidden
           >
             {opt.name}
           </Text>
-          {/* Same text twice, both bold (identical size): inactive colour + active colour, cross-faded. */}
+          {/* Same text twice, both semibold (identical size): inactive colour + active colour, cross-faded. */}
           <Animated.Text
             numberOfLines={1}
             maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
             style={[
               styles.label,
               styles.visibleLabel,
-              { color: colors.textSecondary, fontFamily: FontFamily.bold },
+              { color: colors.textSecondary, fontFamily: FontFamily.semibold },
               inactiveLabelStyle,
             ]}
           >
@@ -218,7 +218,7 @@ const FilterItem = React.memo<FilterItemProps>(({
             style={[
               styles.label,
               styles.visibleLabel,
-              { color: colors.forestGreen, fontFamily: FontFamily.bold },
+              { color: colors.forestGreen, fontFamily: FontFamily.semibold },
               activeLabelStyle,
             ]}
           >

@@ -14,6 +14,7 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
+  Easing,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -179,11 +180,12 @@ export const AppAlertModal: React.FC = () => {
       cardOpacity.value = 1;
       backdropOpacity.value = 1;
     } else {
-      cardScale.value = 0.93;
+      cardScale.value = 0.95;
       cardOpacity.value = 0;
       backdropOpacity.value = 0;
 
-      cardScale.value = withSpring(1, { damping: 18, stiffness: 260 });
+      // Ease-out, no spring: a dialog settles and stops, it never bounces.
+      cardScale.value = withTiming(1, { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1) });
       cardOpacity.value = withTiming(1, { duration: 150 });
       backdropOpacity.value = withTiming(1, { duration: 180 });
     }
@@ -401,7 +403,7 @@ const styles = StyleSheet.create({
     }),
   },
   title: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     fontSize: 18,
     lineHeight: 24,
     textAlign: 'center',

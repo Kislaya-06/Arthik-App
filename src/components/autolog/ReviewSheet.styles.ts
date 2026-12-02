@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight, LetterSpacing } from '../../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../../config/theme';
 
 export const styles = StyleSheet.create({
   modalContainer: {
@@ -32,13 +32,13 @@ export const styles = StyleSheet.create({
   },
   summaryAmount: {
     fontSize: 26,
+    letterSpacing: amountTracking(26),
     lineHeight: 30,
     fontFamily: FontFamily.bold,
-    letterSpacing: -0.5,
   },
   summaryMerchant: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     marginTop: 2,
   },
   summaryRightCol: {
@@ -46,15 +46,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   accountPill: {
-    borderRadius: BorderRadius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
     maxWidth: 150,
   },
   accountPillText: {
-    fontSize: FontSize.caption - 1,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.semibold,
   },
   summaryDateText: {
     fontSize: FontSize.caption,
@@ -65,26 +61,21 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
     marginTop: Spacing.micro,
     alignSelf: 'flex-start',
   },
   discoveryBadgeText: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.bold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.semibold,
   },
   summaryQuoteBox: {
-    borderRadius: 8,
+    borderRadius: BorderRadius.input,
     paddingHorizontal: Spacing.element,
     paddingVertical: 5,
     marginTop: 8,
   },
   summaryQuoteText: {
-    fontSize: FontSize.caption - 1,
+    fontSize: FontSize.caption,
     fontFamily: FontFamily.medium,
     fontStyle: 'italic',
   },
@@ -101,15 +92,13 @@ export const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   label: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     marginBottom: Spacing.element,
   },
   chosenLabel: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   // ── Horizontal category scroll & fade styles ──
   categoryScrollContainer: {
@@ -198,23 +187,17 @@ export const styles = StyleSheet.create({
   },
   owingName: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     maxWidth: '100%',
   },
   owingOwed: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     flexShrink: 0,
   },
-  likelyTag: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
   likelyTagText: {
-    fontSize: 10.5,
-    fontFamily: FontFamily.bold,
-    letterSpacing: 0.2,
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.semibold,
   },
   settleNote: {
     fontSize: FontSize.caption,
@@ -233,13 +216,13 @@ export const styles = StyleSheet.create({
   },
   rupee: {
     fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     marginRight: Spacing.element,
   },
   amountInput: {
     flex: 1,
     fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   noteInput: {
     flex: 1,
@@ -248,7 +231,7 @@ export const styles = StyleSheet.create({
   },
   confirmTitle: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     textAlign: 'center',
   },
   confirmBody: {

@@ -121,8 +121,8 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       });
 
       expect(takeaway.status).toBe('mint');
-      expect(takeaway.text).toContain('Stayed under weekly budget');
-      expect(takeaway.text).toContain('+₹1,200 saved to Gullak');
+      expect(takeaway.text).toContain('Under budget, ');
+      expect(takeaway.text).toContain('₹1,200 saved to Gullak');
     });
   });
 
@@ -174,7 +174,7 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       });
 
       expect(takeawayNormal.status).toBe('mint');
-      expect(takeawayNormal.text).toContain('Healthy pacing: spent 20% of monthly budget this week');
+      expect(takeawayNormal.text).toContain('Healthy pace: 20% of the monthly budget used');
 
       const heavyShare = computeWeeklyShareOfMonthlyBudget(10500, 30000);
       const takeawayHeavy = computeSmartWeeklyTakeaway({
@@ -194,7 +194,7 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       });
 
       expect(takeawayHeavy.status).toBe('coral');
-      expect(takeawayHeavy.text).toContain('High burn week: spent 35% of monthly budget in 1 week');
+      expect(takeawayHeavy.text).toContain('High burn: 35% of the monthly budget gone in 1 week');
     });
   });
 
@@ -331,8 +331,8 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       });
 
       expect(takeawayMonthly.status).toBe('mint');
-      expect(takeawayMonthly.text).toContain('Stayed under monthly budget');
-      expect(takeawayMonthly.text).toContain('+₹6,000 saved to Gullak');
+      expect(takeawayMonthly.text).toContain('Under budget, ');
+      expect(takeawayMonthly.text).toContain('₹6,000 saved to Gullak');
 
       // Weekly user takeaway in monthly tab
       const takeawayWeeklyInMonth = computeSmartMonthlyTakeaway({
@@ -353,8 +353,8 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       });
 
       expect(takeawayWeeklyInMonth.status).toBe('mint');
-      expect(takeawayWeeklyInMonth.text).toContain('Stayed under budget on 3 weeks');
-      expect(takeawayWeeklyInMonth.text).toContain('+₹3,000 saved to Gullak');
+      expect(takeawayWeeklyInMonth.text).toContain('Under budget in 3 weeks');
+      expect(takeawayWeeklyInMonth.text).toContain('₹3,000 saved to Gullak');
     });
   });
 });

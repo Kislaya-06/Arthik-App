@@ -102,7 +102,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             <Trash2 size={22} color="#DC2626" />
           </View>
 
-          <Text style={[styles.deleteModalTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+          <Text style={[styles.deleteModalTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             Delete Account
           </Text>
           <Text style={[styles.deleteModalDesc, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
@@ -114,8 +114,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           </Text>
 
           {userEmail ? (
-            <View style={[styles.deleteEmailBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : colors.cardSubtle, borderColor: colors.border }]}>
-              <Text style={[styles.deleteEmailBadgeText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <View style={styles.deleteEmailBadge}>
+              <Text style={[styles.deleteEmailBadgeText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 {userEmail}
               </Text>
             </View>

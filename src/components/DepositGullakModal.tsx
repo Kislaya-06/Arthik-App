@@ -308,6 +308,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                         Deposit to Gullak
                       </Text>
                       <MoneyHelpBadge
+                        color="rgba(255, 255, 255, 0.8)"
                         size={18}
                         style={{ marginLeft: Spacing.element }}
                         onPress={() => setShowExplainer(true)}
@@ -356,13 +357,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                       From Income
                     </Text>
                     <View
-                      style={[
-                        styles.badgePill,
-                        {
-                          backgroundColor: 'rgba(173, 235, 179, 0.18)',
-                          borderColor: 'rgba(173, 235, 179, 0.45)',
-                        },
-                      ]}
+                      style={styles.badgePill}
                     >
                       <Text
                         style={[
@@ -417,13 +412,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                       Add New Money
                     </Text>
                     <View
-                      style={[
-                        styles.badgePill,
-                        {
-                          backgroundColor: 'rgba(147, 197, 253, 0.22)',
-                          borderColor: 'rgba(147, 197, 253, 0.45)',
-                        },
-                      ]}
+                      style={styles.badgePill}
                     >
                       <Text
                         style={[styles.badgeText, { color: '#BFDBFE' }]}
@@ -524,6 +513,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                           {source === 'income' ? 'From Income' : 'Add New Money'}
                         </Text>
                         <MoneyHelpBadge
+                          color="rgba(255, 255, 255, 0.8)"
                           size={18}
                           style={{ marginLeft: Spacing.element }}
                           onPress={() => setShowExplainer(true)}

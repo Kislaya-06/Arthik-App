@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BottomSheetModal } from './ui/BottomSheetModal';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontSize, FontFamily, LetterSpacing } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
 import { formatCurrency } from '../lib/formatters';
 import type { HeroDetails } from '../lib/heroDetails';
 
@@ -29,8 +29,8 @@ export const HeroDetailsSheet: React.FC<HeroDetailsSheetProps> = ({ visible, onC
         {/* ── Hero Spent Card (Primary Visual Anchor) ── */}
         <View style={[styles.heroCard, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
           <View style={styles.heroLeft}>
-            <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-              TOTAL SPENT
+            <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+              Total spent
             </Text>
             <Text style={[styles.heroDate, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
               {subtitle}
@@ -44,8 +44,8 @@ export const HeroDetailsSheet: React.FC<HeroDetailsSheetProps> = ({ visible, onC
         {/* ── Breakdown Sections ── */}
         {details.sections.map((section) => (
           <View key={section.id} style={[styles.card, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-              {section.title.toUpperCase()}
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+              {section.title}
             </Text>
             {section.rows.map((row) => {
               // Tone calibration: zero amounts remain neutral to preserve visual hierarchy
@@ -63,7 +63,7 @@ export const HeroDetailsSheet: React.FC<HeroDetailsSheetProps> = ({ visible, onC
                   <Text style={[styles.rowLabel, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}>
                     {row.label}
                   </Text>
-                  <Text style={[styles.rowAmount, { color, fontFamily: FontFamily.bold }]}>
+                  <Text style={[styles.rowAmount, { color, fontFamily: FontFamily.semibold }]}>
                     {formatCurrency(row.amount)}
                   </Text>
                 </View>
@@ -91,14 +91,14 @@ const styles = StyleSheet.create({
     gap: Spacing.nano,
   },
   heroLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
+    fontSize: FontSize.bodySmall,
   },
   heroDate: {
     fontSize: FontSize.caption,
   },
   heroAmount: {
     fontSize: FontSize.titleLarge,
+    letterSpacing: amountTracking(FontSize.titleLarge),
   },
   card: {
     borderRadius: BorderRadius.input,
@@ -107,8 +107,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sectionLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: 0.8,
+    fontSize: FontSize.bodySmall,
     marginBottom: 2,
   },
   row: {

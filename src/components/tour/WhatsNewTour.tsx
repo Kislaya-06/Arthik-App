@@ -17,7 +17,7 @@ import { useScrimColor } from '../../hooks/useScrimColor';
 import { AppButton } from '../ui/AppButton';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
-import { BorderRadius, FontFamily, FontSize, LetterSpacing, LineHeight, Spacing } from '../../config/theme';
+import { BorderRadius, FontFamily, FontSize, LineHeight, Spacing } from '../../config/theme';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const PAD = 8; // space between the feature and the edge of the spotlight
@@ -102,8 +102,8 @@ export const WhatsNewTour: React.FC = () => {
             ]}
             accessibilityViewIsModal
           >
-            <Text style={[styles.label, { color: colors.mintText }]}>
-              NEW · {step + 1} OF {TOUR_STEPS.length}
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              New, {step + 1} of {TOUR_STEPS.length}
             </Text>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
               {s.title}
@@ -144,8 +144,8 @@ const styles = StyleSheet.create({
     padding: Spacing.block,
     borderRadius: BorderRadius.card,
   },
-  label: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, letterSpacing: LetterSpacing.label },
-  title: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.bold, marginTop: Spacing.micro },
+  label: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold, },
+  title: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.heading, marginTop: Spacing.micro },
   body: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium, marginTop: Spacing.micro },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.group },
   skip: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },

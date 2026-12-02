@@ -154,9 +154,9 @@ describe('BouncyCategoryFilter UI-Thread Reanimated Animation Parity (Source & S
     expect(src).not.toMatch(/left:\s*pill[A-Z].*\.value/);
   });
 
-  it('uses invisible bold placeholder to guarantee zero-shift tab width stability', () => {
+  it('uses invisible same-weight placeholder to guarantee zero-shift tab width stability', () => {
     expect(src).toMatch(/hiddenPlaceholder/);
-    expect(src).toMatch(/fontFamily:\s*FontFamily\.bold/);
+    expect(src).toMatch(/fontFamily:\s*FontFamily\.semibold/);
     expect(src).toMatch(/visibleLabel/);
     expect(src).toMatch(/opacity:\s*0/);
     expect(src).toMatch(/position:\s*'absolute'/);

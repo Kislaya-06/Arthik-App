@@ -85,7 +85,7 @@ export const TransferExtras: React.FC<TransferExtrasProps> = (p) => {
                           styles.optionText,
                           {
                             color: active ? colors.forestGreen : colors.textPrimary,
-                            fontFamily: active ? FontFamily.bold : FontFamily.semibold,
+                            fontFamily: active ? FontFamily.semibold : FontFamily.semibold,
                           },
                         ]}
                       >
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     padding: Spacing.block,
     gap: Spacing.group,
   },
-  title: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, lineHeight: LineHeight.caption, fontFamily: FontFamily.medium },
   optionText: { fontSize: FontSize.bodySmall, textAlign: 'center' },
   // Two answers side by side, equal width (they wrapped onto two lines before).

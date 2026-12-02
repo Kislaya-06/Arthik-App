@@ -253,7 +253,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             <Card tone="peach">
               <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Arthik was unavailable for {formatGap(gap)}.</Text>
               <Body>Messages from this period may still exist on your phone. We'll use them for discovery only.</Body>
-              <Body style={{ marginTop: Spacing.element, fontFamily: FontFamily.bold }}>
+              <Body style={{ marginTop: Spacing.element, fontFamily: FontFamily.semibold }}>
                 We will NOT add transactions from these {formatGap(gap)} to your history.
               </Body>
             </Card>
@@ -441,7 +441,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
               <>
                 <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>✓ {summary.scanned.toLocaleString('en-IN')} messages checked</Text>
                 <Body muted>
-                  {summary.financial} looked like bank messages · {accounts.length} account{accounts.length === 1 ? '' : 's'} found ·{' '}
+                  {summary.financial} looked like bank messages, {accounts.length} account{accounts.length === 1 ? '' : 's'} found,{' '}
                   {summary.formatsLearned} transaction format{summary.formatsLearned === 1 ? '' : 's'} understood
                 </Body>
               </>
@@ -525,7 +525,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
                         </Text>
                         <Text style={[styles.accSub, { color: colors.textSecondary }]}>
                           {a.msgCount} message{a.msgCount === 1 ? '' : 's'}
-                          {a.lastSeen ? ` · last seen ${dateTime(a.lastSeen)}` : ''}
+                          {a.lastSeen ? `, last seen ${dateTime(a.lastSeen)}` : ''}
                         </Text>
                       </View>
                       {isPrev ? <Text style={[styles.tag, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Previously tracked</Text> : null}
@@ -583,7 +583,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
           <Reassurance>Reviewing only teaches Arthik. Nothing will be added to your history.</Reassurance>
           {items.map((e) => (
             <Card key={e.id} style={handled[e.id] ? { opacity: 0.55 } : undefined}>
-              <Text style={[styles.reviewSender, { color: colors.textSecondary }]}>{e.sender} · {dateTime(e.occurredAt)}</Text>
+              <Text style={[styles.reviewSender, { color: colors.textSecondary }]}>{e.sender}, {dateTime(e.occurredAt)}</Text>
               <Text style={[styles.reviewBody, { color: colors.textPrimary }]} numberOfLines={3}>{e.body}</Text>
               {handled[e.id] ? (
                 <Text style={[styles.tag, { color: colors.isDark ? colors.mintGreenDark : colors.mintText, marginTop: Spacing.element }]}>
@@ -669,9 +669,9 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {step === 'discovery' || step === 'review' || step === 'accounts' ? (
-          <View style={[styles.modePill, { backgroundColor: colors.cardSubtle }]}>
+          <View style={styles.modePill}>
             <ShieldCheck size={14} color={colors.mintGreenDark} />
-            <Text style={[styles.modePillText, { color: colors.textSecondary }]}>Discovery · Learning from messages. Nothing is logged.</Text>
+            <Text style={[styles.modePillText, { color: colors.textSecondary }]}>Learning from messages. Nothing is logged.</Text>
           </View>
         ) : null}
         {body}
@@ -702,21 +702,21 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.section },
   footer: { paddingHorizontal: Spacing.gutter, paddingTop: Spacing.group, borderTopWidth: 1 },
   hero: { alignItems: 'center', marginVertical: Spacing.surface },
-  cardTitle: { fontSize: FontSize.body, lineHeight: LineHeight.body, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  cardTitle: { fontSize: FontSize.body, lineHeight: LineHeight.body, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   counter: { fontSize: FontSize.display, lineHeight: LineHeight.display, fontFamily: FontFamily.bold },
   recommend: { borderRadius: BorderRadius.input, padding: Spacing.group, marginVertical: Spacing.group },
-  recommendText: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  recommendText: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
   waiting: { height: 60, alignItems: 'center', justifyContent: 'center' },
-  bankName: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  bankName: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.heading, marginBottom: Spacing.micro },
   accRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, paddingVertical: Spacing.group },
-  accText: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  accText: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   accSub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.nano },
-  tag: { fontSize: FontSize.caption, fontFamily: FontFamily.bold },
-  reviewSender: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  tag: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
+  reviewSender: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   reviewBody: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall + 2, fontFamily: FontFamily.medium },
-  modePill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderRadius: BorderRadius.pill, paddingHorizontal: Spacing.group, paddingVertical: 6, marginBottom: Spacing.group },
+  modePill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginBottom: Spacing.group },
   modePillText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
-  toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginBottom: Spacing.element },
+  toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.element },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element },
 });

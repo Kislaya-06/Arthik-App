@@ -23,7 +23,7 @@ import { useCategoryStore } from '../store/categoryStore';
 import { useExpenseStore } from '../store/expenseStore';
 import { useTheme } from '../store/themeStore';
 import { AuthFormField } from '../components/ui/AuthFormField';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import {
   clampNameInput,
   calculateNameLength,
@@ -149,7 +149,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Progress Row */}
           <View style={styles.progressRow}>
-            <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>PROFILE SETUP</Text>
+            <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>Profile setup</Text>
             <Text style={[styles.progressStep, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Step 1 of 1</Text>
           </View>
 
@@ -180,7 +180,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* First Name */}
           <AuthFormField
-            label="FIRST NAME"
+            label="First name"
             placeholder="First Name"
             value={firstName}
             onChangeText={handleFirstNameChange}
@@ -211,7 +211,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Last Name */}
           <AuthFormField
-            label="LAST NAME"
+            label="Last name"
             placeholder="Last Name (optional)"
             value={lastName}
             onChangeText={handleLastNameChange}
@@ -226,7 +226,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
             onSubmitEditing={handleSubmit}
             errorText={nameLimitError}
             rightLabel={
-              <View style={[styles.optionalBadge, { backgroundColor: isDark ? 'rgba(184, 224, 200, 0.15)' : '#E8F5EC' }]}>
+              <View>
                 <Text style={[styles.optionalBadgeText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Optional</Text>
               </View>
             }
@@ -279,16 +279,14 @@ const styles = StyleSheet.create({
     marginTop: Spacing.section,
   },
   progressLabel: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     color: '#8A8FA3',
-    letterSpacing: LetterSpacing.label,
-    fontFamily: FontFamily.bold,
-    textTransform: 'uppercase',
+    fontFamily: FontFamily.semibold,
   },
   progressStep: {
     fontSize: FontSize.caption,
     color: '#7FBF9E',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   progressBarBg: {
     height: 4,
@@ -335,7 +333,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 28,
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     textAlign: 'center',
     marginTop: Spacing.gutter,
   },
@@ -349,13 +347,11 @@ const styles = StyleSheet.create({
 
   // Inputs
   label: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     marginTop: Spacing.gutter,
     marginBottom: Spacing.element,
     color: '#8A8FA3',
-    fontFamily: FontFamily.bold,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
+    fontFamily: FontFamily.semibold,
   },
   lastNameLabelRow: {
     flexDirection: 'row',
@@ -365,22 +361,14 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   rowLabelText: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     color: '#8A8FA3',
-    fontFamily: FontFamily.bold,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
-  },
-  optionalBadge: {
-    backgroundColor: '#E8F5EC',
-    borderRadius: BorderRadius.pill,
-    paddingHorizontal: Spacing.group,
-    paddingVertical: Spacing.micro,
+    fontFamily: FontFamily.semibold,
   },
   optionalBadgeText: {
     fontSize: FontSize.caption,
     color: '#7FBF9E',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   inputWrapper: {
     backgroundColor: '#F1F2F5',

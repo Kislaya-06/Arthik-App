@@ -285,7 +285,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           {headerLeft ? headerLeft : <View style={{ width: 36 }} />}
           {title ? (
             <Text
-              style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+              style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}
               numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
             >
               {title}

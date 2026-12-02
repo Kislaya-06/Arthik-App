@@ -2,7 +2,7 @@ import React from 'react';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 import { View, Text, StyleSheet, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { useTheme } from '../../store/themeStore';
-import { BorderRadius, FontSize, FontFamily, LineHeight, Spacing } from '../../config/theme';
+import { FontSize, FontFamily, LineHeight, Spacing } from '../../config/theme';
 
 export type StatusBadgeVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'gullak';
 
@@ -18,8 +18,7 @@ export interface StatusBadgeProps {
 
 /**
  * Standardized StatusBadge primitive for Arthik.
- * Enforces stadium pill geometry, 12px Quicksand_700Bold typography,
- * and semantic status tints across Light, Dark, and AMOLED themes.
+ * A status is plain coloured text (14px semibold), never a pill: a pill shape means it can be tapped (ADR 0026).
  */
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
@@ -30,36 +29,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   accessibilityLabel,
   testID,
 }) => {
-  const { colors, isDark } = useTheme();
-
-  let backgroundColor = colors.cardSubtle;
-  let textColor = colors.textSecondary;
-  let borderColor = 'transparent';
-
-  switch (variant) {
-    case 'success':
-      backgroundColor = colors.mintGreenSoft;
-      textColor = isDark ? colors.mint : colors.forestGreen;
-      break;
-    case 'warning':
-      backgroundColor = colors.peachSoft;
-      textColor = isDark ? colors.coral : colors.peachCoral;
-      break;
-    case 'danger':
-      backgroundColor = isDark ? 'rgba(248, 113, 113, 0.2)' : 'rgba(239, 68, 68, 0.12)';
-      textColor = colors.danger;
-      break;
-    case 'gullak':
-      backgroundColor = isDark ? 'rgba(173, 235, 179, 0.25)' : '#ADEBB3';
-      textColor = isDark ? colors.mint : colors.forestGreen;
-      borderColor = isDark ? 'rgba(173, 235, 179, 0.35)' : 'rgba(0, 0, 0, 0.08)';
-      break;
-    case 'neutral':
-    default:
-      backgroundColor = colors.cardSubtle;
-      textColor = colors.textSecondary;
-      break;
-  }
+  const { colors } = useTheme();
+  const textColor =
+    variant === 'success' || variant === 'gullak' ? colors.mintText
+    : variant === 'warning' ? colors.coralText
+    : variant === 'danger' ? colors.danger
+    : colors.textSecondary;
 
   return (
     <View
@@ -67,15 +42,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       accessibilityRole="text"
       accessibilityLabel={accessibilityLabel || `${label} status`}
       testID={testID}
-      style={[
-        styles.badgeBase,
-        {
-          backgroundColor,
-          borderColor,
-          borderWidth: borderColor !== 'transparent' ? 1 : 0,
-        },
-        style,
-      ]}
+      style={[styles.badgeBase, style]}
     >
       {icon ? <View style={styles.iconContainer}>{icon}</View> : null}
       <Text
@@ -100,9 +67,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 26,
-    paddingHorizontal: 10,
-    borderRadius: BorderRadius.pill,
     alignSelf: 'flex-start',
   },
   iconContainer: {
@@ -111,9 +75,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   labelText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.caption,
-    lineHeight: LineHeight.caption,
+    fontFamily: FontFamily.semibold,
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
     textAlign: 'center',
   },
 });

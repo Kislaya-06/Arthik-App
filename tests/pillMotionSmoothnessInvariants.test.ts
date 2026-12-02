@@ -35,13 +35,13 @@ describe('Pill Smoothness Invariant 1: HistoryScreen "All" Category Fast-Path (Z
 describe('Pill Smoothness Invariant 2: BouncyCategoryFilter Android Typography & Layout Stability', () => {
   const filterSrc = read('src/components/BouncyCategoryFilter.tsx');
 
-  it('uses stable FontFamily.bold on BOTH label layers and never animates Text colour', () => {
-    // Both cross-faded copies are bold (identical size) and have a STATIC colour.
-    expect(filterSrc).toMatch(/\{ color: colors\.textSecondary, fontFamily: FontFamily\.bold \},\s*inactiveLabelStyle/);
-    expect(filterSrc).toMatch(/\{ color: colors\.forestGreen, fontFamily: FontFamily\.bold \},\s*activeLabelStyle/);
+  it('uses stable FontFamily.semibold on BOTH label layers and never animates Text colour', () => {
+    // Both cross-faded copies are semibold (identical size) and have a STATIC colour.
+    expect(filterSrc).toMatch(/\{ color: colors\.textSecondary, fontFamily: FontFamily\.semibold \},\s*inactiveLabelStyle/);
+    expect(filterSrc).toMatch(/\{ color: colors\.forestGreen, fontFamily: FontFamily\.semibold \},\s*activeLabelStyle/);
     // Animated Text `color` re-measures text on Android every frame. Never again.
     expect(filterSrc).not.toMatch(/interpolateColor/);
-    expect(filterSrc).not.toMatch(/fontFamily:\s*isActive\s*\?\s*FontFamily\.bold\s*:\s*FontFamily\.medium/);
+    expect(filterSrc).not.toMatch(/fontFamily:\s*isActive\s*\?/);
   });
 
   it('keeps invisible bold placeholder to reserve stable width', () => {

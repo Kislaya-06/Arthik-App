@@ -167,7 +167,7 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
           styles.optionLabel,
           {
             color,
-            fontFamily: FontFamily.bold,
+            fontFamily: FontFamily.semibold,
             marginLeft: IconComponent ? 6 : 0,
             ...(fontSize ? { fontSize, lineHeight: fontSize + 4 } : {}),
           },
@@ -686,7 +686,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 8.5,
     lineHeight: 11,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
     includeFontPadding: false,

@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.gutter,
   },
   heroCard: {
-    borderRadius: BorderRadius.cardLarge,
+    borderRadius: BorderRadius.card,
     padding: Spacing.gutter,
     alignItems: 'center',
     marginBottom: Spacing.block,
@@ -199,15 +199,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: Spacing.element,
-  },
-  sourceBadge: {
-    paddingHorizontal: Spacing.block,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.pill,
-  },
-  sourceBadgeText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
   },
   detailsCard: {
     borderRadius: BorderRadius.card,
@@ -231,7 +222,7 @@ const styles = StyleSheet.create({
   },
   detailValue: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     textAlign: 'right',
     flex: 1,
     marginLeft: Spacing.block,
@@ -256,7 +247,7 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     color: '#DC2626',
   },
   notFoundContainer: {

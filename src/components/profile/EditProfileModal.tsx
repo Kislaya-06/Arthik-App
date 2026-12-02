@@ -135,7 +135,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={[styles.modalOverlay, { backgroundColor: scrim }]} onPress={onClose}>
         <Animated.View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }, cardAnimatedStyle]}>
-          <Text style={[styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>Edit Profile</Text>
+          <Text style={[styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>Edit Profile</Text>
           <Text style={[styles.modalLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>First Name</Text>
           <TextInput
             style={[

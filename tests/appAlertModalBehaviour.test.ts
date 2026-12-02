@@ -49,6 +49,7 @@ vi.mock('react-native-reanimated', async () => {
   runOnJS: (fn: any) => fn,
   useAnimatedStyle: (fn: any) => fn(),
   useReducedMotion: () => false,
+  Easing: { bezier: () => (t: number) => t },
   withSpring: (v: any) => {
     anim.springs++;
     return v;
@@ -169,9 +170,9 @@ describe('AppAlertModal behaviour', () => {
   it('plays the entrance once per alert (no restart on the follow-up render)', async () => {
     renderHook(() => AppAlertModal({}));
     await act(() => showAlert('Notice', 'Hello'));
-    // One entrance = 1 spring (scale) + 2 timings (card + backdrop). A restart would double these.
-    expect(anim.springs).toBe(1);
-    expect(anim.timings).toBe(2);
+    // One entrance = 3 timings (scale + card fade + backdrop) and no spring (a dialog never bounces). A restart would double these.
+    expect(anim.springs).toBe(0);
+    expect(anim.timings).toBe(3);
   });
 
   it('the scrim covers the navigation bar too (edge-to-edge dialog window)', async () => {

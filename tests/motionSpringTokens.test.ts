@@ -10,7 +10,10 @@ describe('Motion Design System Tokens (Seam: src/config/theme.ts)', () => {
     // Settle spring: analytically zero-oscillation (damping ratio > 1)
     expect(Motion.springs.settle).toEqual({ stiffness: 447.4, damping: 49, mass: 1 });
     // Bottom sheet glide: classic Apple fluid sheet curve
-    expect(Motion.springs.sheet).toEqual({ damping: 24, stiffness: 280, mass: 0.9 });
+    expect(Motion.springs.sheet).toEqual({ damping: 32, stiffness: 280, mass: 0.9 });
+    // No overshoot: damping must be at least critical (2·√(stiffness·mass)).
+    const { damping, stiffness, mass } = Motion.springs.sheet;
+    expect(damping).toBeGreaterThanOrEqual(2 * Math.sqrt(stiffness * mass));
     // Snappy keypad release
     expect(Motion.springs.keypad).toEqual({ tension: 180, friction: 12 });
 

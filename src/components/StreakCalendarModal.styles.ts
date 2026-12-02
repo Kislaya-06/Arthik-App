@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
 
 export const styles = StyleSheet.create({
   overlay: {
@@ -26,13 +26,13 @@ export const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 10,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: 0.8,
     marginBottom: 2,
   },
   headerTitle: {
     fontSize: FontSize.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   headerRight: {
     flexDirection: 'row',
@@ -43,16 +43,11 @@ export const styles = StyleSheet.create({
   streakPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: ControlHeight.compact,
-    paddingLeft: Spacing.element,
-    paddingRight: Spacing.group,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
     gap: Spacing.micro,
   },
   streakPillText: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   closeButton: {
     width: 36,
@@ -82,7 +77,7 @@ export const styles = StyleSheet.create({
   },
   monthLabel: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   daysOfWeekRow: {
     flexDirection: 'row',
@@ -96,7 +91,7 @@ export const styles = StyleSheet.create({
   },
   dayOfWeekText: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   calendarGrid: {
     flexDirection: 'row',
@@ -142,7 +137,7 @@ export const styles = StyleSheet.create({
   tooltipCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: BorderRadius.input,
     borderWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: Spacing.group,

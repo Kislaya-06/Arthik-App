@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -86,9 +86,7 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sectionLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
     paddingHorizontal: Spacing.surface,
     paddingTop: Spacing.surface,
     paddingBottom: Spacing.element,
@@ -135,17 +133,6 @@ export const styles = StyleSheet.create({
     gap: Spacing.element,
     marginTop: 2,
   },
-  themeOptionBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    position: 'relative',
-  },
   themeOptionBtnAmoled: {
     position: 'relative',
   },
@@ -160,7 +147,7 @@ export const styles = StyleSheet.create({
   amoledBadgeText: {
     color: '#000000',
     fontSize: FontSize.micro,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   themeOptionLabel: {
     fontSize: FontSize.bodySmall,
@@ -187,14 +174,12 @@ export const styles = StyleSheet.create({
     marginBottom: Spacing.surface,
   },
   modalLabel: {
-    fontSize: FontSize.caption,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
+    fontSize: FontSize.bodySmall,
     marginBottom: Spacing.element,
     marginTop: Spacing.group,
   },
   modalInput: {
-    borderRadius: 14,
+    borderRadius: BorderRadius.input,
     paddingHorizontal: Spacing.block,
     paddingVertical: Spacing.row,
     fontSize: FontSize.body,
@@ -222,7 +207,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 14,
+    borderRadius: BorderRadius.input,
     paddingHorizontal: Spacing.block,
     paddingVertical: Spacing.row,
     borderWidth: 1,
@@ -275,10 +260,6 @@ export const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   deleteEmailBadge: {
-    paddingHorizontal: Spacing.element,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
     alignSelf: 'flex-start',
     marginBottom: Spacing.element,
   },
@@ -314,7 +295,7 @@ export const styles = StyleSheet.create({
   budgetIconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

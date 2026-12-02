@@ -19,7 +19,7 @@ import {
   round2,
 } from '../lib/formatters';
 import { VAULT_GUARD_MESSAGE } from '../lib/vaultSpendingGuard';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 import { useScrimColor } from '../hooks/useScrimColor';
 import { runSheetTransition } from '../lib/sheetTransition';
 
@@ -207,18 +207,12 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
 
             {/* Balance vs Pending Expense Pill */}
             <View
-              style={[
-                styles.statusPill,
-                {
-                  backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEF2F2',
-                  borderColor: isDark ? 'rgba(239, 68, 68, 0.25)' : '#FEE2E2',
-                },
-              ]}
+              style={styles.statusPill}
             >
               <Text style={[styles.statusLabel, { color: isDark ? '#FCA5A5' : '#DC2626' }]}>
                 {totalVaultLiquidity !== undefined && totalVaultLiquidity > 0
-                  ? `Available: ${formatCurrency(totalVaultLiquidity)} • Need: ${formatCurrency(expenseAmount)}`
-                  : `Available: ₹0 • Expense: ${formatCurrency(expenseAmount)}`}
+                  ? `Available: ${formatCurrency(totalVaultLiquidity)}, need: ${formatCurrency(expenseAmount)}`
+                  : `Available: ₹0, expense: ${formatCurrency(expenseAmount)}`}
               </Text>
             </View>
 
@@ -251,7 +245,7 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
                           color: isSelected
                             ? (isDark ? colors.forestGreen : colors.white)
                             : colors.textPrimary,
-                          fontFamily: isSelected ? FontFamily.bold : FontFamily.medium,
+                          fontFamily: isSelected ? FontFamily.semibold : FontFamily.medium,
                         },
                       ]}
                     >
@@ -316,7 +310,7 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
                         color: paymentMode === 'upi'
                           ? (isDark ? colors.forestGreen : colors.white)
                           : colors.textSecondary,
-                        fontFamily: paymentMode === 'upi' ? FontFamily.bold : FontFamily.medium,
+                        fontFamily: paymentMode === 'upi' ? FontFamily.semibold : FontFamily.medium,
                       },
                     ]}
                   >
@@ -349,7 +343,7 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
                         color: paymentMode === 'cash'
                           ? (isDark ? colors.forestGreen : colors.white)
                           : colors.textSecondary,
-                        fontFamily: paymentMode === 'cash' ? FontFamily.bold : FontFamily.medium,
+                        fontFamily: paymentMode === 'cash' ? FontFamily.semibold : FontFamily.medium,
                       },
                     ]}
                   >
@@ -517,7 +511,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   title: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
     textAlign: 'center',
@@ -532,10 +526,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   statusPill: {
-    paddingHorizontal: Spacing.block,
-    paddingVertical: Spacing.nano + 2,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
     marginBottom: Spacing.element,
   },
   statusLabel: {
@@ -582,6 +572,7 @@ const styles = StyleSheet.create({
   amountDisplayText: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.titleMedium,
+    letterSpacing: amountTracking(FontSize.titleMedium),
   },
   paymentSection: {
     width: '100%',

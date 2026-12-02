@@ -52,7 +52,7 @@ export const PauseBudgetModal: React.FC<PauseBudgetModalProps> = ({
             <PiggyBankCoinIcon size={24} color={colors.coral} />
           </View>
 
-          <Text style={[styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold, marginBottom: Spacing.element }]}>
+          <Text style={[styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading, marginBottom: Spacing.element }]}>
             Switch to Pure Mode?
           </Text>
 
@@ -76,7 +76,7 @@ export const PauseBudgetModal: React.FC<PauseBudgetModalProps> = ({
             activeOpacity={0.7}
           >
             <MoneyHelpBadge size={16} onPress={onOpenMoneyExplainer} />
-            <Text style={{ marginLeft: 6, fontSize: FontSize.bodySmall, color: isDark ? colors.mintGreen : colors.forestGreen, fontFamily: FontFamily.bold }}>
+            <Text style={{ marginLeft: 6, fontSize: FontSize.bodySmall, color: isDark ? colors.mintGreen : colors.forestGreen, fontFamily: FontFamily.semibold }}>
               See what happens to your funds
             </Text>
           </PressableOpacity>
@@ -150,7 +150,7 @@ const localStyles = StyleSheet.create({
     width: '100%',
   },
   cancelBtnText: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontSize: FontSize.body,
     letterSpacing: 0.2,
   },

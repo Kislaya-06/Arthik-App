@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginVertical: Spacing.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element },
   row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
-  statusTitle: { fontSize: FontSize.body, fontFamily: FontFamily.bold, flexShrink: 1 },
+  statusTitle: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, flexShrink: 1 },
   footer: { paddingHorizontal: Spacing.gutter, paddingTop: Spacing.group, borderTopWidth: 1 },
 });

@@ -20,7 +20,7 @@ import Flame from 'lucide-react-native/icons/flame';
 import Wallet from 'lucide-react-native/icons/wallet';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Calendar from 'lucide-react-native/icons/calendar';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Zap from 'lucide-react-native/icons/zap';
 
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
@@ -41,7 +41,7 @@ const CATEGORIES: Category[] = [
 ];
 
 const ICONS: Record<string, any> = {
-  'Budget Modes': Sparkles,
+  'Budget Modes': SlidersHorizontal,
   'Daily Budget': Calendar,
   'Gullak & Savings': PiggyBank,
   'Streak & Rules': Flame,
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: Spacing.gutter, paddingTop: Spacing.element, gap: Spacing.gutter },
   group: { gap: Spacing.group },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element, paddingHorizontal: Spacing.micro },
-  groupTitle: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.bold },
+  groupTitle: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold },
   groupCard: { borderRadius: BorderRadius.card, borderWidth: 1, overflow: 'hidden' },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth },
   questionRow: {

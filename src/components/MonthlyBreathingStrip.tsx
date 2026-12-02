@@ -43,13 +43,13 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
   const leftSubtext = isBudgetMode
     ? isCurrentMonth
       ? isOverBudget
-        ? 'Budget exceeded · spend cautiously'
+        ? 'Over budget'
         : addedIncome > 0
-          ? `Boosted by ₹${formatAmountWithCommas(String(addedIncome))} income · ${remainingDays}d left`
+          ? `Incl. ₹${formatAmountWithCommas(String(addedIncome))} income`
           : `${remainingDaysLabel} left to pace safely`
       : isOverBudget
-        ? 'Finalized · Over budget'
-        : 'Finalized · Within budget'
+        ? 'Over budget'
+        : 'Within budget'
     : `Across ${transactionCount} logged ${transactionCount === 1 ? 'transaction' : 'transactions'}`;
 
   return (
@@ -58,7 +58,7 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
       takeawayStatus={takeaway.status}
       leftTile={{
         // A finished month has nothing left to pace: it shows what was really spent per day instead.
-        label: showSafePace ? 'SAFE DAILY PACE' : 'DAILY BURN',
+        label: showSafePace ? 'Safe daily pace' : 'Daily burn',
         value: showSafePace
           ? `₹${formatAmountWithCommas(String(safeDailyPace))}`
           : `₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}`,
@@ -69,7 +69,7 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
           : `Average daily burn: ${formatCurrency(monthlyDailyBurnPace)} per day across ${transactionCount} transactions.${isBudgetMode ? ` ${leftSubtext}.` : ''}`,
       }}
       rightTile={{
-        label: 'AUTO-SAVED TO GULLAK',
+        label: 'Auto-saved to Gullak',
         value:
           totalMonthSavings > 0
             ? `+${formatCurrency(totalMonthSavings)}`
@@ -83,7 +83,6 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
         pillText:
           savedPillLabel ||
           `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
-        pillIcon: 'gullak',
         pillVariant: 'neutral',
         onPress: onPressSavings,
         accessibilityLabel: `Gullak savings this month: ${totalMonthSavings > 0

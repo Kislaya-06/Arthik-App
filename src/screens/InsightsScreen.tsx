@@ -26,11 +26,11 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import Check from 'lucide-react-native/icons/check';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import Flame from 'lucide-react-native/icons/flame';
 import ChartPie from 'lucide-react-native/icons/chart-pie';
 import CalendarRange from 'lucide-react-native/icons/calendar-range';
-import { AppButton } from '../components/ui/AppButton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { parseISO } from 'date-fns/parseISO';
 import { format } from 'date-fns/format';
@@ -70,9 +70,11 @@ import { MonthlyBreathingStrip } from '../components/MonthlyBreathingStrip';
 import { YearlyBreathingStrip } from '../components/YearlyBreathingStrip';
 import { YearlyCashFlowChart } from '../components/YearlyCashFlowChart';
 import { BehavioralInsightRow } from '../components/BehavioralInsightRow';
+import { InsightList } from '../components/InsightList';
 import { getCategoryIcon } from '../lib/iconUtils';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
+import { dustyColor } from '../lib/colorUtils';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Insights'>,
@@ -121,6 +123,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [focusTime, setFocusTime] = useState<number>(Date.now());
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [heroSize, setHeroSize] = useState({ w: 0, h: 0 });
   const lastFetchTime = useRef<number>(0);
   const lastDayRef = useRef<string>(format(new Date(), 'yyyy-MM-dd'));
 
@@ -364,36 +367,37 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         onScroll={handleScroll}
         scrollEventThrottle={32}
       >
-        {/* ── Header Row ── */}
+        {/* ── Header Row: title + date range (INS-012: its own page, so the three period tabs stay as they are) ── */}
         <View style={styles.headerRow}>
-          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             Insights
           </Text>
-          <View style={{ flex: 1, marginLeft: Spacing.group }}>
-            <SegmentedControl
-              options={['Weekly', 'Monthly', 'Yearly']}
-              selectedKey={period}
-              onChange={(key) => handlePeriodChange(key as Period)}
-              commitOnSettle
-              height={ControlHeight.standard}
-            />
-          </View>
+          <TourTarget id="insights.range" scrollRef={scrollRef}>
+            <PressableOpacity
+              activeOpacity={PRESS_DIM_OPACITY}
+              onPress={() => navigation.navigate('DateRange')}
+              accessibilityRole="button"
+              accessibilityLabel="Custom date range"
+              style={[styles.rangeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <CalendarRange size={20} color={colors.textPrimary} />
+            </PressableOpacity>
+          </TourTarget>
         </View>
-
-        {/* ── Custom date range (INS-012): its own page, so the three period tabs stay as they are ── */}
-        <TourTarget id="insights.range" scrollRef={scrollRef} style={styles.rangeEntry}>
-          <AppButton
-            label="Custom date range"
-            variant="secondary"
-            size="compact"
-            icon={<CalendarRange size={16} color={colors.textPrimary} />}
-            onPress={() => navigation.navigate('DateRange')}
+        <View style={styles.periodSwitch}>
+          <SegmentedControl
+            options={['Weekly', 'Monthly', 'Yearly']}
+            selectedKey={period}
+            onChange={(key) => handlePeriodChange(key as Period)}
+            commitOnSettle
+            height={ControlHeight.standard}
           />
-        </TourTarget>
+        </View>
 
         {/* ── Total Spend Hero Card (swipeable) ── */}
         <GestureDetector gesture={swipeGesture}>
           <View
+            onLayout={(e) => setHeroSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
             style={[
               styles.heroCard,
               {
@@ -403,8 +407,9 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           >
             {/* Gradient Background */}
-            <View style={[StyleSheet.absoluteFill, { borderRadius: BorderRadius.cardLarge, overflow: 'hidden' }]}>
-              <Svg width="100%" height="100%">
+            <View style={[StyleSheet.absoluteFill, { borderRadius: BorderRadius.card, overflow: 'hidden' }]}>
+              {/* Pixel size from onLayout: "100%" kept the first height when the card grew on Android. */}
+              <Svg width={heroSize.w || '100%'} height={heroSize.h || '100%'}>
                 <Defs>
                   <LinearGradient id="heroGradient" x1="0%" y1="100%" x2="100%" y2="0%">
                     <Stop offset="0%" stopColor={ScreenHue.insights.from} />
@@ -455,33 +460,20 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             )}
 
-            <View style={styles.heroComparisonRow}>
-              <View style={styles.trendBadge}>
-                {heroTrend.percentageChange !== null ? (
-                  heroTrend.isIncrease
-                    ? <TrendingUp size={12} color="#3E2723" />
-                    : <TrendingDown size={12} color="#3E2723" />
-                ) : null}
-                <Text style={[
-                  styles.trendText,
-                  { color: '#3E2723' },
-                ]}>
-                  {heroTrend.trendLabel}
-                </Text>
-              </View>
+            {/* How it compares on the left, the daily average on the right (no dot-joined strings) */}
+            <View style={styles.heroCompareRow}>
+              <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]} numberOfLines={2}>
+                {heroTrend.trendLabel}
+              </Text>
               {period === 'Monthly' && monthlyDailyBurnPace > 0 && (
-                <View style={[styles.trendBadge, { backgroundColor: 'rgba(60, 35, 35, 0.06)' }]}>
-                  <Text style={[styles.trendText, { color: '#3E2723' }]}>
-                    ₹{monthlyDailyBurnPace}/day avg
-                  </Text>
-                </View>
+                <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]}>
+                  {`₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}/day`}
+                </Text>
               )}
               {period === 'Yearly' && yearlyDailyBurn > 0 && (
-                <View style={[styles.trendBadge, { backgroundColor: 'rgba(60, 35, 35, 0.06)' }]}>
-                  <Text style={[styles.trendText, { color: '#3E2723' }]}>
-                    ₹{formatAmountWithCommas(String(yearlyDailyBurn))}/day avg
-                  </Text>
-                </View>
+                <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]}>
+                  {`₹${formatAmountWithCommas(String(yearlyDailyBurn))}/day`}
+                </Text>
               )}
             </View>
 
@@ -590,7 +582,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* ── Weekly Spending Flow Section (hidden for a week with no spending: 7 empty bars say nothing) ── */}
         {period === 'Weekly' && currentTotal > 0 && (
-          <View style={{ marginTop: Spacing.surface }}>
+          <View>
             <SpendingFlowChart
               title="Spending Flow"
               data={weeklyData}
@@ -608,7 +600,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* ── Monthly Dual-Bar Cash Flow Section (Money In vs Money Out) ── */}
         {period === 'Monthly' && (
-          <View style={{ marginTop: Spacing.surface }}>
+          <View>
             <CashFlowChart
               title="Cash Flow"
               // Nothing spent: the hero already says so, the subtitle just names the month.
@@ -635,7 +627,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* ── Yearly 12-Month Cash Flow Section ── */}
         {period === 'Yearly' && (
-          <View style={{ marginTop: Spacing.surface }}>
+          <View>
             <YearlyCashFlowChart
               title="12-Month Cash Flow"
               subTitle={yearlyCashFlowData.chartSubtitle}
@@ -658,7 +650,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             {/* Annual Budget Discipline (Completed Months Only) */}
             {annualBudgetDiscipline.canDisplay && (
               <View style={styles.disciplineContainer}>
-                <Sparkles size={14} color={colors.mintGreen} />
+                <Check size={14} color={colors.mintText} />
                 <Text style={[styles.disciplineText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                   {annualBudgetDiscipline.disciplineText}
                 </Text>
@@ -668,7 +660,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         )}
 
         {/* ── By Category Section ── */}
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
           By Category
         </Text>
 
@@ -718,10 +710,10 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                       ]}
                       onPress={() => handleCategoryPress(seg.id)}
                     >
-                      <View style={[styles.legendDot, { backgroundColor: seg.color }]} />
+                      <View style={[styles.legendDot, { backgroundColor: dustyColor(seg.color) }]} />
                       <View style={styles.categoryStackTextWrapper}>
                         <Text
-                          style={[styles.categoryStackName, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+                          style={[styles.categoryStackName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
                           numberOfLines={2}
                         >
                           {seg.name}
@@ -730,7 +722,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                           style={[styles.categoryStackSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
                           numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                         >
-                          {formatCurrency(seg.amount)} · {seg.percentage}%
+                          {formatCurrency(seg.amount)}  {seg.percentage}%
                         </Text>
                       </View>
                       {isSelected && (
@@ -755,15 +747,15 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     : `View ${bottomCategories.length} more ${bottomCategories.length === 1 ? 'category' : 'categories'}`
                 }
               >
-                <Text style={[styles.expandCategoriesText, { color: colors.mintText, fontFamily: FontFamily.bold }]}>
+                <Text style={[styles.expandCategoriesText, { color: colors.mintText, fontFamily: FontFamily.semibold }]}>
                   {showAllCategories
                     ? 'Show less'
                     : `View ${bottomCategories.length} more ${bottomCategories.length === 1 ? 'category' : 'categories'}`}
                 </Text>
                 {showAllCategories ? (
-                  <ChevronUp size={14} color={colors.mintGreen} />
+                  <ChevronUp size={14} color={colors.mintText} />
                 ) : (
-                  <ChevronDown size={14} color={colors.mintGreen} />
+                  <ChevronDown size={14} color={colors.mintText} />
                 )}
               </PressableOpacity>
             )}
@@ -791,10 +783,10 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                       ]}
                       onPress={() => handleCategoryPress(seg.id)}
                     >
-                      <View style={[styles.legendDot, { backgroundColor: seg.color }]} />
+                      <View style={[styles.legendDot, { backgroundColor: dustyColor(seg.color) }]} />
                       <View style={{ flex: 1 }}>
                         <Text
-                          style={[styles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+                          style={[styles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
                           numberOfLines={2}
                         >
                           {seg.name}
@@ -803,7 +795,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                           style={[styles.legendSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
                           numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                         >
-                          {formatCurrency(seg.amount)} · {seg.percentage}%
+                          {formatCurrency(seg.amount)}  {seg.percentage}%
                         </Text>
                       </View>
                       {isSelected && (
@@ -816,25 +808,25 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             )}
 
             {/* ── Behavioral Insights (Weekly, Monthly & Yearly) ── */}
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-              Behavioral Insights
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
+              Highlights
             </Text>
 
             {period === 'Weekly' ? (
-              <View style={styles.behavioralInsightsList}>
+              <InsightList>
                 {largestOutflow && (
                   <BehavioralInsightRow
                     icon={largestOutflow.categoryIcon ? getCategoryIcon(largestOutflow.categoryIcon) : ShoppingBag}
                     badgeColor={largestOutflow.categoryColor}
-                    title="Largest Purchase"
-                    headline={`${formatCurrency(largestOutflow.expense.amount)} · ${largestOutflow.expense.notes || largestOutflow.categoryName}`}
+                    title="Largest purchase"
+                    headline={largestOutflow.expense.notes || largestOutflow.categoryName}
+                    value={formatCurrency(largestOutflow.expense.amount)}
                     detail={
                       largestOutflow.expense.notes && largestOutflow.expense.notes.trim() !== largestOutflow.categoryName
-                        ? `${format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')} · ${largestOutflow.categoryName}`
+                        ? `${largestOutflow.categoryName}, ${format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'd MMM')}`
                         : format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')
                     }
                     pillText={largestOutflow.shouldShowPill ? `${largestOutflow.outflowPercent}% of week` : null}
-                    pillColor={isDark ? '#F5A97F' : '#E06D53'}
                     onPress={() => {
                       navigation.navigate('ExpenseDetail', { expenseId: largestOutflow.expense.id });
                     }}
@@ -844,32 +836,31 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
                 {weekdayWeekendDynamics && (
                   <BehavioralInsightRow
-                    icon={weekdayWeekendDynamics.mode === 'weekend_split' ? Sparkles : Flame}
+                    icon={weekdayWeekendDynamics.mode === 'weekend_split' ? CalendarDays : Flame}
                     badgeColor={weekdayWeekendDynamics.mode === 'weekend_split' ? '#84DCC6' : '#FED9B7'}
                     title={weekdayWeekendDynamics.title}
                     headline={weekdayWeekendDynamics.headline}
                     detail={weekdayWeekendDynamics.detail}
                     pillText={weekdayWeekendDynamics.pillText}
-                    pillColor={colors.mintGreen}
                     accessibilityLabel={`${weekdayWeekendDynamics.title}: ${weekdayWeekendDynamics.headline}. ${weekdayWeekendDynamics.detail}. ${weekdayWeekendDynamics.pillText}`}
                   />
                 )}
-              </View>
+              </InsightList>
             ) : period === 'Monthly' ? (
-              <View style={styles.behavioralInsightsList}>
+              <InsightList>
                 {monthlyLargestOutflow && (
                   <BehavioralInsightRow
                     icon={monthlyLargestOutflow.categoryIcon ? getCategoryIcon(monthlyLargestOutflow.categoryIcon) : ShoppingBag}
                     badgeColor={monthlyLargestOutflow.categoryColor}
-                    title="Largest Purchase"
-                    headline={`${formatCurrency(monthlyLargestOutflow.expense.amount)} · ${monthlyLargestOutflow.expense.notes || monthlyLargestOutflow.categoryName}`}
+                    title="Largest purchase"
+                    headline={monthlyLargestOutflow.expense.notes || monthlyLargestOutflow.categoryName}
+                    value={formatCurrency(monthlyLargestOutflow.expense.amount)}
                     detail={
                       monthlyLargestOutflow.expense.notes && monthlyLargestOutflow.expense.notes.trim() !== monthlyLargestOutflow.categoryName
-                        ? `${format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')} · ${monthlyLargestOutflow.categoryName}`
+                        ? `${monthlyLargestOutflow.categoryName}, ${format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'd MMM')}`
                         : format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')
                     }
                     pillText={monthlyLargestOutflow.shouldShowPill ? `${monthlyLargestOutflow.outflowPercent}% of month` : null}
-                    pillColor={isDark ? '#F5A97F' : '#E06D53'}
                     onPress={() => {
                       navigation.navigate('ExpenseDetail', { expenseId: monthlyLargestOutflow.expense.id });
                     }}
@@ -882,11 +873,12 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     <BehavioralInsightRow
                       icon={monthlyCategoryShift.isIncrease ? TrendingUp : TrendingDown}
                       badgeColor={monthlyCategoryShift.isIncrease ? (isDark ? '#F59682' : '#E06D53') : (isDark ? '#7CD49A' : '#3DA862')}
-                      title={monthlyCategoryShift.isIncrease ? 'Top Spending Increase' : 'Top Spending Drop'}
+                      title={monthlyCategoryShift.isIncrease ? 'Biggest increase' : 'Biggest drop'}
                       headline={`${monthlyCategoryShift.isIncrease ? '+' : '−'}${formatCurrency(monthlyCategoryShift.absDelta)} in ${monthlyCategoryShift.categoryName}`}
-                      detail={`${monthlyCategoryShift.shiftPercent}% vs ${offset === 0 ? 'same days last month' : 'last month'} · Total ${formatCurrency(monthlyCategoryShift.currentAmount)}`}
+                      value={formatCurrency(monthlyCategoryShift.currentAmount)}
+                      detail={`vs ${offset === 0 ? 'same days last month' : 'last month'}`}
                       pillText={`${monthlyCategoryShift.isIncrease ? '+' : '−'}${monthlyCategoryShift.shiftPercent}%`}
-                      pillColor={monthlyCategoryShift.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintGreen}
+                      pillColor={monthlyCategoryShift.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintText}
                       onPress={() => {
                         navigation.navigate('CategoryDetail', { categoryId: monthlyCategoryShift.categoryId });
                       }}
@@ -896,11 +888,11 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     <BehavioralInsightRow
                       icon={monthlyCategoryShift.categoryIcon ? getCategoryIcon(monthlyCategoryShift.categoryIcon) : ShoppingBag}
                       badgeColor={monthlyCategoryShift.categoryColor}
-                      title="Top Expense Driver"
-                      headline={`${monthlyCategoryShift.categoryName} · ${formatCurrency(monthlyCategoryShift.currentAmount)}`}
-                      detail={`Across ${monthlyCategoryShift.txnCount} ${monthlyCategoryShift.txnCount === 1 ? 'transaction' : 'transactions'} this month`}
+                      title="Top category"
+                      headline={monthlyCategoryShift.categoryName}
+                      value={formatCurrency(monthlyCategoryShift.currentAmount)}
+                      detail={`${monthlyCategoryShift.txnCount} ${monthlyCategoryShift.txnCount === 1 ? 'transaction' : 'transactions'}`}
                       pillText={`${monthlyCategoryShift.percentageOfTotal}% of month`}
-                      pillColor={colors.mintGreen}
                       onPress={() => {
                         navigation.navigate('CategoryDetail', { categoryId: monthlyCategoryShift.categoryId });
                       }}
@@ -908,22 +900,22 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     />
                   )
                 )}
-              </View>
+              </InsightList>
             ) : (
-              <View style={styles.behavioralInsightsList}>
+              <InsightList>
                 {yearlyCapitalOutlier && (
                   <BehavioralInsightRow
                     icon={yearlyCapitalOutlier.categoryIcon ? getCategoryIcon(yearlyCapitalOutlier.categoryIcon) : ShoppingBag}
                     badgeColor={yearlyCapitalOutlier.categoryColor}
-                    title="Largest Purchase"
-                    headline={`${formatCurrency(yearlyCapitalOutlier.expense.amount)} · ${yearlyCapitalOutlier.expense.notes || yearlyCapitalOutlier.categoryName}`}
+                    title="Largest purchase"
+                    headline={yearlyCapitalOutlier.expense.notes || yearlyCapitalOutlier.categoryName}
+                    value={formatCurrency(yearlyCapitalOutlier.expense.amount)}
                     detail={
                       yearlyCapitalOutlier.expense.notes && yearlyCapitalOutlier.expense.notes.trim() !== yearlyCapitalOutlier.categoryName
-                        ? `${format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'EEEE, d MMM yyyy')} · ${yearlyCapitalOutlier.categoryName}`
+                        ? `${yearlyCapitalOutlier.categoryName}, ${format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'd MMM')}`
                         : format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'EEEE, d MMM yyyy')
                     }
                     pillText={`${yearlyCapitalOutlier.outflowPercent}% of year`}
-                    pillColor={isDark ? '#F5A97F' : '#E06D53'}
                     onPress={() => {
                       navigation.navigate('ExpenseDetail', { expenseId: yearlyCapitalOutlier.expense.id });
                     }}
@@ -936,11 +928,12 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     <BehavioralInsightRow
                       icon={yearlyCategoryTrajectory.isIncrease ? TrendingUp : TrendingDown}
                       badgeColor={yearlyCategoryTrajectory.isIncrease ? (isDark ? '#F59682' : '#E06D53') : (isDark ? '#7CD49A' : '#3DA862')}
-                      title={yearlyCategoryTrajectory.isIncrease ? 'Top 2nd-Half Increase' : 'Top 2nd-Half Drop'}
+                      title={yearlyCategoryTrajectory.isIncrease ? 'Biggest increase' : 'Biggest drop'}
                       headline={`${yearlyCategoryTrajectory.isIncrease ? '+' : '−'}${formatCurrency(yearlyCategoryTrajectory.absDelta)} in ${yearlyCategoryTrajectory.categoryName}`}
-                      detail={`${yearlyCategoryTrajectory.shiftPercent}% shift vs 1st half · Total ${formatCurrency(yearlyCategoryTrajectory.annualAmount)}`}
+                      value={formatCurrency(yearlyCategoryTrajectory.annualAmount)}
+                      detail="vs 1st half"
                       pillText={`${yearlyCategoryTrajectory.isIncrease ? '+' : '−'}${yearlyCategoryTrajectory.shiftPercent}%`}
-                      pillColor={yearlyCategoryTrajectory.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintGreen}
+                      pillColor={yearlyCategoryTrajectory.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintText}
                       onPress={() => {
                         navigation.navigate('CategoryDetail', { categoryId: yearlyCategoryTrajectory.categoryId });
                       }}
@@ -950,11 +943,11 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     <BehavioralInsightRow
                       icon={yearlyCategoryTrajectory.categoryIcon ? getCategoryIcon(yearlyCategoryTrajectory.categoryIcon) : ShoppingBag}
                       badgeColor={yearlyCategoryTrajectory.categoryColor}
-                      title="PRIMARY EXPENSE DRIVER"
-                      headline={`${yearlyCategoryTrajectory.categoryName} · ${formatCurrency(yearlyCategoryTrajectory.annualAmount)}`}
-                      detail={`Across ${yearlyCategoryTrajectory.txnCount} ${yearlyCategoryTrajectory.txnCount === 1 ? 'transaction' : 'transactions'} this year`}
+                      title="Top category"
+                      headline={yearlyCategoryTrajectory.categoryName}
+                      value={formatCurrency(yearlyCategoryTrajectory.annualAmount)}
+                      detail={`${yearlyCategoryTrajectory.txnCount} ${yearlyCategoryTrajectory.txnCount === 1 ? 'transaction' : 'transactions'}`}
                       pillText={`${yearlyCategoryTrajectory.percentageOfTotal}% of year`}
-                      pillColor={colors.mintGreen}
                       onPress={() => {
                         navigation.navigate('CategoryDetail', { categoryId: yearlyCategoryTrajectory.categoryId });
                       }}
@@ -962,7 +955,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                     />
                   )
                 )}
-              </View>
+              </InsightList>
             )}
 
             {/* ── Yearly Savings & Gullak Milestones Section (Climax) ── */}
@@ -1013,5 +1006,5 @@ export { styles };
 // Total Spent This Month
 // Total Spent This Week
 // Total Spent This Year
-// heroCard: { paddingBottom: Spacing.gutter, borderRadius: BorderRadius.cardLarge, overflow: 'hidden' }
-// heroLabel: { fontSize: FontSize.body, fontFamily: FontFamily.bold }
+// heroCard: { paddingBottom: Spacing.gutter, borderRadius: BorderRadius.card, overflow: 'hidden' }
+// heroLabel: { fontSize: FontSize.body, fontFamily: FontFamily.semibold }

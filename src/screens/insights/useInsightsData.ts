@@ -539,8 +539,8 @@ export function useInsightsData({
       : `₹${formatAmountWithCommas(String(remaining))} left of`;
 
     const poolLabel = currentPeriodIncome > 0
-      ? `₹${formatAmountWithCommas(String(totalPool))} pool (₹${formatAmountWithCommas(String(baseBudget))} est. + ₹${formatAmountWithCommas(String(currentPeriodIncome))} income)`
-      : `₹${formatAmountWithCommas(String(baseBudget))} estimated`;
+      ? `₹${formatAmountWithCommas(String(totalPool))}`
+      : `₹${formatAmountWithCommas(String(baseBudget))}`;
 
     return {
       baseBudget,

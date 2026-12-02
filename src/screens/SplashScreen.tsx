@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 44,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     letterSpacing: -0.5,
   },
   tagline: {

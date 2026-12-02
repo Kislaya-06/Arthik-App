@@ -24,6 +24,7 @@ import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { CustomDatePickerModal } from '../components/CustomDatePickerModal';
 import { AnimatedCategoryDonut } from '../components/AnimatedCategoryDonut';
 import { BehavioralInsightRow } from '../components/BehavioralInsightRow';
+import { InsightList } from '../components/InsightList';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { styles as insightStyles } from './insights/InsightsScreen.styles';
 import { buildAllowanceHistory } from './insights/useInsightsData';
@@ -48,6 +49,7 @@ import { computeLargestSingleOutflow } from '../lib/weeklyInsightsUtils';
 import { computeMonthlyGullakSavings } from '../lib/monthlyInsightsUtils';
 import { computeNoSpendDays, computeSmallLeaks, computeTimeOfDay, computeTopPlaces } from '../lib/insights/habits';
 import { computeSplitSummary, computeGullakSources } from '../lib/insights/moneyFlows';
+import { dustyColor } from '../lib/colorUtils';
 import {
   RANGE_PRESETS, RangePreset, historyStartKey, presetRange, computeRangeSummary,
 } from '../lib/insights/dateRange';
@@ -246,35 +248,35 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
                 <AmountText role="hero" value={summary.total} color="#2D1E1E" showDecimals={summary.total % 1 !== 0} rolling />
               </View>
               <Text style={[insightStyles.heroProgressText, styles.heroLine]}>
-                {`${plural(summary.days, 'day', 'days')} · ${plural(summary.count, 'entry', 'entries')} · ${formatCurrency(Math.round(summary.dailyAverage))}/day avg`}
+                {`${plural(summary.days, 'day', 'days')}, ${plural(summary.count, 'entry', 'entries')}, ${formatCurrency(Math.round(summary.dailyAverage))}/day`}
               </Text>
               {comparison && <Text style={[insightStyles.heroProgressText, styles.heroLine]}>{comparison}</Text>}
             </View>
 
-            <View style={styles.cards}>
+            <View style={styles.cards}><InsightList>
               {budget > 0 && (
                 <BehavioralInsightRow
                   icon={Wallet}
                   badgeColor={colors.mintGreen}
-                  title="Estimated Budget"
-                  headline={`${formatCurrency(budget)} for these days`}
-                  detail="Your daily share of each budget. Leftover from other days is not included."
+                  title="Budget for these days"
+                  headline={formatCurrency(budget)}
+                  detail="Daily share of each budget"
                 />
               )}
               {income > 0 && (
                 <BehavioralInsightRow
                   icon={IndianRupee}
                   badgeColor={CATEGORY_PALETTE[2]}
-                  title="Income Added"
+                  title="Income"
                   headline={formatCurrency(income)}
-                  detail="Income you added with a date in this range"
+                  detail="Added in this range"
                 />
               )}
               {summary.topDay && summary.days > 1 && (
                 <BehavioralInsightRow
                   icon={Flame}
                   badgeColor={CATEGORY_PALETTE[3]}
-                  title="Highest Spending Day"
+                  title="Highest day"
                   headline={formatCurrency(summary.topDay.amount)}
                   detail={format(parseISO(summary.topDay.dateKey), 'EEEE, d MMM yyyy')}
                 />
@@ -283,19 +285,19 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
                 <BehavioralInsightRow
                   icon={largest.categoryIcon ? getCategoryIcon(largest.categoryIcon) : ShoppingBag}
                   badgeColor={largest.categoryColor}
-                  title="Largest Purchase"
-                  headline={`${formatCurrency(largest.expense.amount)} · ${largest.expense.notes || largest.categoryName}`}
-                  detail={`${format(parseISO(largest.expense.expense_date.split('T')[0]), 'EEEE, d MMM yyyy')} · ${largest.categoryName}`}
+                  title="Largest purchase"
+                  headline={largest.expense.notes || largest.categoryName}
+                  value={formatCurrency(largest.expense.amount)}
+                  detail={`${largest.categoryName}, ${format(parseISO(largest.expense.expense_date.split('T')[0]), 'd MMM yyyy')}`}
                   pillText={largest.shouldShowPill ? `${largest.outflowPercent}% of range` : null}
-                  pillColor={colors.coralText}
                   onPress={() => navigation.navigate('ExpenseDetail', { expenseId: largest.expense.id! })}
                 />
               )}
-            </View>
+            </InsightList></View>
 
             {summary.total > 0 ? (
               <>
-                <Text accessibilityRole="header" style={[insightStyles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                <Text accessibilityRole="header" style={[insightStyles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
                   By Category
                 </Text>
                 <View style={styles.donut}>
@@ -326,16 +328,16 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
                       accessibilityLabel={`${s.name}, ${formatCurrency(s.amount)}, ${s.percentage}%`}
                       style={[insightStyles.legendItem, { opacity: !selectedCategoryId || selectedCategoryId === s.id ? 1 : 0.35 }]}
                     >
-                      <View style={[insightStyles.legendDot, { backgroundColor: s.color }]} />
+                      <View style={[insightStyles.legendDot, { backgroundColor: dustyColor(s.color) }]} />
                       <View style={styles.legendText}>
-                        <Text style={[insightStyles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.bold }]} numberOfLines={2}>
+                        <Text style={[insightStyles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]} numberOfLines={2}>
                           {s.name}
                         </Text>
                         <Text
                           style={[insightStyles.legendSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
                           numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                         >
-                          {formatCurrency(s.amount)} · {s.percentage}%
+                          {formatCurrency(s.amount)}  {s.percentage}%
                         </Text>
                       </View>
                     </PressableOpacity>
@@ -367,7 +369,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
 
       <CustomDatePickerModal
         visible={picking !== null}
-        title={picking === 'to' ? 'TO DATE' : 'FROM DATE'}
+        title={picking === 'to' ? 'To date' : 'From date'}
         value={pickerValue}
         minDate={parseISO(picking === 'to' ? start : historyStart)}
         maxDate={parseISO(picking === 'to' ? todayKey : end)}
@@ -388,7 +390,7 @@ const styles = StyleSheet.create({
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.element },
   fields: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.block },
   field: { flex: 1 },
-  fieldLabel: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, marginBottom: Spacing.micro },
+  fieldLabel: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.micro },
   fieldPill: {
     height: ControlHeight.row,
     borderRadius: BorderRadius.pill,
@@ -397,10 +399,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.group,
   },
-  fieldValue: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  fieldValue: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   loading: { marginTop: Spacing.section },
   hero: { marginTop: Spacing.surface },
-  heroLine: { marginTop: Spacing.element },
+  heroLine: { marginTop: Spacing.element, fontFamily: FontFamily.medium },
   cards: { marginTop: Spacing.surface },
   donut: { alignItems: 'center' },
   legendText: { flex: 1 },

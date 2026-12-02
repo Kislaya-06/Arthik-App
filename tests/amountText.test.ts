@@ -5,6 +5,7 @@ vi.mock('react-native', () => ({
   Text: (props: any) => ({ type: 'Text', props }),
   StyleSheet: {
     create: (styles: any) => styles,
+    flatten: (s: any) => Object.assign({}, ...[s].flat(Infinity).filter(Boolean)),
   },
   Appearance: {
     getColorScheme: vi.fn(() => 'light'),

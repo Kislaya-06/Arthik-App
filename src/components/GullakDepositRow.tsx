@@ -34,7 +34,7 @@ const GullakDepositRowBase: React.FC<GullakDepositRowProps> = ({ deposit, colors
   const sourceLabel = deposit.source === 'income' ? 'From Income' : 'External Deposit';
   const hasNote = Boolean(deposit.note && deposit.note.trim().length > 0);
   const mainTitle = hasNote ? deposit.note!.trim() : 'Gullak Deposit';
-  const subtitle = hasNote ? `Gullak · ${sourceLabel}` : sourceLabel;
+  const subtitle = hasNote ? `Gullak, ${sourceLabel}` : sourceLabel;
 
   return (
     <ItemRowShell

@@ -263,7 +263,7 @@ describe('SegmentedControl Touch Reliability & Selection Invariant (Seam: src/co
     const dailyItem = optionsRow.props.children[0];
     const weeklyItem = optionsRow.props.children[1];
 
-    // Both selected and unselected option labels render with FontFamily.bold
+    // Both selected and unselected option labels render with FontFamily.semibold
     expect(dailyItem.props.isSelected).toBe(true);
     expect(weeklyItem.props.isSelected).toBe(false);
 
@@ -280,8 +280,8 @@ describe('SegmentedControl Touch Reliability & Selection Invariant (Seam: src/co
     const dailyFont = dailyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
     const weeklyFont = weeklyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
 
-    expect(dailyFont).toBe('Quicksand_700Bold');
-    expect(weeklyFont).toBe('Quicksand_700Bold');
+    expect(dailyFont).toBe('Figtree_600SemiBold');
+    expect(weeklyFont).toBe('Figtree_600SemiBold');
   });
 
   it('commitOnSettle: reports only the LAST tap, and only after the pill has landed (PILL_COMMIT_MS fallback when unmeasured)', async () => {

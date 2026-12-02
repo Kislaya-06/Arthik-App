@@ -110,7 +110,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     return (
       <View style={[styles.notFoundContainer, { paddingTop: insets.top, backgroundColor: colors.background }]}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Text style={[styles.notFoundText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+        <Text style={[styles.notFoundText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
           Expense not found
         </Text>
         <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} onPress={() => navigation.goBack()} style={[styles.backButtonFallback, { backgroundColor: colors.mint }]}>
@@ -277,8 +277,8 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
           {/* Category Icon Badge */}
           <View style={styles.badgeContainer}>
-            <GradientIconBadge size={88} color={categoryColor} isDark={isDark}>
-              {({ iconColor }) => <CategoryIcon size={44} color={iconColor} strokeWidth={2.2} />}
+            <GradientIconBadge size={56} color={categoryColor} isDark={isDark}>
+              {({ iconColor }) => <CategoryIcon size={26} color={iconColor} strokeWidth={2.2} />}
             </GradientIconBadge>
             <Text style={[styles.badgeText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
               {category?.name || (isIncome ? 'Money Added' : 'Unknown')}
@@ -295,18 +295,20 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
             />
           </View>
 
-          {/* Type Badge */}
+          {/* Type Badge: a plain expense needs none (it is the default); transfers, money back and income do */}
+          {(expense.transaction_class === 'self_transfer' || isRecoveryClass(expense) || isIncome) && (
           <View style={styles.typeBadgeContainer}>
             <StatusBadge
               style={styles.typeBadgeCentered}
               variant={expense.transaction_class === 'self_transfer' || isRecoveryClass(expense) ? 'neutral' : isIncome ? 'success' : 'danger'}
               label={
-                expense.transaction_class === 'self_transfer' ? 'TRANSFER'
-                : isRecoveryClass(expense) ? 'MONEY BACK'
-                : isIncome ? 'INCOME' : 'EXPENSE'
+                expense.transaction_class === 'self_transfer' ? 'Transfer'
+                : isRecoveryClass(expense) ? 'Money back'
+                : 'Income'
               }
             />
           </View>
+          )}
 
           {/* Details Card */}
           <View style={[
@@ -320,7 +322,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
             {/* Date Row */}
             <View style={[styles.cardRow, { borderBottomColor: colors.borderSubtle }]}>
               <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Date</Text>
-              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>{formattedDate}</Text>
+              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>{formattedDate}</Text>
             </View>
 
             {/* Paid Via Row */}
@@ -330,8 +332,8 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               </Text>
               <View style={styles.paidViaContainer}>
                 <PaymentIcon size={14} color={colors.textPrimary} />
-                <Text style={[styles.cardValue, { color: colors.textPrimary, marginLeft: 6, fontFamily: FontFamily.bold }]}>
-                  {paymentLabel.toUpperCase()}
+                <Text style={[styles.cardValue, { color: colors.textPrimary, marginLeft: 6, fontFamily: FontFamily.semibold }]}>
+                  {paymentLabel}
                 </Text>
               </View>
             </View>
@@ -353,7 +355,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                         : fundingInfo.coveredByIncome > 0
                         ? (isDark ? colors.mintGreen : colors.mintGreenDark)
                         : colors.textPrimary,
-                      fontFamily: FontFamily.bold,
+                      fontFamily: FontFamily.semibold,
                     },
                   ]}
                   numberOfLines={2}
@@ -370,7 +372,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Note</Text>
               {expense.note ? (
                 <Text
-                  style={[styles.noteValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
+                  style={[styles.noteValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
                 >
                   {expense.note}
                 </Text>
@@ -398,7 +400,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           {/* Income that may really be money coming back (SPL-005) */}
           {moneyBackHint ? (
             <View style={[styles.hintCard, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}>
-              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 {moneyBackHint.match
                   ? `${moneyBackHint.match.person.name} owes you ${formatCurrency(moneyBackHint.match.person.owed)}. Is this their payment?`
                   : 'Was this money coming back?'}
@@ -550,12 +552,6 @@ const styles = StyleSheet.create({
   },
   // StatusBadge sits at flex-start by default; centred here under the centred amount.
   typeBadgeCentered: { alignSelf: 'center' },
-  typeBadgePill: {
-    backgroundColor: '#FDEEE4',
-    borderRadius: BorderRadius.pill,
-    paddingHorizontal: Spacing.surface,
-    paddingVertical: Spacing.element,
-  },
   typeBadgeText: {
     fontSize: FontSize.caption,
     color: '#E8956A',

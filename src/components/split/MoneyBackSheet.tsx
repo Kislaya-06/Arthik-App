@@ -8,7 +8,7 @@ import { AppButton } from '../ui/AppButton';
 import { useTheme } from '../../store/themeStore';
 import { useExpenseStore } from '../../store/expenseStore';
 import { convertIncomeToMoneyBack } from '../../store/expense/moneyBack';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LetterSpacing } from '../../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../../config/theme';
 import { formatCurrency, formatDate } from '../../lib/formatters';
 import {
   buildPeopleLedger,
@@ -135,7 +135,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
         <View style={styles.pills}>
           {([['settlement', 'Paid back'], ['refund', 'Refund']] as const).map(([k, label]) => (
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} key={k} onPress={() => setKind(k)} style={chip(kind === k)} accessibilityRole="button" accessibilityState={{ selected: kind === k }}>
-              <Text style={[styles.pillText, { color: kind === k ? colors.forestGreen : colors.textSecondary, fontFamily: kind === k ? FontFamily.bold : FontFamily.medium }]}>{label}</Text>
+              <Text style={[styles.pillText, { color: kind === k ? colors.forestGreen : colors.textSecondary, fontFamily: kind === k ? FontFamily.semibold : FontFamily.medium }]}>{label}</Text>
             </PressableOpacity>
           ))}
         </View>
@@ -150,7 +150,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                 {people.map((p) => (
                   <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} key={p.key} onPress={() => { setPersonKeyPicked(p.key); setUnticked([]); }} style={chip(p.key === personKeyPicked)} accessibilityRole="button">
                     <Text style={[styles.pillText, { color: p.key === personKeyPicked ? colors.forestGreen : colors.textPrimary, fontFamily: FontFamily.semibold }]}>
-                      {p.name} · owes {formatCurrency(p.owed)}
+                      {p.name} owes {formatCurrency(p.owed)}
                     </Text>
                   </PressableOpacity>
                 ))}
@@ -212,7 +212,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                 >
                   <View style={styles.flex}>
                     <Text numberOfLines={2} style={[styles.title, { color: colors.textPrimary }]}>{c.note || 'Expense'}</Text>
-                    <Text style={[styles.sub, { color: colors.textSecondary }]}>{formatDate(c.date)}{c.remaining === amount ? ' · same amount' : ''}</Text>
+                    <Text style={[styles.sub, { color: colors.textSecondary }]}>{formatDate(c.date)}{c.remaining === amount ? ', same amount' : ''}</Text>
                   </View>
                   <Text style={[styles.title, { color: colors.textPrimary }]}>{formatCurrency(c.remaining)}</Text>
                 </PressableOpacity>
@@ -239,7 +239,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                         styles.pillText,
                         {
                           color: (!refundTarget || refundTarget === 'everyone') ? colors.forestGreen : colors.textPrimary,
-                          fontFamily: (!refundTarget || refundTarget === 'everyone') ? FontFamily.bold : FontFamily.medium,
+                          fontFamily: (!refundTarget || refundTarget === 'everyone') ? FontFamily.semibold : FontFamily.medium,
                         },
                       ]}
                     >
@@ -261,7 +261,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                         styles.pillText,
                         {
                           color: refundTarget === 'user' ? colors.forestGreen : colors.textPrimary,
-                          fontFamily: refundTarget === 'user' ? FontFamily.bold : FontFamily.medium,
+                          fontFamily: refundTarget === 'user' ? FontFamily.semibold : FontFamily.medium,
                         },
                       ]}
                     >
@@ -287,7 +287,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                             styles.pillText,
                             {
                               color: isTarget ? colors.forestGreen : colors.textPrimary,
-                              fontFamily: isTarget ? FontFamily.bold : FontFamily.medium,
+                              fontFamily: isTarget ? FontFamily.semibold : FontFamily.medium,
                             },
                           ]}
                         >
@@ -301,7 +301,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                 {plan?.previewBreakdown ? (
                   <View style={[styles.breakdownCard, { borderColor: colors.borderSubtle }]}>
                     <Text style={[styles.breakdownHeader, { color: colors.textSecondary }]}>
-                      NEW BALANCES AFTER REFUND
+                      New balances after refund
                     </Text>
                     <View style={styles.breakdownItem}>
                       <Text style={[styles.breakdownLabel, { color: colors.textPrimary }]}>Your share</Text>
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   wrap: { gap: Spacing.group },
   flex: { flex: 1 },
   intro: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
-  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   pills: { flexDirection: 'row', gap: Spacing.group, flexWrap: 'wrap' },
   pill: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingVertical: Spacing.element, paddingHorizontal: Spacing.block },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, borderWidth: 1, borderRadius: BorderRadius.input, padding: Spacing.group },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   input: { height: ControlHeight.standard, borderRadius: BorderRadius.input, paddingHorizontal: Spacing.block, fontSize: FontSize.body },
-  summary: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  summary: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   error: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginBottom: Spacing.element },
   targetSection: { gap: Spacing.element, marginTop: Spacing.element },
   breakdownCard: {
@@ -369,8 +369,7 @@ const styles = StyleSheet.create({
   },
   breakdownHeader: {
     fontSize: FontSize.micro,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
+    fontFamily: FontFamily.semibold,
     marginBottom: Spacing.micro,
   },
   breakdownItem: {
@@ -385,6 +384,6 @@ const styles = StyleSheet.create({
   },
   breakdownValue: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 });

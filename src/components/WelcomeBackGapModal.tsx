@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import Plus from 'lucide-react-native/icons/plus';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import * as Haptics from 'expo-haptics';
@@ -11,7 +10,7 @@ import { BottomSheetModal } from './ui/BottomSheetModal';
 import { AppButton } from './ui/AppButton';
 import { formatAmountWithCommas } from '../lib/formatters';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, LetterSpacing } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 
 export interface WelcomeBackGapModalProps {
   visible: boolean;
@@ -88,7 +87,7 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
           ]}
         >
           <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>
-            {needsChoice ? 'UNSPENT BUDGET' : 'SAVED TO GULLAK'}
+            {needsChoice ? 'Unspent budget' : 'Saved to Gullak'}
           </Text>
           <Text style={[styles.amountValue, { color: colors.textPrimary }]}>
             {money}
@@ -102,8 +101,7 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
         <View style={styles.actionsContainer}>
           <AppButton
             label={needsChoice ? `Save ${money} to Gullak` : 'OK'}
-            icon={needsChoice ? <Sparkles size={18} color={colors.white} /> : undefined}
-            onPress={needsChoice ? handleSave : onDismiss}
+                        onPress={needsChoice ? handleSave : onDismiss}
             variant="primary"
             size="cta"
           />
@@ -152,7 +150,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     textAlign: 'center',
     marginBottom: Spacing.micro,
   },
@@ -173,15 +171,14 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.block,
   },
   amountLabel: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     marginBottom: Spacing.micro,
   },
   amountValue: {
     fontSize: FontSize.titleLarge,
+    letterSpacing: amountTracking(FontSize.titleLarge),
     fontFamily: FontFamily.bold,
-    letterSpacing: -0.5,
     marginBottom: Spacing.micro,
   },
   amountExplainer: {

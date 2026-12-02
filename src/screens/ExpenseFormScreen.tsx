@@ -477,8 +477,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
           <View
           >
             <View style={styles.sectionLabelRow}>
-              <Text style={[styles.sectionLabel, styles.sectionLabelNoMargin, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-                {isIncome ? 'INCOME CATEGORY' : 'CATEGORY'}
+              <Text style={[styles.sectionLabel, styles.sectionLabelNoMargin, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+                {isIncome ? 'Income category' : 'Category'}
               </Text>
               {(areCategoriesPlaceholder || isCategoriesLoading) && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -500,7 +500,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   style={[styles.createCategoryBtn, { backgroundColor: colors.mintGreen }]}
                   onPress={() => (navigation as any).navigate('AddEditCategory', { kind: transactionType })}
                 >
-                  <Text style={[styles.createCategoryBtnText, { color: colors.forestGreen, fontFamily: FontFamily.bold }]}>
+                  <Text style={[styles.createCategoryBtnText, { color: colors.forestGreen, fontFamily: FontFamily.semibold }]}>
                     + Create Category
                   </Text>
                 </PressableOpacity>
@@ -595,8 +595,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {/* ── Paid via / Added via: a primary choice made on every entry, so it is a full-size section ── */}
         <View style={styles.choiceSection}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-            {isIncome ? 'ADDED VIA' : 'PAID VIA'}
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+            {isIncome ? 'Added via' : 'Paid via'}
           </Text>
           <BouncyPaymentToggle
             value={paymentMode}
@@ -755,7 +755,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
                     color: backdatedSpendingNotice.hasShortfall
                       ? (isDark ? '#FBBF24' : '#B45309')
                       : (isDark ? '#DDD6FE' : '#6D28D9'),
-                    fontFamily: FontFamily.bold,
+                    fontFamily: FontFamily.semibold,
                   },
                 ]}
               >

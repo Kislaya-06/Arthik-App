@@ -129,8 +129,8 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#8A8FA3',
-    fontFamily: 'Quicksand_500Medium',
+    color: '#666C80',
+    fontFamily: 'Figtree_500Medium',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     width: '100%',
     backgroundColor: '#F1F2F5',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 10,
     marginBottom: 20,
   },
@@ -164,6 +164,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Quicksand_700Bold',
+    fontFamily: 'Figtree_700Bold',
   },
 });

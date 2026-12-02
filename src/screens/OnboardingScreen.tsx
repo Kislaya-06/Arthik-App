@@ -14,7 +14,6 @@ import { Spacing, BorderRadius, FontSize, FontFamily, Motion } from '../config/t
 import { useTheme } from '../store/themeStore';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import IndianRupee from 'lucide-react-native/icons/indian-rupee';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import Check from 'lucide-react-native/icons/check';
 import Svg, { Circle, G } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -32,13 +31,6 @@ const Slide1Illustration = ({ isDark, colors }: { isDark: boolean; colors: Theme
       <IndianRupee size={32} color={colors.forestGreen} />
     </View>
 
-    {/* Sparkles */}
-    <View style={[styles.absolutePos, { top: 10, left: 10 }]}>
-      <Sparkles size={16} color={colors.mint} />
-    </View>
-    <View style={[styles.absolutePos, { top: 20, right: 20 }]}>
-      <Sparkles size={14} color={colors.coral} />
-    </View>
 
     {/* Dots */}
     <View style={[styles.dotAccent, { bottom: 30, right: 30, backgroundColor: colors.coral }]} />
@@ -169,10 +161,7 @@ const Slide3Illustration = ({ isDark, colors }: { isDark: boolean; colors: Theme
       <View style={[styles.bubbleLine, { backgroundColor: colors.borderSubtle }]} />
     </View>
 
-    {/* Sparkle & Dot */}
-    <View style={[styles.absolutePos, { top: 15, right: 30 }]}>
-      <Sparkles size={14} color={colors.coral} />
-    </View>
+    {/* Dot */}
     <View style={[styles.dotAccent, { bottom: 25, right: 20, backgroundColor: colors.coral }]} />
   </View>
 );
@@ -380,7 +369,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FontSize.titleLarge,
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     textAlign: 'center',
     marginTop: 40,
   },
@@ -489,7 +478,7 @@ const styles = StyleSheet.create({
   rupeeBadgeText: {
     fontSize: FontSize.caption,
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   // Slide 2 Specifics
   slide2Wrapper: {

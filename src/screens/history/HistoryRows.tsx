@@ -14,6 +14,8 @@ export interface TransactionRowItemProps {
   category?: Category;
   onPress: (id: string) => void;
   onDelete: (expense: Expense) => void;
+  /** Checked before the delete animation; false = do not delete (the parent shows why). */
+  onDeleteRequest: (expense: Expense) => boolean;
   colors: ThemeColors;
   isOpen: boolean;
   /** Stable parent handlers; the row passes its own id (an inline arrow per row would defeat React.memo). */
@@ -26,6 +28,7 @@ export const TransactionRowItem = React.memo<TransactionRowItemProps>(({
   category,
   onPress,
   onDelete,
+  onDeleteRequest,
   colors,
   isOpen,
   onSwipeOpen,
@@ -39,6 +42,7 @@ export const TransactionRowItem = React.memo<TransactionRowItemProps>(({
   const handleDelete = useCallback(() => {
     onDelete(item);
   }, [onDelete, item]);
+  const handleDeleteRequest = useCallback(() => onDeleteRequest(item), [onDeleteRequest, item]);
 
   const handleSwipeOpen = useCallback(() => onSwipeOpen(item.id), [onSwipeOpen, item.id]);
   const handleSwipeClose = useCallback(() => onSwipeClose(item.id), [onSwipeClose, item.id]);
@@ -46,6 +50,8 @@ export const TransactionRowItem = React.memo<TransactionRowItemProps>(({
   return (
     <SwipeableHistoryRow
       onDelete={handleDelete}
+      onDeleteRequest={handleDeleteRequest}
+      resetKey={item.id}
       colors={colors}
       isDark={colors.isDark}
       isOpen={isOpen}
@@ -69,6 +75,7 @@ export interface GullakRowItemProps {
   item: GullakDeposit;
   onPress: (id: string) => void;
   onDelete: (deposit: GullakDeposit) => void;
+  onDeleteRequest: (deposit: GullakDeposit) => boolean;
   colors: ThemeColors;
   isOpen: boolean;
   /** Stable parent handlers; the row passes its own id (an inline arrow per row would defeat React.memo). */
@@ -80,6 +87,7 @@ export const GullakRowItem = React.memo<GullakRowItemProps>(({
   item,
   onPress,
   onDelete,
+  onDeleteRequest,
   colors,
   isOpen,
   onSwipeOpen,
@@ -92,6 +100,7 @@ export const GullakRowItem = React.memo<GullakRowItemProps>(({
   const handleDelete = useCallback(() => {
     onDelete(item);
   }, [onDelete, item]);
+  const handleDeleteRequest = useCallback(() => onDeleteRequest(item), [onDeleteRequest, item]);
 
   const handleSwipeOpen = useCallback(() => onSwipeOpen(item.id), [onSwipeOpen, item.id]);
   const handleSwipeClose = useCallback(() => onSwipeClose(item.id), [onSwipeClose, item.id]);
@@ -99,6 +108,8 @@ export const GullakRowItem = React.memo<GullakRowItemProps>(({
   return (
     <SwipeableHistoryRow
       onDelete={handleDelete}
+      onDeleteRequest={handleDeleteRequest}
+      resetKey={item.id}
       deleteLabel="Withdraw"
       colors={colors}
       isDark={colors.isDark}

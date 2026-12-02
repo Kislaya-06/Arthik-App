@@ -58,15 +58,15 @@ const TransactionRowBase: React.FC<TxRowProps> = ({
   const categoryName = isMoneyBack ? 'Money back' : (category?.name ?? (isIncome ? 'Money Added' : 'Other'));
   const hasNote = Boolean(expense.note && expense.note.trim().length > 0);
   const mainTitle = hasNote ? expense.note!.trim() : categoryName;
-  let subtitle = hasNote ? `${categoryName} · ${modeLabel}` : modeLabel;
+  let subtitle = hasNote ? `${categoryName}, ${modeLabel}` : modeLabel;
   // A place reads better as its letter ("Z" for Zomato); money back keeps its icon.
   const initial = isMoneyBack ? null : rowInitial(expense.note, categoryName);
 
   // The row shows what was PAID. If part of it came back, or it is split, say so (SPL-001 / SPL-003).
   const paid = grossAmountOf(expense);
   const cameBack = isIncome ? 0 : Math.max(0, paid - (Number(expense.amount) || 0));
-  if (expense.split_person && Number(expense.split_amount) > 0) subtitle += ` · Split with ${expense.split_person}`;
-  if (cameBack > 0) subtitle += ` · ${formatCurrency(cameBack)} back`;
+  if (expense.split_person && Number(expense.split_amount) > 0) subtitle += ', split';
+  if (cameBack > 0) subtitle += `, ${formatCurrency(cameBack)} back`;
 
   return (
     <ItemRowShell
@@ -74,7 +74,7 @@ const TransactionRowBase: React.FC<TxRowProps> = ({
         <GradientIconBadge size={48} color={catColor} isDark={isDark}>
           {({ iconColor }) =>
             initial ? (
-              <Text style={{ color: iconColor, fontSize: 20, fontFamily: FontFamily.bold }} allowFontScaling={false}>
+              <Text style={{ color: iconColor, fontSize: 22, fontFamily: FontFamily.bold }} allowFontScaling={false}>
                 {initial}
               </Text>
             ) : (

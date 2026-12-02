@@ -7,7 +7,8 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import Sparkles from 'lucide-react-native/icons/sparkles';
+import CircleArrowDown from 'lucide-react-native/icons/circle-arrow-down';
+import Check from 'lucide-react-native/icons/check';
 import CheckCircle2 from 'lucide-react-native/icons/circle-check';
 import AlertCircle from 'lucide-react-native/icons/circle-alert';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
@@ -58,7 +59,7 @@ export const OtaUpdateModal: React.FC<OtaUpdateModalProps> = ({
     : 'A fresh update is ready to install for the best experience.';
   const highlights = updateInfo?.highlights || [];
   const baseVersion = updateInfo?.version ? `v${updateInfo.version.replace(/^v/, '')}` : 'v2.1.0';
-  const versionBadge = isUpToDate ? `${baseVersion} • LATEST` : baseVersion;
+  const versionBadge = isUpToDate ? `${baseVersion}, latest` : baseVersion;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={isDownloading ? undefined : onDismiss}>
@@ -69,18 +70,18 @@ export const OtaUpdateModal: React.FC<OtaUpdateModalProps> = ({
             {isUpToDate ? (
               <CheckCircle2 size={26} color={colors.mintGreenDark} />
             ) : (
-              <Sparkles size={24} color={colors.mintGreenDark} />
+              <CircleArrowDown size={24} color={colors.mintGreenDark} />
             )}
           </View>
 
           {/* Badge chip */}
-          <View style={[styles.badge, { backgroundColor: isDark ? 'rgba(184, 224, 200, 0.12)' : colors.mintGreenSoft }]}>
-            <Text style={[styles.badgeText, { color: colors.isDark ? colors.mintGreenDark : colors.mintText, fontFamily: FontFamily.bold }]}>
+          <View style={styles.badge}>
+            <Text style={[styles.badgeText, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
               {versionBadge}
             </Text>
           </View>
 
-          <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>{title}</Text>
+          <Text style={[styles.title, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>{title}</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
             {subtitle}
           </Text>
@@ -90,18 +91,18 @@ export const OtaUpdateModal: React.FC<OtaUpdateModalProps> = ({
             <View style={[styles.highlightsBox, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
               <View style={styles.highlightsHeader}>
                 {isUpToDate ? (
-                  <CheckCircle2 size={12} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
+                  <CheckCircle2 size={12} color={colors.textSecondary} />
                 ) : (
-                  <Sparkles size={12} color={colors.isDark ? colors.mintGreenDark : colors.mintText} />
+                  <Check size={12} color={colors.textSecondary} />
                 )}
-                <Text style={[styles.highlightsLabel, { color: colors.isDark ? colors.mintGreenDark : colors.mintText, fontFamily: FontFamily.bold }]}>
-                  {isUpToDate ? "WHAT'S IN THIS VERSION" : "WHAT'S NEW"}
+                <Text style={[styles.highlightsLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
+                  {isUpToDate ? "What's in this version" : "What's new"}
                 </Text>
               </View>
               <ScrollView style={{ maxHeight: 160 }} showsVerticalScrollIndicator={false} bounces={false}>
                 {highlights.map((item, idx) => (
                   <View key={idx} style={styles.highlightRow}>
-                    <CheckCircle2 size={14} color={colors.mintGreenDark} style={{ marginTop: 2 }} />
+                    <CheckCircle2 size={14} color={colors.textSecondary} style={{ marginTop: 2 }} />
                     <Text style={[styles.highlightText, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}>
                       {item}
                     </Text>
@@ -125,7 +126,7 @@ export const OtaUpdateModal: React.FC<OtaUpdateModalProps> = ({
           {isDownloading ? (
             <View style={[styles.downloadingRow, { backgroundColor: colors.cardSubtle }]}>
               <ActivityIndicator size="small" color={colors.mintGreenDark} />
-              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.bold, fontSize: FontSize.body }]}>
+              <Text style={[{ color: colors.textPrimary, fontFamily: FontFamily.semibold, fontSize: FontSize.body }]}>
                 {downloadProgressText || 'Downloading update...'}
               </Text>
             </View>
@@ -182,14 +183,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.group,
   },
   badge: {
-    paddingHorizontal: Spacing.group,
-    paddingVertical: Spacing.micro,
-    borderRadius: BorderRadius.pill,
     marginBottom: Spacing.element,
   },
   badgeText: {
     fontSize: FontSize.caption,
-    letterSpacing: 0.5,
   },
   title: {
     fontSize: FontSize.cta,
@@ -215,8 +212,7 @@ const styles = StyleSheet.create({
     gap: Spacing.micro,
   },
   highlightsLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: 0.8,
+    fontSize: FontSize.bodySmall,
   },
   highlightRow: {
     flexDirection: 'row',

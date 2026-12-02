@@ -20,7 +20,7 @@ import { buildPersonSummaries, type LedgerSplitLine, type PersonSummary } from '
 import { formatCurrency, round2 } from '../lib/formatters';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { SettleExpenseSheet, type SettleExpenseTarget } from '../components/split/SettleExpenseSheet';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, Motion, LetterSpacing } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, Motion } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { AppButton } from '../components/ui/AppButton';
@@ -131,7 +131,7 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
         ) : (
           <>
             <View style={[styles.summary, { backgroundColor: colors.mintGreen }]}>
-              <Text style={[styles.summaryLabel, { color: colors.forestGreen }]}>YOU WILL GET BACK</Text>
+              <Text style={[styles.summaryLabel, { color: colors.forestGreen }]}>You will get back</Text>
               <Text
                 style={[styles.summaryAmount, { color: colors.forestGreen }]}
                 numberOfLines={1}
@@ -170,8 +170,8 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
             </View>
 
             {[
-              { key: 'owing', label: 'OWES YOU', list: owing },
-              { key: 'settled', label: 'SETTLED', list: settled },
+              { key: 'owing', label: 'Owes you', list: owing },
+              { key: 'settled', label: 'Settled', list: settled },
             ].filter((g) => g.list.length > 0).map((group) => (
               <View key={group.key} style={styles.group}>
                 <Text style={[styles.groupLabel, { color: colors.textSecondary }]} accessibilityRole="header">
@@ -212,14 +212,14 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                           ) : (
                             <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
                               {p.isSettled
-                                ? `${formatCurrency(p.totalShared)} shared · all paid back`
-                                : `Shared ${formatCurrency(p.totalShared)} · Paid back ${formatCurrency(p.totalPaidBack)}`}
+                                ? `${formatCurrency(p.totalShared)} shared, all paid back`
+                                : `Shared ${formatCurrency(p.totalShared)}, paid back ${formatCurrency(p.totalPaidBack)}`}
                             </Text>
                           )}
                         </View>
                         <View style={styles.right}>
                           {p.isSettled ? (
-                            <StatusBadge variant="success" label="SETTLED" />
+                            <StatusBadge variant="success" label="Settled" />
                           ) : (
                             <Text style={[styles.owed, { color: colors.coralText }]}>{formatCurrency(p.owed)}</Text>
                           )}
@@ -235,7 +235,7 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                         >
                           {/* Expenses Section Header with Settle All shortcut */}
                           <View style={styles.sectionHeaderRow}>
-                            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>EXPENSES</Text>
+                            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Expenses</Text>
                             {hasUnsettled ? (
                               <AppButton
                                 label={`Settle all ${formatCurrency(p.owed)}`}
@@ -274,14 +274,14 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                                     {s.note || 'Expense'}
                                   </Text>
                                   <Text numberOfLines={2} style={[styles.sub, { color: colors.textSecondary }]}>
-                                    {day(s.date)} · Their share {formatCurrency(s.theirShare)}
-                                    {s.settled > 0 && !s.isSettled ? ` · Paid ${formatCurrency(s.settled)}` : ''}
+                                    {day(s.date)}, their share {formatCurrency(s.theirShare)}
+                                    {s.settled > 0 && !s.isSettled ? `, paid ${formatCurrency(s.settled)}` : ''}
                                   </Text>
                                 </View>
 
                                 <View style={styles.lineRight}>
                                   {isSettled ? (
-                                    <StatusBadge variant="success" label="SETTLED" />
+                                    <StatusBadge variant="success" label="Settled" />
                                   ) : (
                                     <Text style={[styles.lineAmount, { color: colors.coralText }]}>
                                       {formatCurrency(s.outstanding)} left
@@ -293,7 +293,7 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                             );
                           })}
 
-                          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: Spacing.group }]}>PAID BACK</Text>
+                          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: Spacing.group }]}>Paid back</Text>
                           {p.payments.length === 0 ? (
                             <Text style={[styles.sub, { color: colors.textSecondary }]}>Nothing paid back yet.</Text>
                           ) : (
@@ -362,30 +362,29 @@ const styles = StyleSheet.create({
   feedbackText: {
     flex: 1,
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   content: { paddingHorizontal: Spacing.gutter, gap: Spacing.block },
   summary: { borderRadius: BorderRadius.card, padding: Spacing.surface, gap: Spacing.micro },
-  summaryLabel: { fontSize: FontSize.caption, letterSpacing: LetterSpacing.label, fontFamily: FontFamily.bold },
-  summaryAmount: { fontSize: FontSize.display, lineHeight: LineHeight.display, fontFamily: FontFamily.bold },
+  summaryLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
+  summaryAmount: { fontSize: FontSize.display, letterSpacing: amountTracking(FontSize.display), lineHeight: LineHeight.display, fontFamily: FontFamily.bold },
   summarySub: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
   summaryTally: { marginTop: Spacing.group, gap: Spacing.element },
   tallyCaptionRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.micro, flexWrap: 'wrap' },
-  tallyCaptionStrong: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  tallyCaptionStrong: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   tallyCaption: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
   group: { gap: Spacing.group },
   groupLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     marginTop: Spacing.element,
   },
   card: { borderRadius: BorderRadius.card, borderWidth: 1, overflow: 'hidden' },
   personRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, padding: Spacing.surface },
   personBody: { gap: Spacing.micro + Spacing.nano },
   right: { alignItems: 'flex-end' },
-  name: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
-  owed: { fontSize: FontSize.body, fontFamily: FontFamily.bold },
+  name: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
+  owed: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   details: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.surface, gap: Spacing.group },
   sectionHeaderRow: {
@@ -394,7 +393,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.element,
   },
-  sectionLabel: { fontSize: FontSize.caption, letterSpacing: LetterSpacing.label, fontFamily: FontFamily.bold },
+  sectionLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -405,7 +404,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.input,
   },
   lineTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
-  lineAmount: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.bold },
+  lineAmount: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   lineRight: {
     flexDirection: 'row',
     alignItems: 'center',

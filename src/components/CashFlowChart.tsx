@@ -12,6 +12,7 @@ import Svg, { Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import {
+  amountTracking,
   ThemeColors,
   FontFamily,
   FontSize,
@@ -244,7 +245,7 @@ const CashFlowColumn: React.FC<CashFlowColumnProps> = React.memo(({
           styles.dayLabel,
           {
             color: hasActivity ? colors.textPrimary : colors.textMuted,
-            fontFamily: FontFamily.bold,
+            fontFamily: FontFamily.semibold,
           },
         ]}
       >
@@ -271,7 +272,7 @@ const CashFlowColumn: React.FC<CashFlowColumnProps> = React.memo(({
           styles.netDeltaLabel,
           {
             color: netDeltaColor,
-            fontFamily: FontFamily.bold,
+            fontFamily: FontFamily.semibold,
           },
         ]}
         numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
@@ -325,18 +326,12 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
     ? outAccent
     : colors.textSecondary;
 
-  const netStatusBg = isSurplus
-    ? (isDark ? 'rgba(184, 224, 200, 0.14)' : '#E8F5EE')
-    : isDeficit
-    ? (isDark ? 'rgba(244, 184, 174, 0.14)' : '#FDEEEC')
-    : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)');
-
   const statusLabel = isSurplus ? 'Surplus' : isDeficit ? 'Deficit' : 'Balanced';
 
   return (
     <View style={styles.container}>
       {title ? (
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
           {title}
         </Text>
       ) : null}
@@ -360,30 +355,16 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
           </View>
 
           {/* Legend Capsule with bold, legible typography */}
-          <View
-            style={[
-              styles.legendCapsule,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.035)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-              },
-            ]}
-          >
+          <View style={styles.legendCapsule}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: inAccent }]} />
-              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 In
               </Text>
             </View>
-            <View
-              style={[
-                styles.legendDivider,
-                { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)' },
-              ]}
-            />
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: outAccent }]} />
-              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              <Text style={[styles.legendText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 Out
               </Text>
             </View>
@@ -400,7 +381,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
               { color: colors.textSecondary, fontFamily: FontFamily.semibold },
             ]}
           >
-            NET CASH FLOW
+            Net cash flow
           </Text>
           <View style={styles.netAmountRow}>
             <Text
@@ -414,11 +395,11 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             >
               {netFlowFormatted}
             </Text>
-            <View style={[styles.statusChip, { backgroundColor: netStatusBg }]}>
+            <View style={styles.statusChip}>
               <Text
                 style={[
                   styles.statusChipText,
-                  { color: netStatusColor, fontFamily: FontFamily.bold },
+                  { color: netStatusColor, fontFamily: FontFamily.semibold },
                 ]}
               >
                 {statusLabel}
@@ -458,7 +439,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             <Text
               style={[
                 styles.metricValue,
-                { color: inAccent, fontFamily: FontFamily.bold },
+                { color: inAccent, fontFamily: FontFamily.semibold },
               ]}
               numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
             >
@@ -487,7 +468,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             <Text
               style={[
                 styles.metricValue,
-                { color: outAccent, fontFamily: FontFamily.bold },
+                { color: outAccent, fontFamily: FontFamily.semibold },
               ]}
               numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
             >
@@ -543,7 +524,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   card: {
-    borderRadius: BorderRadius.cardLarge,
+    borderRadius: BorderRadius.card,
     paddingHorizontal: Spacing.surface,
     paddingTop: Spacing.block,
     paddingBottom: Spacing.block,
@@ -565,11 +546,7 @@ const styles = StyleSheet.create({
   legendCapsule: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    gap: 8,
+    gap: Spacing.group,
   },
   legendItem: {
     flexDirection: 'row',
@@ -598,8 +575,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   summaryCaption: {
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontSize: 12.5,
     marginBottom: 4,
   },
   netAmountRow: {
@@ -609,18 +585,14 @@ const styles = StyleSheet.create({
   },
   netAmountText: {
     fontSize: 22,
-    letterSpacing: -0.2,
+    letterSpacing: amountTracking(22),
     flexShrink: 1,
   },
   statusChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BorderRadius.pill,
     flexShrink: 0,
   },
   statusChipText: {
-    fontSize: 11,
-    letterSpacing: 0.3,
+    fontSize: 12,
   },
   summaryDivider: {
     width: 1,

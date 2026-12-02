@@ -57,6 +57,8 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
     }).start();
   };
 
+  const a11yLabel = `${title}, ${direction} ${formatCurrency(amount)}${dateStr ? `, ${dateStr}` : ''}`;
+
   const isPhaseAActive = phaseAOpacity !== undefined || phaseATranslateY !== undefined;
 
   const rowContent = (
@@ -96,6 +98,7 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
           value={amount}
           direction={direction}
           signed={signed}
+          fit
         />
         <Text style={[styles.txDate, { color: colors.textMuted }]}>{dateStr}</Text>
       </View>
@@ -118,7 +121,7 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
         ]}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${formatCurrency(amount)}`}
+        accessibilityLabel={a11yLabel}
       >
         {rowContent}
       </Pressable>
@@ -128,7 +131,7 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
   return (
     <View
       accessible
-      accessibilityLabel={`${title}, ${formatCurrency(amount)}`}
+      accessibilityLabel={a11yLabel}
     >
       {rowContent}
     </View>
@@ -156,13 +159,13 @@ const styles = StyleSheet.create({
   },
   txMiddle: {
     flex: 1,
-    marginLeft: Spacing.group,
+    marginStart: Spacing.group,
     justifyContent: 'center',
   },
   txTitle: {
     fontSize: FontSize.body,
     lineHeight: LineHeight.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: -0.2,
   },
   txSubtitle: {
@@ -174,7 +177,10 @@ const styles = StyleSheet.create({
   txRight: {
     alignItems: 'flex-end',
     justifyContent: 'center',
-    marginLeft: Spacing.group,
+    marginStart: Spacing.group,
+    // Shrinks (never below the title's share) so a huge amount fits instead of squeezing the title away.
+    flexShrink: 1,
+    maxWidth: '55%',
   },
   txDate: {
     fontSize: FontSize.caption,

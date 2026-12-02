@@ -1,11 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import Animated from 'react-native-reanimated';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Clock from 'lucide-react-native/icons/clock';
 import X from 'lucide-react-native/icons/x';
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { PiggyBankCoinIcon } from '../PiggyBankCoinIcon';
 import { GradientIconBadge } from '../GradientIconBadge';
 import { AnimatedToggle } from '../AnimatedToggle';
@@ -18,11 +17,6 @@ import { styles } from '../../screens/SavingsScreen.styles';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 
 const OVER_BUDGET_CORAL = '#FF7A6E';
-// Text on the violet card: coral text there was ~1.8:1. Small labels use white (the coral dot, bar and the words
-// "Over budget" carry the state); the large amount uses a light coral that keeps >= 3:1 for large text.
-const OVER_TEXT_SMALL = '#FFFFFF';
-const OVER_TEXT_LARGE = '#FFD2CB';
-const OVER_BUDGET_CORAL_DOT = '#FF6B5E';
 
 export interface BudgetHubSectionProps {
   dashboard: ReturnType<typeof useSavingsDashboard>;
@@ -74,7 +68,9 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
   onToggleBudgetMode,
   isScheduledSwitch = false,
 }) => {
-  const { isDark } = useTheme();
+  const { isDark, colors } = useTheme();
+  // Quiet card (owner request 2026-12-02): a normal card, violet only for the progress bar and the badge.
+  const amber = isDark ? '#FDE68A' : '#B45309';
   const {
     isAutoRenew,
     handleToggleAutoRenew,
@@ -90,11 +86,10 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
       style={[
         styles.unifiedBudgetCard,
         {
-          backgroundColor: ScreenHue.gullak.to,
-          borderColor: 'rgba(255, 255, 255, 0.12)',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
           borderWidth: 1,
           overflow: 'hidden',
-          elevation: isDark ? 0 : 2,
         },
       ]}
       onLayout={(e) => {
@@ -104,46 +99,14 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
         }
       }}
     >
-      {/* Violet Gradient Backdrop matching Gullak Hero Card */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg
-          key={`allowance_${allowanceCardSize.width}_${allowanceCardSize.height}`}
-          width={allowanceCardSize.width || '100%'}
-          height={allowanceCardSize.height ? allowanceCardSize.height + 4 : '100%'}
-          style={StyleSheet.absoluteFill}
-        >
-          <Defs>
-            <SvgLinearGradient id="allowanceCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor={ScreenHue.gullak.from} />
-              <Stop offset="100%" stopColor={ScreenHue.gullak.to} />
-            </SvgLinearGradient>
-          </Defs>
-          <Rect
-            x="0"
-            y="0"
-            width={allowanceCardSize.width || '100%'}
-            height={allowanceCardSize.height ? allowanceCardSize.height + 4 : '100%'}
-            fill="url(#allowanceCardGrad)"
-          />
-        </Svg>
-      </View>
-
       {/* Row 1: Title + Date Pill inline left, Status indicator right */}
       <View style={styles.ucTopRow}>
         <View style={styles.ucTitleRow}>
-          <Text style={[styles.ucTitle, { color: '#FFFFFF' }]}>
+          <Text style={[styles.ucTitle, { color: colors.textPrimary }]}>
             {cardTitle}
           </Text>
-          <View
-            style={[
-              styles.ucDateBadge,
-              {
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                borderColor: 'rgba(255, 255, 255, 0.2)',
-              },
-            ]}
-          >
-            <Text style={[styles.ucDateBadgeText, { color: '#FFFFFF' }]}>
+          <View>
+            <Text style={[styles.ucDateBadgeText, { color: colors.textSecondary }]}>
               {cardDateBadge}
             </Text>
           </View>
@@ -157,10 +120,10 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                 styles.ucStatusDot,
                 {
                   backgroundColor: cardIsOver
-                    ? OVER_BUDGET_CORAL_DOT
+                    ? colors.peachCoral
                     : cardProgressRatio >= 0.8
                     ? '#FBBF24'
-                    : '#FFFFFF',
+                    : colors.mintText,
                 },
               ]}
             />
@@ -169,10 +132,10 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                 styles.ucStatusText,
                 {
                   color: cardIsOver
-                    ? OVER_TEXT_SMALL
+                    ? colors.coralText
                     : cardProgressRatio >= 0.8
-                    ? '#FDE68A'
-                    : '#FFFFFF',
+                    ? amber
+                    : colors.mintText,
                 },
               ]}
             >
@@ -190,16 +153,16 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
               <Text
                 style={[
                   styles.ucHeroLabel,
-                  { color: cardIsOver ? OVER_TEXT_SMALL : 'rgba(255, 255, 255, 0.75)' },
+                  { color: cardIsOver ? colors.coralText : colors.textSecondary },
                 ]}
               >
-                {cardIsOver ? 'EXCEEDED BY' : 'LEFT TO SPEND'}
+                {cardIsOver ? 'Exceeded by' : 'Left to spend'}
               </Text>
               <View style={styles.ucAmountRow}>
                 <AmountText
                   role="primary"
                   value={cardTarget}
-                  color={cardIsOver ? OVER_TEXT_LARGE : '#FFFFFF'}
+                  color={cardIsOver ? colors.coralText : colors.textPrimary}
                   rolling
                 />
               </View>
@@ -213,10 +176,10 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 style={styles.ucChangeBtn}
               >
-                <Text style={styles.ucChangeBtnText}>
+                <Text style={[styles.ucChangeBtnText, { color: colors.mintText }]}>
                   Change
                 </Text>
-                <ChevronRight size={13} color="#FFFFFF" strokeWidth={2.5} />
+                <ChevronRight size={14} color={colors.mintText} strokeWidth={2.5} />
               </PressableOpacity>
             </View>
           </View>
@@ -225,7 +188,7 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
           <View
             style={[
               styles.ucProgressTrack,
-              { backgroundColor: 'rgba(255, 255, 255, 0.2)' },
+              { backgroundColor: colors.chartTrack },
             ]}
             accessibilityLabel={`Spent ${formatCurrency(cardSpent)} of ${formatCurrency(cardBudget)} budget`}
             accessibilityRole="progressbar"
@@ -234,7 +197,7 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
               style={[
                 styles.ucProgressFill,
                 {
-                  backgroundColor: cardIsOver ? OVER_BUDGET_CORAL : '#FFFFFF',
+                  backgroundColor: cardIsOver ? OVER_BUDGET_CORAL : ScreenHue.gullak.from,
                 },
                 animatedProgressStyle ?? (animatedProgressWidth ? { width: animatedProgressWidth } : undefined),
               ]}
@@ -243,11 +206,11 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
 
           {/* Under-bar spending split */}
           <View style={styles.ucProgressLabels}>
-            <Text style={[styles.ucProgressLabelText, { color: 'rgba(255, 255, 255, 0.75)' }]}>
-              Spent <Text style={[styles.ucProgressLabelValue, { color: '#FFFFFF' }]}>{formatCurrency(cardSpent)}</Text>
+            <Text style={[styles.ucProgressLabelText, { color: colors.textSecondary }]}>
+              Spent <Text style={[styles.ucProgressLabelValue, { color: colors.textPrimary }]}>{formatCurrency(cardSpent)}</Text>
             </Text>
-            <Text style={[styles.ucProgressLabelText, { color: 'rgba(255, 255, 255, 0.75)' }]}>
-              <Text style={[styles.ucProgressLabelValue, { color: '#FFFFFF' }]}>{formatCurrency(cardBudget)}</Text>{' '}
+            <Text style={[styles.ucProgressLabelText, { color: colors.textSecondary }]}>
+              <Text style={[styles.ucProgressLabelValue, { color: colors.textPrimary }]}>{formatCurrency(cardBudget)}</Text>{' '}
               {cadencePeriodSummary?.carriedOverAmount &&
               cadencePeriodSummary.carriedOverAmount > 0 &&
               cadencePeriodSummary.carryMode === 'additive'
@@ -258,18 +221,18 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
 
           {/* Scheduled Tomorrow Budget Banner (if active) */}
           {scheduledNextDailyBudget !== null && scheduledNextDailyBudget > 0 && (
-            <View style={[styles.scheduledBanner, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.25)' }]}>
-              <Clock size={15} color="#FFFFFF" style={{ marginRight: Spacing.element }} />
+            <View style={[styles.scheduledBanner, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
+              <Clock size={15} color={colors.textPrimary} style={{ marginRight: Spacing.element }} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.scheduledBannerTitle, { color: '#FFFFFF', fontFamily: FontFamily.bold }]}>
+                <Text style={[styles.scheduledBannerTitle, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                   Tomorrow's Budget: {formatCurrency(scheduledNextDailyBudget)}
                 </Text>
-                <Text style={[styles.scheduledBannerSubtitle, { color: 'rgba(255, 255, 255, 0.8)', fontFamily: FontFamily.medium }]}>
-                  Takes effect at 12:00 AM
+                <Text style={[styles.scheduledBannerSubtitle, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
+                  Starts at 12:00 AM
                 </Text>
               </View>
               <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Cancel scheduled change" onPress={handleCancelScheduled} hitSlop={8}>
-                <X size={16} color="rgba(255, 255, 255, 0.8)" />
+                <X size={16} color={colors.textSecondary} />
               </PressableOpacity>
             </View>
           )}
@@ -280,17 +243,17 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
               style={[
                 styles.scheduledBanner,
                 {
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  borderColor: 'rgba(255, 255, 255, 0.25)',
+                  backgroundColor: colors.cardSubtle,
+                  borderColor: colors.borderSubtle,
                 },
               ]}
             >
-              <Clock size={15} color="#FFFFFF" style={{ marginRight: Spacing.element }} />
+              <Clock size={15} color={colors.textPrimary} style={{ marginRight: Spacing.element }} />
               <View style={{ flex: 1 }}>
                 <Text
                   style={[
                     styles.scheduledBannerTitle,
-                    { color: '#FFFFFF', fontFamily: FontFamily.bold },
+                    { color: colors.textPrimary, fontFamily: FontFamily.semibold },
                   ]}
                 >
                   {pendingPlanChange.isEnabled
@@ -300,18 +263,18 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                 <Text
                   style={[
                     styles.scheduledBannerSubtitle,
-                    { color: 'rgba(255, 255, 255, 0.85)', fontFamily: FontFamily.medium },
+                    { color: colors.textSecondary, fontFamily: FontFamily.medium },
                   ]}
                 >
                   {pendingPlanChange.isEnabled
                     ? pendingPlanChange.carriedOverAmount && pendingPlanChange.carriedOverAmount > 0
                       ? `About ${formatCurrency(pendingPlanChange.carriedOverAmount)} will be carried forward at midnight`
-                      : 'Takes effect tomorrow at 12:00 AM'
-                    : 'Takes effect tomorrow at 12:00 AM · Tap ✕ to cancel'}
+                      : 'Starts at 12:00 AM'
+                    : 'Starts at 12:00 AM'}
                 </Text>
               </View>
               <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Cancel scheduled change" onPress={cancelPendingPlanChange} hitSlop={8}>
-                <X size={16} color="rgba(255, 255, 255, 0.8)" />
+                <X size={16} color={colors.textSecondary} />
               </PressableOpacity>
             </View>
           )}
@@ -319,11 +282,11 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
           {/* Row 4: Dedicated Mode Toggle Row (Unboxed) */}
           <View style={styles.ucAutoSaveCapsule}>
             <View style={styles.ucAutoSaveLeft}>
-              <GradientIconBadge size={40} color="#FFFFFF" isDark={isDark}>
+              <GradientIconBadge size={40} color="#ADEBB3" isDark={isDark}>
                 {({ iconColor }) => <PiggyBankCoinIcon size={20} color={iconColor} />}
               </GradientIconBadge>
               <View style={styles.ucAutoSaveTextWrap}>
-                <Text style={[styles.ucAutoSaveLabel, { color: '#FFFFFF' }]}>
+                <Text style={[styles.ucAutoSaveLabel, { color: colors.textPrimary }]}>
                   Auto-save unspent to Gullak
                 </Text>
                 <Text
@@ -331,10 +294,10 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                     styles.ucFooterHint,
                     {
                       color: isScheduledSwitch && !activeToggleValue
-                        ? '#FDE68A'
+                        ? amber
                         : isOverBudget
-                        ? OVER_TEXT_SMALL
-                        : 'rgba(255, 255, 255, 0.85)',
+                        ? colors.coralText
+                        : colors.textSecondary,
                       fontFamily: (isScheduledSwitch && !activeToggleValue) || isOverBudget
                         ? FontFamily.semibold
                         : FontFamily.medium,
@@ -342,7 +305,7 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
                   ]}
                 >
                   {isScheduledSwitch && !activeToggleValue
-                    ? 'Switching to Pure Mode tomorrow · Tap to cancel'
+                    ? 'Pure Mode starts tomorrow. Tap to cancel.'
                     : overspendHint}
                 </Text>
               </View>
@@ -352,9 +315,6 @@ export const BudgetHubSection: React.FC<BudgetHubSectionProps> = React.memo(({
               onValueChange={handleToggle}
               width={52}
               height={26}
-              onColor="#FFFFFF"
-              offColor="#FFFFFF"
-              trackColor="rgba(255, 255, 255, 0.2)"
             />
           </View>
         </View>

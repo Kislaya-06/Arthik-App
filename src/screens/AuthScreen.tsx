@@ -25,7 +25,7 @@ import { makeRedirectUri } from 'expo-auth-session';
 import { GoogleIcon } from '../components/GoogleIcon';
 import { AuthFormField } from '../components/ui/AuthFormField';
 import { AuthMessageBanner } from '../components/ui/AuthMessageBanner';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import { useAuthStore } from '../store/authStore';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
@@ -365,7 +365,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.formContainer}>
               {isSignUp && (
                 <AuthFormField
-                  label="FULL NAME"
+                  label="Full name"
                   placeholder="Your name"
                   value={fullName}
                   onChangeText={setFullName}
@@ -385,7 +385,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
               )}
 
               <AuthFormField
-                label="EMAIL"
+                label="Email"
                 placeholder="you@example.com"
                 value={email}
                 onChangeText={setEmail}
@@ -406,7 +406,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
               />
 
               <AuthFormField
-                label="PASSWORD"
+                label="Password"
                 placeholder={isSignUp ? 'Create a password (min 8 chars)' : 'Enter password'}
                 value={password}
                 onChangeText={setPassword}
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     lineHeight: LineHeight.display,
     marginTop: Spacing.section,
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   subtext: {
     fontSize: FontSize.body,
@@ -520,13 +520,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.element,
   },
   label: {
-    fontSize: FontSize.caption,
+    fontSize: FontSize.bodySmall,
     marginTop: Spacing.gutter,
     marginBottom: Spacing.element,
     color: '#8A8FA3',
     fontFamily: FontFamily.medium,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.label,
   },
   inputWrapper: {
     borderWidth: 2,
@@ -561,7 +559,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.element,
     color: '#7FBF9E',
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   dividerContainer: {
     flexDirection: 'row',
@@ -598,7 +596,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.titleSmall,
     lineHeight: LineHeight.titleSmall,
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   primaryBtn: {
     backgroundColor: '#B8E0C8',
@@ -622,7 +620,7 @@ const styles = StyleSheet.create({
   },
   toggleTextBold: {
     color: '#1A2B4C',
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   // Error Banner
   errorBanner: {

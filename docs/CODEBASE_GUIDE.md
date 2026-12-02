@@ -234,7 +234,7 @@ time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`,
 
 **UI helpers (no money math)** — `formatters.ts` (`formatCurrency`, `round2`), `amountKeypad.ts`, `profileUtils.ts`,
 `chartUtils.ts` (facade over `charts/`: `donutSegments`, `monthlyCharts`, `gullakMilestones`, `dualRing`), `categoryIconRegistry.ts` (every picker icon must be here), `iconUtils.ts`,
-`colorUtils.ts`, `flameUtils.ts`, `rollingText.ts` + `quicksandMetrics.ts`, `segmentedMotion.ts` +
+`colorUtils.ts`, `flameUtils.ts`, `rollingText.ts` + `fontMetrics.ts`, `segmentedMotion.ts` +
 `selectionCommitFence.ts` (ADR 0020), `toggleMotion.ts`, `sheetTransition.ts`, `whileVisibleSelector.ts`,
 `pressFeedback.ts` (`PRESS_DIM_OPACITY`), `scrim.ts`, `alertButtonPalette.ts`, `saveFeedback.ts` (success haptic on
 save), `skeletonMotion.ts`, `fontScale.ts`, `navBarLayout.ts`, `pullToHistoryPhysics.ts`, `ambientBackground.ts` (+
@@ -282,7 +282,7 @@ queued before the request, removed when the server confirms.
 
 ## 10. Screens, components, hooks
 
-**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, filters, swipe to delete),
+**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, filters, swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
 `SavingsScreen` (Budget Hub, Gullak, streak, history), `InsightsScreen` + `insights/` (`PeriodNavigator`,
 `periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `YearStory`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
 `ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,

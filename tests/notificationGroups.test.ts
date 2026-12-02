@@ -23,26 +23,26 @@ describe('groupNotificationsByDate (Notifications screen sections)', () => {
     ];
     const groups = groupNotificationsByDate(list, NOW);
     expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
-      ['TODAY', ['a']],
-      ['YESTERDAY', ['b']],
-      ['THIS WEEK', ['c', 'd']],
-      ['THIS MONTH', ['e', 'f']],
-      ['OCTOBER', ['g', 'h']],
-      ['DECEMBER 2025', ['i']],
+      ['Today', ['a']],
+      ['Yesterday', ['b']],
+      ['This week', ['c', 'd']],
+      ['This month', ['e', 'f']],
+      ['October', ['g', 'h']],
+      ['December 2025', ['i']],
     ]);
   });
 
   it('on a Monday "this week" has nothing older than yesterday, so last week falls into this month', () => {
     const monday = new Date(2026, 10, 16, 10, 0, 0);
     const groups = groupNotificationsByDate([n('y', 2026, 10, 15), n('x', 2026, 10, 14)], monday);
-    expect(groups.map((g) => g.label)).toEqual(['YESTERDAY', 'THIS MONTH']);
-    expect(groups.find((g) => g.items.some((i) => i.id === 'y'))!.label).toBe('YESTERDAY');
-    expect(groups.find((g) => g.items.some((i) => i.id === 'x'))!.label).toBe('THIS MONTH');
+    expect(groups.map((g) => g.label)).toEqual(['Yesterday', 'This month']);
+    expect(groups.find((g) => g.items.some((i) => i.id === 'y'))!.label).toBe('Yesterday');
+    expect(groups.find((g) => g.items.some((i) => i.id === 'x'))!.label).toBe('This month');
   });
 
   it('a bad date never crashes the screen (goes to the oldest group)', () => {
     const groups = groupNotificationsByDate([n('a', 2026, 10, 20), { id: 'bad', createdAt: 'not a date' }], NOW);
-    expect(groups.map((g) => g.label)).toEqual(['TODAY', 'EARLIER']);
+    expect(groups.map((g) => g.label)).toEqual(['Today', 'Earlier']);
   });
 
   it('empty list → no groups', () => {

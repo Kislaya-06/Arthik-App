@@ -64,7 +64,7 @@ const AnimatedIcon = ({
     <View style={styles.iconWrapper}>
       {/* Inactive Icon layer */}
       <View style={styles.iconLayer}>
-        <Icon size={20} color={colors.textSecondary} />
+        <Icon size={20} color={colors.navBarIcon} />
       </View>
       {/* Active Icon layer (Mint Green) */}
       <Reanimated.View style={[styles.iconLayer, activeIconStyle]}>
@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabLabel: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontSize: 13.5,
     letterSpacing: 0.15,
     includeFontPadding: false,

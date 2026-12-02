@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GradientIconBadge } from '../../components/GradientIconBadge';
-import { CATEGORY_PALETTE, FontFamily, FontSize } from '../../config/theme';
+import { CATEGORY_PALETTE, FontFamily } from '../../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 
 /**
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   initial: {
-    fontSize: FontSize.body,
+    fontSize: 18,
     fontFamily: FontFamily.bold,
   },
 });

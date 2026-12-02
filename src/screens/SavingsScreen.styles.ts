@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight, LetterSpacing } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
   screenTitle: {
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     marginTop: -2,
   },
   // Streak chip: the app's pill surface (like the filter pills), a living flame and warm text.
@@ -49,12 +49,12 @@ export const styles = StyleSheet.create({
   },
   streakBadgeText: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 
   // Hero Card
   heroCard: {
-    borderRadius: 24,
+    borderRadius: BorderRadius.card,
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 18,
@@ -77,15 +77,13 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroSub: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     marginBottom: 2,
   },
   heroTitle: {
     fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
   },
   heroIconWrap: {
     width: 48,
@@ -108,16 +106,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  heroStatTile: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.group,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
   heroStatIconWrap: {
     width: 28,
     height: 28,
@@ -135,12 +123,12 @@ export const styles = StyleSheet.create({
   },
   heroStatValue: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 
   // Unified Budget & Allowance Card
   unifiedBudgetCard: {
-    borderRadius: 24,
+    borderRadius: BorderRadius.card,
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 16,
@@ -161,17 +149,11 @@ export const styles = StyleSheet.create({
   },
   ucTitle: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: -0.2,
   },
-  ucDateBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
   ucDateBadgeText: {
-    fontSize: FontSize.micro,
+    fontSize: FontSize.caption,
     fontFamily: FontFamily.semibold,
   },
   // Status Indicator (Unboxed, high visibility)
@@ -187,7 +169,7 @@ export const styles = StyleSheet.create({
   },
   ucStatusText: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: 0.1,
   },
   // Body wrapper
@@ -206,8 +188,7 @@ export const styles = StyleSheet.create({
   },
   ucHeroLabel: {
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
-    letterSpacing: 0.6,
+    fontFamily: FontFamily.medium,
     marginBottom: 1,
   },
   ucAmountRow: {
@@ -222,7 +203,6 @@ export const styles = StyleSheet.create({
   ucHeroAmount: {
     fontSize: FontSize.titleLarge,
     fontFamily: FontFamily.bold,
-    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
   },
@@ -237,14 +217,10 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    borderWidth: 1,
-    paddingHorizontal: 12,
   },
   ucChangeBtnText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
     color: '#FFFFFF',
   },
   // Progress Bar
@@ -271,7 +247,7 @@ export const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   ucProgressLabelValue: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
   // Auto-save Feature Row (Unboxed)
   ucAutoSaveCapsule: {
@@ -294,7 +270,7 @@ export const styles = StyleSheet.create({
   },
   ucAutoSaveLabel: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     marginBottom: 2,
   },
   ucFooterHint: {
@@ -308,7 +284,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: Spacing.element,
-    borderRadius: 12,
+    borderRadius: BorderRadius.input,
     borderWidth: 1,
     marginTop: Spacing.group,
   },
@@ -341,7 +317,7 @@ export const styles = StyleSheet.create({
   },
   pausedTitle: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     marginBottom: 2,
   },
   pausedDesc: {
@@ -365,7 +341,7 @@ export const styles = StyleSheet.create({
   },
   pausedAmountText: {
     fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 
   // History Section
@@ -376,7 +352,7 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.heading,
     letterSpacing: -0.2,
   },
   filterToggleWrapper: {
@@ -387,7 +363,7 @@ export const styles = StyleSheet.create({
   emptyCard: {
     paddingVertical: Spacing.gutter,
     paddingHorizontal: Spacing.surface,
-    borderRadius: 18,
+    borderRadius: BorderRadius.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -423,7 +399,7 @@ export const styles = StyleSheet.create({
   },
   seeMoreText: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 
   // History grouped like the Ledger: an uppercase label + total, then the rows in one card
@@ -440,15 +416,14 @@ export const styles = StyleSheet.create({
   },
   historyGroupLabel: {
     flexShrink: 1,
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    fontFamily: FontFamily.bold,
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   historyGroupTotal: {
     flexShrink: 0,
     maxWidth: '60%',
     fontSize: FontSize.caption,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontVariant: ['tabular-nums'],
   },
   historyGroupCard: {

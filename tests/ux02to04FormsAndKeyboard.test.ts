@@ -32,19 +32,19 @@ describe('UX-02: sign-in forms work with autofill and the keyboard', () => {
 
   it('Auth screen: name → email → password with Enter, password submits, autofill hints set', () => {
     const auth = read('screens/AuthScreen.tsx');
-    const name = field(auth, 'FULL NAME');
+    const name = field(auth, 'Full name');
     expect(name).toContain('autoComplete="name"');
     expect(name).toContain('maxLength={50}'); // profiles_first_name_len on the server
     expect(name).toContain('onSubmitEditing={() => emailInputRef.current?.focus()}');
 
-    const email = field(auth, 'EMAIL');
+    const email = field(auth, 'Email');
     expect(email).toContain('autoComplete="email"');
     expect(email).toContain('autoCorrect={false}');
     expect(email).toContain('inputRef={emailInputRef}');
     expect(email).toContain('returnKeyType="next"');
     expect(email).toContain('onSubmitEditing={() => passwordInputRef.current?.focus()}');
 
-    const password = field(auth, 'PASSWORD');
+    const password = field(auth, 'Password');
     expect(password).toContain("autoComplete={isSignUp ? 'new-password' : 'current-password'}");
     expect(password).toContain('inputRef={passwordInputRef}');
     expect(password).toContain('onSubmitEditing={handleAuth}');
@@ -54,10 +54,10 @@ describe('UX-02: sign-in forms work with autofill and the keyboard', () => {
 
   it('Reset password screen: new-password hints, Enter moves on, last field submits', () => {
     const reset = read('screens/ResetPasswordScreen.tsx');
-    const first = field(reset, 'NEW PASSWORD');
+    const first = field(reset, 'New password');
     expect(first).toContain('autoComplete="new-password"');
     expect(first).toContain('onSubmitEditing={() => confirmInputRef.current?.focus()}');
-    const second = field(reset, 'CONFIRM NEW PASSWORD');
+    const second = field(reset, 'Confirm new password');
     expect(second).toContain('autoComplete="new-password"');
     expect(second).toContain('inputRef={confirmInputRef}');
     expect(second).toContain('onSubmitEditing={handleUpdatePassword}');
@@ -65,9 +65,9 @@ describe('UX-02: sign-in forms work with autofill and the keyboard', () => {
 
   it('Profile setup: Enter on the first name moves to the last name', () => {
     const setup = read('screens/ProfileSetupScreen.tsx');
-    expect(field(setup, 'FIRST NAME')).toContain('onSubmitEditing={() => lastNameInputRef.current?.focus()}');
-    expect(field(setup, 'LAST NAME')).toContain('inputRef={lastNameInputRef}');
-    expect(field(setup, 'LAST NAME')).toContain('onSubmitEditing={handleSubmit}');
+    expect(field(setup, 'First name')).toContain('onSubmitEditing={() => lastNameInputRef.current?.focus()}');
+    expect(field(setup, 'Last name')).toContain('inputRef={lastNameInputRef}');
+    expect(field(setup, 'Last name')).toContain('onSubmitEditing={handleSubmit}');
   });
 });
 

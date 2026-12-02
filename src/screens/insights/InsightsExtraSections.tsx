@@ -5,7 +5,7 @@
  * A section shows only when it has a card; every card hides itself when it has nothing true to say.
  */
 import React from 'react';
-import { View, Text } from 'react-native';
+import { Text } from 'react-native';
 import { parseISO } from 'date-fns/parseISO';
 import { format } from 'date-fns/format';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
@@ -18,6 +18,7 @@ import Users from 'lucide-react-native/icons/users';
 import Trophy from 'lucide-react-native/icons/trophy';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import { BehavioralInsightRow } from '../../components/BehavioralInsightRow';
+import { InsightList } from '../../components/InsightList';
 import { PiggyBankCoinIcon } from '../../components/PiggyBankCoinIcon';
 import { useTheme } from '../../store/themeStore';
 import { CATEGORY_PALETTE, FontFamily } from '../../config/theme';
@@ -64,7 +65,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
   const inPeriod = period === 'Range' ? 'in this range' : `this ${periodWord}`;
 
   const title = (text: string) => (
-    <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+    <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
       {text}
     </Text>
   );
@@ -78,16 +79,16 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
     let detail = p.difference === null
       ? `At your pace so far, with ${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'} left`
       : over
-        ? `${formatCurrency(p.difference!)} more than ${vs}${p.dailyCut ? ` · Spend ${formatCurrency(p.dailyCut)} less a day to stay level` : ''}`
-        : `${formatCurrency(Math.abs(p.difference!))} less than ${vs}`;
-    if (p.majorOutflowCount > 0) detail += ' · Big one-off spends counted once';
+        ? `${formatCurrency(p.difference!)} over ${vs}${p.dailyCut ? `, cut ${formatCurrency(p.dailyCut)}/day to stay level` : ''}`
+        : `${formatCurrency(Math.abs(p.difference!))} under ${vs}`;
+    if (p.majorOutflowCount > 0) detail += ', one-offs counted once';
     headingCards.push(
       <BehavioralInsightRow
         key="projection"
         icon={over ? TrendingUp : TrendingDown}
         badgeColor={over ? colors.peachCoral : colors.mintGreen}
-        title={`${period === 'Weekly' ? 'Week' : 'Month'}-End Estimate`}
-        headline={`About ${formatCurrency(Math.round(p.projected))} by the end of this ${periodWord}`}
+        title={`${period === 'Weekly' ? 'Week' : 'Month'} end estimate`}
+        headline={`About ${formatCurrency(Math.round(p.projected))} by ${periodWord} end`}
         detail={detail}
         pillText={p.difference === null ? null : over ? 'Over' : 'On track'}
         pillColor={over ? colors.coralText : colors.mintText}
@@ -101,9 +102,9 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="runway"
         icon={Hourglass}
         badgeColor={CATEGORY_PALETTE[2]}
-        title="Money Runway"
-        headline={r.runwayDays > 0 ? `Your money lasts about ${r.runwayDays} ${r.runwayDays === 1 ? 'day' : 'days'}` : 'No spendable money left'}
-        detail={`${formatCurrency(Math.max(0, r.spendable))} to spend at ${formatCurrency(Math.round(r.dailyAvg))}/day (last 30 days) · Gullak ${formatCurrency(r.gullak)} kept apart`}
+        title="Money runway"
+        headline={r.runwayDays > 0 ? `About ${r.runwayDays} ${r.runwayDays === 1 ? 'day' : 'days'}` : 'No spendable money'}
+        detail={`${formatCurrency(Math.max(0, r.spendable))} at ${formatCurrency(Math.round(r.dailyAvg))}/day, Gullak not counted`}
       />
     );
   }
@@ -113,15 +114,15 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       eta.status === 'allReached'
         ? { headline: 'Every Gullak milestone reached', detail: 'Your Gullak passed ₹1,00,000. Keep it going!' }
         : eta.status === 'notGrowing'
-          ? { headline: 'Gullak is not growing right now', detail: 'More went out of Gullak than came in over the last 90 days' }
+          ? { headline: 'Gullak is not growing right now', detail: 'More went out of Gullak than came in lately' }
           : eta.tooFar
-            ? { headline: `${eta.milestone.name}: more than 3 years at this pace`, detail: `Gullak grew ${formatCurrency(eta.perDay)}/day over the last 90 days` }
+            ? { headline: `${eta.milestone.name}: over 3 years away`, detail: `Saving ${formatCurrency(eta.perDay)}/day` }
             : {
                 headline: `${eta.milestone.name} in about ${formatEta(eta.etaDays)}`,
-                detail: `${formatCurrency(eta.milestone.amount)} goal · Gullak grew ${formatCurrency(eta.perDay)}/day over the last 90 days`,
+                detail: `${formatCurrency(eta.milestone.amount)} goal, saving ${formatCurrency(eta.perDay)}/day`,
               };
     headingCards.push(
-      <BehavioralInsightRow key="eta" icon={PiggyIcon} badgeColor={GULLAK_BADGE} title="Next Gullak Milestone" {...content} />
+      <BehavioralInsightRow key="eta" icon={PiggyIcon} badgeColor={GULLAK_BADGE} title="Next Gullak milestone" {...content} />
     );
   }
 
@@ -137,7 +138,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="nospend"
         icon={CalendarCheck}
         badgeColor={colors.mintGreen}
-        title="No-Spend Days"
+        title="No-spend days"
         headline={`${ns.count} of ${ns.daysCounted} ${ns.daysCounted === 1 ? 'day' : 'days'}`}
         detail={longest}
       />
@@ -151,9 +152,11 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="leaks"
         icon={Coins}
         badgeColor={CATEGORY_PALETTE[3]}
-        title="Small Spends Add Up"
-        headline={`${leaks.count} spends under ₹200 · ${formatCurrency(leaks.total)}`}
-        detail={`${Math.round(leaks.shareOfSpending * 100)}% of this ${periodWord}'s spending${top ? ` · Most in ${top.name}` : ''}`}
+        title="Small spends"
+        headline={`${leaks.count} under ₹200`}
+        value={formatCurrency(leaks.total)}
+        detail={top ? `Mostly ${top.name}` : 'Across categories'}
+        pillText={`${Math.round(leaks.shareOfSpending * 100)}% of spending`}
         onPress={top ? () => onOpenCategory(top.id) : undefined}
       />
     );
@@ -163,10 +166,10 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
     habitCards.push(
       <InsightBreakdownCard
         key="tod"
-        title="When You Spend"
-        headline={`${DAY_PART_LABEL[tod.top]} · ${Math.round(tod.topShare * 100)}% of your spending`}
+        title="When you spend"
+        headline={`${DAY_PART_LABEL[tod.top]}: ${Math.round(tod.topShare * 100)}% of spending`}
         segments={DAY_PARTS.map((d, i) => ({ label: `${DAY_PART_LABEL[d]} (${DAY_PART_HOURS[d]})`, amount: tod.amounts[d], color: CATEGORY_PALETTE[i] }))}
-        footnote={tod.usedEntries < tod.totalEntries ? `From ${tod.usedEntries} of ${tod.totalEntries} entries · Late entries left out` : undefined}
+        footnote={tod.usedEntries < tod.totalEntries ? `Based on ${tod.usedEntries} of ${tod.totalEntries} entries` : undefined}
       />
     );
   }
@@ -180,9 +183,10 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key={`shift-${s.categoryId}`}
         icon={c.icon ? getCategoryIcon(c.icon) : ShoppingBag}
         badgeColor={c.color}
-        title={up ? 'Higher Than Usual' : 'Lower Than Usual'}
-        headline={`${c.name} · ${formatCurrency(s.current)}`}
-        detail={`Your ${baseWord} average is ${formatCurrency(Math.round(s.average))}`}
+        title={up ? 'Higher than usual' : 'Lower than usual'}
+        headline={c.name}
+        value={formatCurrency(s.current)}
+        detail={`Usually ${formatCurrency(Math.round(s.average))} (${baseWord} average)`}
         pillText={up ? formatRise(s.ratio) : `−${Math.round((1 - s.ratio) * 100)}%`}
         pillColor={up ? colors.coralText : colors.mintText}
         onPress={() => onOpenCategory(c.id)}
@@ -197,9 +201,10 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="places"
         icon={MapPin}
         badgeColor={CATEGORY_PALETTE[1]}
-        title="Top Places"
-        headline={`${first.name} · ${first.count} times`}
-        detail={`${formatCurrency(first.total)} in total${then ? ` · Then ${then}` : ''}`}
+        title="Top place"
+        headline={first.name}
+        value={formatCurrency(first.total)}
+        detail={`${first.count} times${then ? `, then ${then}` : ''}`}
       />
     );
   }
@@ -220,9 +225,9 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
     const headline = isRange
       ? rangeLines[0]
       : owed
-        ? `${formatCurrency(sp.stillOwed)} still owed to you`
+        ? `${formatCurrency(sp.stillOwed)} owed to you`
         : anyShared
-          ? 'Everyone has paid you back'
+          ? 'All paid back'
           : `${formatCurrency(sp.refunds)} came back as refunds`;
     const parts = isRange
       ? rangeLines.slice(1)
@@ -237,9 +242,9 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="split"
         icon={Users}
         badgeColor={CATEGORY_PALETTE[4]}
-        title="Shared Expenses"
+        title="Shared expenses"
         headline={headline}
-        detail={parts.length > 0 ? parts.join(' · ') : 'Tap to see who paid what'}
+        detail={parts.length > 0 ? parts.join(', ') : 'See who paid what'}
         pillText={!isRange && sp.oldestDebtDays !== null && sp.oldestDebtDays > 0 ? `Oldest ${sp.oldestDebtDays}d` : null}
         pillColor={colors.coralText}
         onPress={onOpenLedger}
@@ -261,19 +266,19 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="gullak"
         icon={PiggyIcon}
         badgeColor={GULLAK_BADGE}
-        title="Where Gullak Money Came From"
-        headline={`${formatCurrency(gs.total)} went into Gullak ${inPeriod}`}
-        detail={`All of it ${gullakParts[0].only}${gs.coveredOverspend > 0 ? ` · ${formatCurrency(gs.coveredOverspend)} used to cover overspending` : ''}`}
+        title="Gullak inflow"
+        headline={`${formatCurrency(gs.total)} saved ${inPeriod}`}
+        detail={`All ${gullakParts[0].only}${gs.coveredOverspend > 0 ? `, ${formatCurrency(gs.coveredOverspend)} used for overspending` : ''}`}
       />
     );
   } else if (gs) {
     otherCards.push(
       <InsightBreakdownCard
         key="gullak"
-        title="Where Gullak Money Came From"
-        headline={`${formatCurrency(gs.total)} went into Gullak ${inPeriod}`}
+        title="Gullak inflow"
+        headline={`${formatCurrency(gs.total)} saved ${inPeriod}`}
         segments={gullakParts}
-        extraLine={gs.coveredOverspend > 0 ? { label: 'Used to cover overspending', amount: gs.coveredOverspend } : null}
+        extraLine={gs.coveredOverspend > 0 ? { label: 'Used for overspending', amount: gs.coveredOverspend } : null}
       />
     );
   }
@@ -286,20 +291,22 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
         key="best"
         icon={Trophy}
         badgeColor={colors.mintGreen}
-        title="Best Month"
-        headline={`${monthName(bw.best.monthKey)} · ${short(bw.best)}`}
-        detail={`${formatCurrency(bw.best.inflow)} in · ${formatCurrency(bw.best.spent)} spent`}
+        title="Best month"
+        headline={monthName(bw.best.monthKey)}
+        value={short(bw.best)}
+        detail={`${formatCurrency(bw.best.inflow)} in, ${formatCurrency(bw.best.spent)} spent`}
       />,
       <BehavioralInsightRow
         key="worst"
         icon={TrendingDown}
         badgeColor={colors.peachCoral}
-        title="Least Money Left"
-        headline={`${monthName(bw.worst.monthKey)} · ${short(bw.worst)}`}
+        title="Tightest month"
+        headline={monthName(bw.worst.monthKey)}
+        value={short(bw.worst)}
         detail={
           reason
-            ? `${reason.name} was ${bw.worstReason!.ratio.toFixed(1)}x its usual month`
-            : `${formatCurrency(bw.worst.inflow)} in · ${formatCurrency(bw.worst.spent)} spent`
+            ? `${reason.name} ran ${bw.worstReason!.ratio.toFixed(1)}x usual`
+            : `${formatCurrency(bw.worst.inflow)} in, ${formatCurrency(bw.worst.spent)} spent`
         }
         onPress={reason ? () => onOpenCategory(reason.id) : undefined}
       />
@@ -309,8 +316,8 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
   if (part === 'heading') {
     return headingCards.length > 0 ? (
       <>
-        {title("Where You're Heading")}
-        <View style={styles.behavioralInsightsList}>{headingCards}</View>
+        {title("Where you're heading")}
+        <InsightList>{headingCards}</InsightList>
       </>
     ) : null;
   }
@@ -318,14 +325,14 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
     <>
       {habitCards.length > 0 && (
         <>
-          {title("Your Habits")}
-          <View style={styles.behavioralInsightsList}>{habitCards}</View>
+          {title("Habits")}
+          <InsightList>{habitCards}</InsightList>
         </>
       )}
       {otherCards.length > 0 && (
         <>
-          {title("Money With Others & Gullak")}
-          <View style={styles.behavioralInsightsList}>{otherCards}</View>
+          {title("Others & Gullak")}
+          <InsightList>{otherCards}</InsightList>
         </>
       )}
     </>

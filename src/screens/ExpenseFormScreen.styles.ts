@@ -1,5 +1,5 @@
 import { Platform, StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, LetterSpacing } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 
 /** Category badge inside a chip (circle geometry, §9.3). Chip inset = Spacing.element on every side, so the badge sits concentric. */
 export const CATEGORY_CHIP_BADGE = 24;
@@ -34,6 +34,7 @@ export const styles = StyleSheet.create({
   },
   amountValue: {
     fontSize: 56,
+    letterSpacing: amountTracking(56),
   },
   bodyWrapper: {
     flex: 1,
@@ -46,9 +47,7 @@ export const styles = StyleSheet.create({
     paddingBottom: Spacing.section,
   },
   sectionLabel: {
-    fontSize: FontSize.caption,
-    letterSpacing: LetterSpacing.label,
-    textTransform: 'uppercase',
+    fontSize: FontSize.bodySmall,
     marginBottom: Spacing.group,
   },
   sectionLabelRow: {
@@ -210,8 +209,8 @@ export const styles = StyleSheet.create({
     lineHeight: LineHeight.caption,
   },
   bottomSection: {
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    borderTopLeftRadius: BorderRadius.cardLarge,
+    borderTopRightRadius: BorderRadius.cardLarge,
     borderTopWidth: 1,
     paddingHorizontal: Spacing.surface,
     paddingTop: 10,

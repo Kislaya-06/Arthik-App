@@ -166,7 +166,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
         transactionCount: 8,
         dailyAverageBurn: 571,
       });
-      expect(res.text).toContain('Weekly spend exceeded budget by ₹500.');
+      expect(res.text).toContain('Over budget by ₹500 this week.');
       expect(res.text).toContain('Saturday had the highest outflow.');
       expect(res.status).toBe('coral');
       expect(res.isEmptyPeriod).toBeFalsy();
@@ -185,8 +185,8 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
         transactionCount: 6,
         dailyAverageBurn: 257,
       });
-      expect(res.text).toContain('Stayed under budget on 6 of 7 days');
-      expect(res.text).toContain('+₹1,200 saved to Gullak');
+      expect(res.text).toContain('Under budget on 6 of 7 days');
+      expect(res.text).toContain('₹1,200 saved to Gullak');
       expect(res.status).toBe('mint');
     });
   });
@@ -229,7 +229,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
     it('computes weekend split for completed past week', () => {
       const res = computeWeekdayVsWeekendDynamics(weeklyData, 3500, -1);
       expect(res.mode).toBe('weekend_split');
-      expect(res.title).toBe('WEEKEND VS WEEKDAY');
+      expect(res.title).toBe('Weekend vs Weekday');
       expect(res.headline).toContain('higher on weekends');
       expect(res.weekendSharePercent).toBe(60); // 2100 / 3500 = 60%
     });
@@ -238,7 +238,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
       const wednesday = new Date('2026-09-23T12:00:00.000Z');
       const res = computeWeekdayVsWeekendDynamics(weeklyData, 750, 0, wednesday);
       expect(res.mode).toBe('daily_burn');
-      expect(res.title).toBe('DAILY AVERAGE BURN');
+      expect(res.title).toBe('Daily Average Burn');
       expect(res.headline).toBe('₹250 / day so far'); // 750 / 3
       expect(res.pillText).toBe('4 days left');
     });
@@ -271,7 +271,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
       // Prev matched (Mon-Wed) = 1500. Curr = 1800. Diff = +300 (+20%)
       expect(res.percentageChange).toBe(20);
       expect(res.isIncrease).toBe(true);
-      expect(res.trendLabel).toBe('20% vs previous Wednesday');
+      expect(res.trendLabel).toBe('+20% vs previous Wednesday');
     });
 
     it('returns first day of the week label if on Monday with no previous week data', () => {

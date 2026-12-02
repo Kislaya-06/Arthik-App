@@ -1,9 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { PressableOpacity } from './ui/PressableOpacity';
-import Sparkles from 'lucide-react-native/icons/sparkles';
-import AlertCircle from 'lucide-react-native/icons/circle-alert';
-import Coins from 'lucide-react-native/icons/coins';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
@@ -81,16 +78,16 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
   const subtitle = useMemo(() => {
     // A day / period with nothing spent says so plainly ("Spent ₹0 of ₹250" repeated down the list read as noise).
     if (isPeriod && period) {
-      if (!(period.spentAmount > 0)) return `Nothing spent · ${formatCurrency(period.budgetAmount)} budget`;
+      if (!(period.spentAmount > 0)) return `Nothing spent of ${formatCurrency(period.budgetAmount)}`;
       return `Spent ${formatCurrency(period.spentAmount)} of ${formatCurrency(period.budgetAmount)}`;
     }
     if (isDeposit) {
-      return `Manual Deposit · ${dateLabel}`;
+      return `Manual deposit, ${dateLabel}`;
     }
     if (isUnknown) {
       return `Spent ${formatCurrency(rec!.spent)} (Budget untracked)`;
     }
-    if (!(rec!.spent > 0)) return `Nothing spent · ${formatCurrency(rec!.budget)} budget`;
+    if (!(rec!.spent > 0)) return `Nothing spent of ${formatCurrency(rec!.budget)}`;
     return `Spent ${formatCurrency(rec!.spent)} of ${formatCurrency(rec!.budget)}`;
   }, [isPeriod, period, isDeposit, dateLabel, isUnknown, rec]);
 
@@ -162,16 +159,6 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
     };
   }, [isPeriod, period, isDeposit, isSaved, isMissed, isUnknown, incomeGreen, warningRed, colors.textMuted, colors.textSecondary]);
 
-  const iconBg = useMemo(() => {
-    if (isDeposit || isSaved) {
-      return '#ADEBB3';
-    }
-    if (isMissed) {
-      return '#FF857A';
-    }
-    return '#FFD3AC';
-  }, [isDeposit, isSaved, isMissed]);
-
   const isInteractive = Boolean(onPress || onDeleteDeposit);
   const ContainerComponent = isInteractive ? PressableOpacity : View;
 
@@ -188,21 +175,14 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
       onPress={onPress}
       onLongPress={onDeleteDeposit}
     >
-      <GradientIconBadge size={44} color={iconBg} isDark={isDark}>
-        {({ iconColor }) => (
-          isDeposit ? (
-            <PiggyBankCoinIcon size={22} color={iconColor} />
-          ) : isSaved ? (
-            <Sparkles size={22} color={iconColor} strokeWidth={2.2} />
-          ) : isMissed ? (
-            <AlertCircle size={22} color={iconColor} strokeWidth={2.2} />
-          ) : (
-            <Coins size={22} color={iconColor} strokeWidth={2.2} />
-          )
-        )}
-      </GradientIconBadge>
+      {/* Only a deposit gets an icon: a day's result is already said by its amount colour and status word. */}
+      {isDeposit && (
+        <GradientIconBadge size={44} color="#ADEBB3" isDark={isDark}>
+          {({ iconColor }) => <PiggyBankCoinIcon size={22} color={iconColor} />}
+        </GradientIconBadge>
+      )}
 
-      <View style={styles.recordDetails}>
+      <View style={[styles.recordDetails, isDeposit && styles.recordDetailsWithIcon]}>
         <Text
           style={[styles.recordTitleText, { color: colors.textPrimary }]}
           numberOfLines={1}
@@ -259,22 +239,17 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.group,
     paddingHorizontal: Spacing.block,
   },
-  recordIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   recordDetails: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 14,
     justifyContent: 'center',
+  },
+  recordDetailsWithIcon: {
+    marginLeft: 14,
   },
   recordTitleText: {
     fontSize: 16,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     letterSpacing: -0.2,
   },
   recordSubText: {
@@ -298,7 +273,7 @@ const styles = StyleSheet.create({
   },
   recordAmount: {
     fontSize: 16,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     fontVariant: ['tabular-nums'],
   },
   recordStatusText: {

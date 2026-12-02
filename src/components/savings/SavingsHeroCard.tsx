@@ -1,12 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, Animated, Pressable, useAnimatedValue } from 'react-native';
 import { PressableOpacity } from '../ui/PressableOpacity';
-import Trophy from 'lucide-react-native/icons/trophy';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import Plus from 'lucide-react-native/icons/plus';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { PiggyBankCoinIcon } from '../PiggyBankCoinIcon';
-import { GradientIconBadge } from '../GradientIconBadge';
 import { MoneyHelpBadge } from '../MoneyExplainerModal';
 import { AmountText } from '../ui/AmountText';
 import { Spacing, Motion, ScreenHue } from '../../config/theme';
@@ -109,7 +106,7 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
       <View style={styles.heroTopRow}>
         <View style={styles.heroTitleWrap}>
           <Text style={[styles.heroSub, { color: 'rgba(255, 255, 255, 0.8)' }]}>
-            Total Lifetime Savings
+            Total saved
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
             <Text
@@ -118,9 +115,10 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              Your {budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily'} Gullak
+              {budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily'} Gullak
             </Text>
             <MoneyHelpBadge
+              color="rgba(255, 255, 255, 0.8)"
               size={18}
               style={{ marginLeft: Spacing.element }}
               onPress={onOpenExplainer}
@@ -154,16 +152,13 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
       {/* Unboxed Minimal Stat Row */}
       <View style={[styles.heroStatsRow, { marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 10 }]}>
         {/* Best Streak */}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <GradientIconBadge size={28} color="#FFFFFF" isDark={isDark}>
-            {({ iconColor }) => <Trophy size={14} color={iconColor} />}
-          </GradientIconBadge>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
           <View style={styles.heroStatTextWrap}>
             <Text style={[styles.heroStatLabel, { color: 'rgba(255, 255, 255, 0.7)' }]}>
-              Best Streak
+              Best streak
             </Text>
             <Text style={[styles.heroStatValue, { color: '#FFFFFF' }]}>
-              {effectiveBestStreak} {budgetCadence === 'weekly' ? (effectiveBestStreak === 1 ? 'Week' : 'Weeks') : budgetCadence === 'monthly' ? (effectiveBestStreak === 1 ? 'Month' : 'Months') : (effectiveBestStreak === 1 ? 'Day' : 'Days')}
+              {effectiveBestStreak} {budgetCadence === 'weekly' ? (effectiveBestStreak === 1 ? 'week' : 'weeks') : budgetCadence === 'monthly' ? (effectiveBestStreak === 1 ? 'month' : 'months') : (effectiveBestStreak === 1 ? 'day' : 'days')}
             </Text>
           </View>
         </View>
@@ -172,16 +167,13 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
         <View style={{ width: 1, height: '80%', backgroundColor: 'rgba(255,255,255,0.15)', alignSelf: 'center' }} />
 
         {/* Saved Days */}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <GradientIconBadge size={28} color="#FFFFFF" isDark={isDark}>
-            {({ iconColor }) => <Sparkles size={14} color={iconColor} />}
-          </GradientIconBadge>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.block }}>
           <View style={styles.heroStatTextWrap}>
             <Text style={[styles.heroStatLabel, { color: 'rgba(255, 255, 255, 0.7)' }]}>
-              {budgetCadence === 'weekly' ? 'Saved Weeks' : budgetCadence === 'monthly' ? 'Saved Months' : 'Saved Days'}
+              {budgetCadence === 'weekly' ? 'Weeks saved' : budgetCadence === 'monthly' ? 'Months saved' : 'Days saved'}
             </Text>
             <Text style={[styles.heroStatValue, { color: '#FFFFFF' }]}>
-              {savedDaysCount} {budgetCadence === 'weekly' ? (savedDaysCount === 1 ? 'Week' : 'Weeks') : budgetCadence === 'monthly' ? (savedDaysCount === 1 ? 'Month' : 'Months') : (savedDaysCount === 1 ? 'Day' : 'Days')}
+              {savedDaysCount}
             </Text>
           </View>
         </View>

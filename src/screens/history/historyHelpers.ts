@@ -17,11 +17,11 @@ export function getDateHeaderTitle(dateStr: string, todayKey: string): string {
   const dateObj = parseISO(dateStr);
   const dayName = format(dateObj, 'EEEE');
   const dateFormatted = format(dateObj, 'd MMM');
-  let title = `${dayName}, ${dateFormatted}`.toUpperCase();
+  let title = `${dayName}, ${dateFormatted}`;
   if (isToday(dateObj)) {
-    title = `TODAY · ${dayName.toUpperCase()}, ${dateFormatted.toUpperCase()}`;
+    title = `Today, ${dateFormatted}`;
   } else if (isYesterday(dateObj)) {
-    title = `YESTERDAY · ${dayName.toUpperCase()}, ${dateFormatted.toUpperCase()}`;
+    title = `Yesterday, ${dateFormatted}`;
   }
   dateHeaderCache.set(dateStr, { day: todayKey, title });
   return title;

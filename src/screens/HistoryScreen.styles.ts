@@ -72,8 +72,7 @@ export const styles = StyleSheet.create({
     marginBottom: Spacing.element,
   },
   sectionTitle: {
-    fontSize: FontSize.caption,
-    letterSpacing: 1,
+    fontSize: FontSize.bodySmall,
     flex: 1,
     marginRight: Spacing.element,
   },
@@ -109,6 +108,6 @@ export const styles = StyleSheet.create({
   },
   seeMoreText: {
     fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
   },
 });

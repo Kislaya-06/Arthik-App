@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   title: {
     marginTop: Spacing.block,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semibold,
     textAlign: 'center',
   },
   subtitle: {

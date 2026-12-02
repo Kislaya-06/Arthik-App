@@ -33,10 +33,9 @@ describe('ItemRowShell: pressed-row radius and clipping', () => {
 
 describe('AuthFormField: original field rhythm', () => {
   const src = read('src/components/ui/AuthFormField.tsx');
-  // Owner-approved (ADR 0021, label spacing): every small uppercase label, including the auth form
-  // labels this field was matched against, now uses LetterSpacing.label (0.8), so parity still holds.
-  it('label uses the shared LetterSpacing.label like every other uppercase label', () => {
-    expect(src).toMatch(/label:\s*\{[^}]*letterSpacing:\s*LetterSpacing\.label/);
+  it('label is a sentence-case 14px label like every other label (owner decision 2026-12-02)', () => {
+    expect(src).toMatch(/label:\s*\{[^}]*fontSize:\s*FontSize\.bodySmall/);
+    expect(src).not.toContain('uppercase');
   });
   it('the input wrapper radius is 18, the inner field uses Spacing.surface padding', () => {
     expect(src).toMatch(/inputWrapper:\s*\{\s*borderRadius:\s*18/);
@@ -64,16 +63,16 @@ describe('InsightsScreen hero card: bottom clipping & pagination dots clearance 
   });
 
   it('heroCard specifies cardLarge radius and hardware clipping', () => {
-    expect(src).toMatch(/heroCard:\s*\{[\s\S]*?borderRadius:\s*BorderRadius\.cardLarge/);
+    expect(src).toMatch(/heroCard:\s*\{[\s\S]*?borderRadius:\s*BorderRadius\.card\b/);
     expect(src).toMatch(/heroCard:\s*\{[\s\S]*?overflow:\s*'hidden'/);
   });
 
-  it('heroCard label uses Title Case and bold styling matching BrandedHeroCard', () => {
+  it('heroCard label uses Title Case and semibold styling matching BrandedHeroCard', () => {
     expect(src).toMatch(/Total Spent This Month/);
     expect(src).toMatch(/Total Spent This Week/);
     expect(src).toMatch(/Total Spent This Year/);
     expect(src).toMatch(/heroLabel:\s*\{[\s\S]*?fontSize:\s*FontSize\.body/);
-    expect(src).toMatch(/heroLabel:\s*\{[\s\S]*?fontFamily:\s*FontFamily\.bold/);
+    expect(src).toMatch(/heroLabel:\s*\{[\s\S]*?fontFamily:\s*FontFamily\.semibold/);
   });
 
   it('PeriodNavigator dotsRow maintains compact top margin spacing', () => {
@@ -81,19 +80,15 @@ describe('InsightsScreen hero card: bottom clipping & pagination dots clearance 
   });
 });
 
-describe('BreathingStripShell: unified black capsule with green text styling parity', () => {
+describe('BreathingStripShell: the note under a number is plain text (ADR 0026)', () => {
   const shellSrc = read('src/components/BreathingStripShell.tsx');
   const weeklySrc = read('src/components/WeeklyBreathingStrip.tsx');
   const monthlySrc = read('src/components/MonthlyBreathingStrip.tsx');
   const yearlySrc = read('src/components/YearlyBreathingStrip.tsx');
 
-  it('BreathingStripShell renders neutral capsule styling with transparent backdrop, border, and green text', () => {
-    expect(shellSrc).toMatch(/pillVariant\?:\s*'mint'\s*\|\s*'neutral'/);
-    // Neutral pill matches CashFlowChart legend capsule rgba styling
-    expect(shellSrc).toMatch(/rgba\(255,\s*255,\s*255,\s*0\.05\)/);
-    expect(shellSrc).toMatch(/rgba\(0,\s*0,\s*0,\s*0\.035\)/);
-    // Text inside pill is green matching app mint accent
-    expect(shellSrc).toMatch(/color:\s*tile\.pillTextColor\s*\|\|\s*\(isDark\s*\?\s*colors\.mintGreen\s*:\s*colors\.mintGreenDark\)/);
+  it('draws the note without a box', () => {
+    expect(shellSrc).not.toMatch(/BorderRadius|rgba\(/);
+    expect(shellSrc).toMatch(/tile\.pillVariant === 'mint' \? colors\.mintText : colors\.textSecondary/);
   });
 
   it('Weekly, Monthly and Yearly breathing strips uniformly use neutral pillVariant', () => {
