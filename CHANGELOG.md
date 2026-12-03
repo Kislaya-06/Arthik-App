@@ -12,6 +12,38 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Changed (Notifications)
+- **Notifications (OTA)**: "Clear all" can be undone for 5 seconds, and "Mark all as read" shows only when something is unread.
+  An over-budget alert shows that day's amount of now, also after you edit an entry or get money back, and opens that day
+  in History. It is red only when Gullak paid or nothing covered it, else orange. Folded Gullak savings show their total.
+  Older alerts say "budget", not "limit". No calculation changed.
+
+### Changed (Home)
+- **Steady Home card (OTA)**: the card keeps one height on All, Daily, Weekly and Monthly, so Recent Transactions no longer
+  jumps. The Gullak row shows on every one of them, and money taken from Gullak is always the line under the amount. No calculation changed.
+- **Easier to read switches (OTA)**: the words in All / Daily / Weekly / Monthly and every similar switch are bigger. They
+  were drawn smaller than planned on Android.
+- **Home (OTA)**: what friends owe you is only in the Ledger, and the Ledger button has no red dot. The Gullak row says what is in your Gullak
+  and what tonight adds ("₹4,200 in Gullak, +₹140 tonight"). Recent transactions are grouped by day with the time under
+  each name, and row icons line up with the headings (History and category pages too). No calculation changed.
+
+### Changed (Add Transaction)
+- **Add Transaction (OTA)**: the note is the last row of the details card. "Enter an amount" opens the keypad, and
+  picking Cash, UPI or Card keeps it open. The category picked for you is listed first. A new entry uses the way you
+  last paid for that category until you tap another. The "Paid via" heading is gone.
+
+### Changed (Categories, budget sheets, sign-in, Automatic Logging, Help)
+- **Categories (OTA)**: a used category can be deleted after moving all its entries to another category of the same side
+  (`CAT-002`, only the category changes). The picked colour ring shows on AMOLED. Save stays at the bottom.
+- **Budget sheets (OTA)**: Change budget is a plain sheet like Deposit. The switch sheet asks one question; details are
+  under "How this works".
+- **Sign-in and setup (OTA)**: errors show under their field, Log In sits above Google, names allow 30 characters,
+  setup has no progress bar or avatar, the onboarding slides draw real features, and an empty Home says "Add your first expense".
+- **Automatic Logging (OTA)**: "Learning" and "Catching up" instead of Discovery and Recovery, shorter setup steps with
+  "Learn more", no long dashes, and two category buttons on review rows that only miss a category.
+- **FAQ (OTA)**: shorter answers; streak colours are drawn as dots.
+- **Unsaved entries (OTA)**: the banner opens a list; each entry can be retried or discarded on its own.
+
 ### Added
 - **Clearer Insights (OTA)**: the weekly chart has a dashed line at your daily budget (Daily budget only), so a day over it is seen at once.
   Both day counts on the page are the same. A low "months kept within budget" score has no green tick. Spending without a
@@ -31,7 +63,7 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 - **Deposit to Gullak looks like the other sheets (OTA)**: a plain bottom sheet with a violet icon, shorter text and bigger keys.
 - **Bigger keys (OTA)**: number keys in the Deposit, Budget and Not enough balance popups are 48dp, the same as Add Transaction.
 - **Clearer "Not enough balance" (OTA)**: when an expense is bigger than your balance, the sheet says once what you have and what to add, with the exact amount already typed. The warning icon, repeated lines and Cancel button are gone, and it looks like the Deposit sheet. Fixed: for an edited or past-day expense it no longer says your balance is ₹0. Same rules.
-- **Fits small and normal screens (OTA, fix)**: on Add Transaction "Paid via" shows above the keypad (48dp keys, tighter
+- **Fits small and normal screens (OTA, fix)**: on Add Transaction Cash / UPI / Card show above the keypad (48dp keys, tighter
   gaps), and pressing "Choose a category" closes the keypad. On narrow phones tab names are never cut (icons only when
   they cannot fit), and the Gullak line on Home and the Gullak filters shrink to fit.
 - **Switches, popups and fills stay correct (OTA, fix)**: after a slow screen load, popups could turn invisible and block taps, and switches, FAQ arrows, the category ring and the Insights top card could show an old state. The History swipe row and the Home ring are fixed too.
@@ -53,10 +85,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 - **Categories in two rows (OTA)**: Add Transaction shows about twice as many categories without scrolling.
 - **Background comes to rest (OTA)**: the moving light at the top and the wave on the filled card play when a screen opens
   and are still after 6 seconds. An idle Home, History or Insights now draws no frames, which saves battery.
-- **Note under the amount (OTA)**: on Add Transaction the note is now right under the amount, above the keypad.
 - **Save says what is missing (OTA)**: "Enter an amount", then "Choose a category", then "Save ₹250".
 - **Shorter funding card (OTA)**: Expense Detail says each source of the money once, in one line. No numbers changed.
-- **More from this name (OTA)**: Expense Detail shows the month's total and the last entries with the same note.
+- **Expense Detail (OTA)**: the Edit, Split and Delete buttons sit at the bottom of the screen.
 - **History month jump (OTA)**: a button in the History header names the month you are looking at. Tap it to go to
   any month that has entries. The "What's new" tour points to it.
 - **Totals for search and filters (OTA)**: with a search, category or filter on, History shows how many entries match,
@@ -77,7 +108,7 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 - **Long amounts no longer squeeze row titles (OTA)**: in History / Home rows a very large amount now shrinks to fit on one line instead of pushing the title away, and screen readers also hear "income" or "expense" and the time. Same numbers, same taps.
 - **Easier to read, calmer look (OTA)**: small labels are normal text instead of capitals and most dot-joined lines are gone. Grey text is darker on Light and brighter on Dark / AMOLED. Mint is kept for buttons, selected options and money in. Savings has one main button (Deposit to Gullak), "Change" is a link, and Profile text is shorter. Bold is kept for big amounts and main buttons; rows, labels and tabs are lighter. Big amounts are slightly tighter, card corners match on every screen, and "Your <year> in Arthik" is a normal card, so Insights has one coral card. Statuses, dates and notes ("11% saved", "Over Limit") are plain text; only things you can tap look like pills. Same numbers, same taps (ADR 0026).
 - **Less "AI-looking" text (OTA)**: emoji are gone from titles ("Welcome back", "You're up to date", "Password updated"), and long dashes in messages and notifications became normal sentences or colons. Same screens, same numbers.
-- **Clearer Home card (OTA)**: in Budget Mode the card now says each number once. "Left today" with one bigger amount, then Spent and Budget ("Budget + income" when money came in), without + / − signs and without the "of ₹250 daily allowance" line. A line under the amount appears only for news, like "₹276 taken from Gullak" or "Budget used up". The bottom row says "Unspent budget goes to Gullak tonight". Over budget is a darker, easier to read red. With a weekly or monthly budget the daily target shows once, beside what is left. The boxes and arrow circles are gone. Pure Mode keeps its layout. Same calculations.
+- **Clearer Home card (OTA)**: in Budget Mode the card now says each number once. "Left today" with one bigger amount, then Spent and Budget ("Budget + income" when money came in), without + / − signs and without the "of ₹250 daily allowance" line. A line under the amount appears only for news, like "₹276 taken from Gullak" or "Budget used up". Over budget is a darker, easier to read red. With a weekly or monthly budget the daily target shows once, beside what is left. The boxes and arrow circles are gone. Pure Mode keeps its layout. Same calculations.
 - **Calmer Savings, History and Detail screens (OTA)**: only the Gullak card on Savings is violet. Group headings are normal text ("This week", "Yesterday, 1 Dec") instead of capitals, as are the Add Transaction labels (Category, Paid via) and Funding source. History subtitles use commas on one line ("Food & Drinks, UPI, split"). Insights donut, bars and dots use softer colours. Expense Detail has a smaller icon, no "EXPENSE" tag, and shorter funding text. Text and layout only, no numbers changed.
 - **No more star-sparkle icon (OTA)**: the sparkle icon is gone from the whole app. Saved days now show a check mark, Gullak notifications show the Gullak icon, "Paid from Income" shows a coin hand, the update popups show a download arrow, the "Budget Modes" help topic shows sliders, the AMOLED theme option shows a phone, and the decorative sparkles on the welcome screens and buttons were removed.
 - **New icon look everywhere (OTA)**: category, Gullak, insight, notification and empty-state icons are now a dark icon on a soft solid colour with rounded corners, the same on Light, Dark and AMOLED, instead of glossy discs. A transaction always shows its category icon instead of the first letter of its note. People in the Ledger keep their letter in a circle. On Insights, a faded category like Entertainment is now clearly purple in the chart and pills too, like its icon. Same saved category colours and sizes.

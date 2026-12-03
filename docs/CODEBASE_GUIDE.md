@@ -208,7 +208,7 @@ New money logic goes here, with a test (`MNY-001`).
 | `splitLedger.ts`, `settleReview.ts` | Who owes what, settlements, refund planning; the review sheet's settle summary and button text |
 | `vaultSpendingGuard.ts` | `calculateVaultLiquidity`, `canAddExpense`; always allowed in Pure Mode |
 | `periods/allTimeBudget.ts` | All budget money ever given, each rupee once (`BAL-001`) |
-| `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `homeNetworkPill.ts` | Display grouping: Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, one Home offline message at a time |
+| `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `budgetAlertView.ts`, `homeNetworkPill.ts` | Display grouping: Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, budget alerts with the amounts of now, one Home offline message at a time |
 
 **Insights** — `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `insightsCommon.ts`:
 spend, budget health, safe daily pace and its over-budget text (`INS-001`, `budgetPaceNote`), day-matched comparisons, multi-cadence savings.
@@ -307,11 +307,11 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 - *Charts*: `CashFlowChart`, `YearlyCashFlowChart`, `SpendingFlowChart`, `AnimatedCategoryDonut`, `BreathingStripShell`
   + `WeeklyBreathingStrip` / `MonthlyBreathingStrip` / `YearlyBreathingStrip`,
   `InsightTile` (one number per tile, + `InsightGrid` and `TileRing`), `ui/FillSurface` (card that fills, ADR 0027).
-- *Detail*: `ExpenseFundingCard` (one line for each source), `MoreFromNameCard` + `lib/moreFromName.ts`; the Save label rule is `lib/saveButtonLabel.ts`.
+- *Detail*: `ExpenseFundingCard` (one line for each source); the Save label rule is `lib/saveButtonLabel.ts`.
 - *Form*: `BudgetLeftText` (budget left while typing), `BouncyTypeToggle`, `BouncyPaymentToggle`, `BouncyCategoryFilter`, `KeyButton`, `CustomDatePickerModal`,
   `CategoryRowItem`, `GradientIconBadge`, `SwipeableHistoryRow`, `AnimatedToggle` (the one on/off switch), `ui/SlideToConfirm` (last step of a rare money move).
 - *App-wide*: `BottomNavBar`, `AmbientBackground`, `AppLockOverlay`, `SplashCover`, `OfflineBanner`,
-  `SyncFailedBanner`, `OtaUpdateModal`, `ErrorBoundary`, `AppRefreshControl`, `RefreshScrollShell`, `GoogleIcon`.
+  `SyncFailedBanner` + `SyncFailedSheet`, `MoveCategorySheet` (+ `lib/moveCategory.ts`), `OtaUpdateModal`, `ErrorBoundary`, `AppRefreshControl`, `RefreshScrollShell`, `GoogleIcon`.
 - *`ui/` primitives*: `AppButton`, `AmountText`, `SegmentedControl`, `BottomSheetModal`, `AppAlertModal`,
   `ScreenHeader`, `HeaderBackButton`, `EmptyState`, `PressableOpacity`, `FormGroup` / `FormRow`, `StatusBadge`,
   `ItemRowShell`, `KeypadGrid`, `Skeleton`, `ChevronRotator`, `AuthFormField`, `AuthMessageBanner`. Rules for using

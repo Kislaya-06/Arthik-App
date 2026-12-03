@@ -106,7 +106,6 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Result total | With a search, category or filter on: number of entries, money spent and added. Display only. |
 | Search & filter | Search, category pills, and a filter sheet: type, amount (minimum / maximum), date, payment mode and order. Shows the number of matches before it applies; display only. |
 | Inline edit | Tap any transaction to open ExpenseDetail → Edit. |
-| Same name | Expense Detail shows the month's total and the last entries with the same note. Display only. |
 
 ### 4.6 Insights Screen ✅ Shipped
 
@@ -202,7 +201,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 
 ### 4.12b Home Card Details
 
-In Budget Mode the Home card shows one big amount ("Left today" / "Over budget today"; a daily budget on the Weekly / Monthly pill says "Left so far this week"), Spent and Budget (or "Budget + income"), and what goes to Gullak; each number once (`heroCardCopy`). A line under the amount appears only for news (money taken from Gullak, budget used up, income left). Pure Mode shows Inflow / Outflow. The spent ring shows the real percent (₹460 of ₹250 = 184%, second lap above 100%, `UX-004`). A chevron after the card title shows it opens; Recent Transactions links with "See all". Tapping the card opens `HeroDetailsSheet` with Budget, Money in (including "Money back", never income) and Gullak for the selected period (`buildHeroDetails`). A running week / month shows "till today" / "till <date>". Display only: no money rule is involved.
+In Budget Mode the Home card shows one big amount ("Left today" / "Over budget today"; a daily budget on the Weekly / Monthly pill says "Left so far this week"), Spent and Budget (or "Budget + income"), and what is in Gullak with what tonight adds (`heroCardCopy`). A line under the amount appears only for news (money taken from Gullak, budget used up, income left, days left). The Gullak row is the same on every pill and the line keeps its place, so the card has one height and Recent Transactions never moves when the pill changes. Pure Mode shows Inflow / Outflow. The spent ring shows the real percent (₹460 of ₹250 = 184%, second lap above 100%, `UX-004`). A chevron after the card title shows it opens; Recent Transactions are under day headings and link with "See all". What friends owe is only in the Ledger, opened from the Home header. Tapping the card opens `HeroDetailsSheet` with Budget, Money in (including "Money back", never income) and Gullak for the selected period (`buildHeroDetails`). A running week / month shows "till today" / "till <date>". Display only: no money rule is involved.
 
 ### 4.13 Split Expenses, Money Back, Refunds & Self-Transfers
 
@@ -253,7 +252,7 @@ The following are **explicitly out of scope** for v2.x:
 2. **No friction for common flows**: The add-expense screen opens ready to type an amount — no modal chains.
 3. **Instant feedback**: Balance, streak, and Gullak update immediately on every add/delete.
 4. **Tactile delight**: Spring animations, swipe gestures, haptic-style micro-interactions. The app should feel premium.
-5. **Honest errors**: Never silently fail. If a sync fails, the user is shown a SyncFailedBanner with retry.
+5. **Honest errors**: Never silently fail. If a sync fails, the user is shown a SyncFailedBanner that opens a list; each entry can be retried or discarded.
 6. **Dark by default**: Both light and dark themes are first-class. Brand: mint green + peach coral on navy.
 
 ---

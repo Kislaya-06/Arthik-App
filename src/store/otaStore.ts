@@ -27,12 +27,17 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Home: see what is in your Gullak, and recent transactions are grouped by day. The card stays the same size on All, Daily, Weekly and Monthly. Words in the switches are bigger',
+          'Add Transaction: the note is in the details card, "Enter an amount" opens the keypad, your usual category comes first and the payment way follows your last one for it',
+          'Categories: move all entries to another category before deleting one, and Save is always at the bottom',
+          'Budget and switch sheets are simpler. Sign-in shows a problem under the field, names can be 30 characters, and the first slides show real features',
+          'Automatic Logging uses plainer words, shorter setup steps and quick category buttons in review. Unsaved entries open as a list you can retry or discard one by one',
           'Clearer Insights: a dashed line shows your daily budget on the weekly chart, every category opens with its last 6 months and your average, and your year story has a drawing on every page',
-          'Notifications are calmer: a dot only on money alerts, daily Gullak savings fold into one row, and old messages show a date instead of today',
+          'Notifications are calmer: a dot only on money alerts, Gullak savings fold into one row with the total, an over-budget alert shows the amount of now and opens that day, and Clear all can be undone',
           'Ledger is cleaner: people sit together in one card, and the bar shows only after some money has come back',
           'Simpler Savings: the Gullak card matches the Home card and shows what you saved and deposited this month, history is red only when money left your Gullak and loads as you scroll, and the deposit and Not enough balance sheets are cleaner with bigger keys',
           'Steadier screen: after a slow moment, popups, switches, rings and swiped rows no longer vanish or show an old state. Small screens fit better, and Paid via shows above the keypad',
-          'Adding is clearer: the note sits under the amount and Save says what is missing. A detail page says where the money came from in one line and shows other entries with the same name',
+          'Adding is clearer: Save says what is missing. A detail page says where the money came from in one line and keeps its buttons at the bottom',
           'History is easier to read: the time sits under each name, a month button jumps to older months, and search and filters show a total',
           'Calmer Home: a one-line greeting, a matching Pure Mode card, and no zero rows in details',
           'Insights match Home: a past day the app never counted no longer adds its budget, so past Insights totals can be lower',
