@@ -71,10 +71,12 @@ export function applyScheduledNextDayBudget(
   const scheduled = get().scheduledNextDailyBudget;
   const scheduledDate = get().scheduledBudgetSetDate;
   if (scheduled && scheduledDate && todayStr > scheduledDate) {
-    get().setDailyBudget(scheduled);
+    // Another budget (or Pure Mode) took over today: a daily amount would replace it.
+    const stillDaily = isDailyOwnedDate(get().planChanges, todayStr);
+    if (stillDaily) get().setDailyBudget(scheduled);
     set({ scheduledNextDailyBudget: null, scheduledBudgetSetDate: null });
 
-    if (get().isBudgetModeEnabled) {
+    if (stillDaily && get().isBudgetModeEnabled) {
       notifyBudgetUpdated(`scheduled_budget_${todayStr}`, scheduled, todayStr);
     }
   }
@@ -123,26 +125,22 @@ export function applyScheduledPlanChanges(
 
       const currentUser = useAuthStore.getState().user;
       if (currentUser) {
-        savePendingSettingsOffline(currentUser.id, {
+        const patch = {
           is_budget_mode_enabled: activePlanForToday.isEnabled,
           is_auto_renew: autoRenew,
+          ...(activePlanForToday.isEnabled ? { budget_cadence: activePlanForToday.cadence } : {}),
           ...(activePlanForToday.isEnabled && activePlanForToday.cadence === 'daily' && activePlanForToday.amount > 0
             ? { daily_budget: activePlanForToday.amount }
             : {}),
-        });
+        };
+        savePendingSettingsOffline(currentUser.id, patch);
         supabase
           .from('profiles')
-          .update({
-            is_budget_mode_enabled: activePlanForToday.isEnabled,
-            is_auto_renew: autoRenew,
-            ...(activePlanForToday.isEnabled && activePlanForToday.cadence === 'daily' && activePlanForToday.amount > 0
-              ? { daily_budget: activePlanForToday.amount }
-              : {}),
-          })
+          .update(patch)
           .eq('id', currentUser.id)
           .then(({ error }) => {
             if (!error) {
-              clearPendingSettingsOffline(currentUser.id, ['is_budget_mode_enabled', 'is_auto_renew']);
+              clearPendingSettingsOffline(currentUser.id, ['is_budget_mode_enabled', 'is_auto_renew', 'budget_cadence']);
             }
           });
       }

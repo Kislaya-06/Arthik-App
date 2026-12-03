@@ -4,10 +4,10 @@ import { round2 } from '../../lib/formatters';
 import { supabase } from '../../config/supabase';
 import { useAuthStore } from '../authStore';
 import { evaluateDayStatus, computeIncomeForDate } from '../../lib/budgetCalculations';
-import { upsertPendingChange } from '../../lib/budgetPeriods';
+import { upsertAmountChange } from '../../lib/budgetPeriods';
 import type { BudgetPlanChange } from '../../types';
 import type { DailyBudgetState } from './types';
-import { savePendingSettingsOffline, clearPendingSettingsOffline, savePendingPlanChangeOffline, getLastRenewedPeriodKey } from './pendingStorage';
+import { savePendingSettingsOffline, clearPendingSettingsOffline, queuePlanRow, getLastRenewedPeriodKey } from './pendingStorage';
 import { getCurrentExpenses } from './expenseBridge';
 import { getTodayDateStr, isDailyOwnedDate, computeMetrics } from './metrics';
 import { balancePureDeficitIfNeeded } from './pureDeficit';
@@ -48,7 +48,9 @@ export function handleSetDailyBudget(
     };
   }
 
-  let updatedChanges = get().planChanges;
+  const previousChanges = get().planChanges;
+  let updatedChanges = previousChanges;
+  let keptChanges: BudgetPlanChange[] = [];
   let newPlanChange: BudgetPlanChange | null = null;
   const currentUser = useAuthStore.getState().user;
   if (get().isBudgetModeEnabled && get().budgetCadence === 'daily') {
@@ -61,7 +63,13 @@ export function handleSetDailyBudget(
       amount: cleanAmount,
       createdAt: new Date().toISOString(),
     };
-    updatedChanges = upsertPendingChange(updatedChanges, newPlanChange);
+    const next = upsertAmountChange(updatedChanges, newPlanChange, todayStr);
+    if (next) {
+      updatedChanges = next.changes;
+      keptChanges = next.kept;
+    } else {
+      newPlanChange = null;
+    }
   }
 
   const metrics = computeMetrics(
@@ -87,7 +95,7 @@ export function handleSetDailyBudget(
     if (currentUser) {
       savePendingSettingsOffline(currentUser.id, { daily_budget: cleanAmount, is_auto_renew: willAutoRenew });
       if (newPlanChange) {
-        savePendingPlanChangeOffline(currentUser.id, newPlanChange);
+        queuePlanRow(currentUser.id, previousChanges, newPlanChange, keptChanges);
       }
       supabase
         .from('profiles')

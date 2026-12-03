@@ -2,9 +2,9 @@ import { parseISO } from 'date-fns/parseISO';
 import { addDays } from 'date-fns/addDays';
 import { format } from 'date-fns/format';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-import { BudgetCadence } from '../types';
-import { getPeriodBounds } from './budgetPeriods';
-import { formatAmountWithCommas, round2 } from './formatters';
+import { BudgetCadence, BudgetPlanChange } from '../types';
+import { getPeriodBounds, getNextPeriodStart } from './budgetPeriods';
+import { formatAmountWithCommas, formatCurrency, round2 } from './formatters';
 import { calculateBudgetStatus } from '../money/budgetStatus';
 
 export type CadenceCarryMode = 'additive' | 'allocation';
@@ -288,4 +288,83 @@ export function buildCadenceSwitchPlan(params: {
     validation,
     allocationSummary,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The choices of a switch (BPR-002): when it starts, the first budget, the money left
+// ─────────────────────────────────────────────────────────────────────────────
+
+const dayAfter = (dateStr: string, days = 1): string => format(addDays(parseISO(dateStr), days), 'yyyy-MM-dd');
+
+/**
+ * Days the new budget may start on: tomorrow, and the next clean day (Monday for weekly, the 1st for monthly; for
+ * daily, the day after the running week / month ends). One entry = nothing to choose.
+ * `periodUsed`: this week / month already had a budget of the new kind. It never gets a second one, so only the clean day is left.
+ */
+export function switchStartOptions(
+  currentCadence: BudgetCadence,
+  targetCadence: BudgetCadence,
+  todayStr: string,
+  periodUsed = false
+): string[] {
+  const tomorrow = dayAfter(todayStr);
+  const clean =
+    targetCadence === 'daily'
+      ? dayAfter(getPeriodBounds(currentCadence, todayStr).end)
+      : getNextPeriodStart(targetCadence, getPeriodBounds(targetCadence, todayStr).start);
+  return clean === tomorrow || periodUsed ? [clean] : [tomorrow, clean];
+}
+
+/** The running weekly / monthly budget ends by itself the day before `startsOn`: its leftover goes to Gullak. */
+export function oldBudgetEndsBefore(currentCadence: BudgetCadence, startsOn: string): boolean {
+  if (currentCadence === 'daily') return false;
+  const lastDay = dayAfter(startsOn, -1);
+  return getPeriodBounds(currentCadence, lastDay).end === lastDay;
+}
+
+export interface FirstBudget {
+  days: number;
+  end: string;
+  /** The normal amount for these days only. */
+  amount: number;
+}
+
+/** The first, shorter week / month. null = the new budget starts with a full one. */
+export function firstBudgetFor(targetCadence: BudgetCadence, amount: number, startsOn: string): FirstBudget | null {
+  if (targetCadence === 'daily') return null;
+  const { start, end, totalDays } = getPeriodBounds(targetCadence, startsOn);
+  if (start === startsOn) return null;
+  const days = differenceInCalendarDays(parseISO(end), parseISO(startsOn)) + 1;
+  return { days, end, amount: Math.max(1, Math.round((amount / totalDays) * days)) };
+}
+
+const UNIT: Record<BudgetCadence, string> = { daily: 'a day', weekly: 'a week', monthly: 'a month' };
+
+/** "Mon 21 Dec" */
+export const switchDay = (dateStr: string): string => format(parseISO(dateStr), 'EEE d MMM');
+
+type PlannedRow = Pick<BudgetPlanChange, 'effectiveFrom' | 'isEnabled' | 'cadence' | 'amount'>;
+
+/** Planned budget changes in plain words, one short line per row. A first, shorter week / month shows its days. */
+export function plannedLines(rows: PlannedRow[]): string[] {
+  return rows.map((r, i) => {
+    if (!r.isEnabled) return `From ${switchDay(r.effectiveFrom)}: Pure Mode`;
+    const next = rows[i + 1];
+    const first = next?.isEnabled && next.cadence === r.cadence ? firstBudgetFor(r.cadence, r.amount, r.effectiveFrom) : null;
+    if (!first) return `From ${switchDay(r.effectiveFrom)}: ${formatCurrency(r.amount)} ${UNIT[r.cadence]}`;
+    const days = first.days === 1 ? switchDay(r.effectiveFrom) : `${switchDay(r.effectiveFrom)} to ${switchDay(first.end)}`;
+    return `${days}: ${formatCurrency(r.amount)}`;
+  });
+}
+
+/** What the switch on screen will do. `firstAmount` only when the first week / month is shorter. */
+export function switchSummary(p: {
+  targetCadence: BudgetCadence;
+  amount: number;
+  startsOn: string;
+  firstAmount?: number;
+}): string[] {
+  const row = (effectiveFrom: string, amount: number): PlannedRow => ({ effectiveFrom, amount, isEnabled: true, cadence: p.targetCadence });
+  const first = p.firstAmount === undefined ? null : firstBudgetFor(p.targetCadence, p.amount, p.startsOn);
+  return plannedLines(first ? [row(p.startsOn, p.firstAmount!), row(dayAfter(first.end), p.amount)] : [row(p.startsOn, p.amount)]);
 }

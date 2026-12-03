@@ -8,7 +8,7 @@ import { round2 } from '../formatters';
 import { calculateCycleFinancials } from '../budgetCalculations';
 import { monthlyAllowanceFromWeeklyBudget } from '../../money/budgetAllowance';
 import { BudgetPlanChange } from '../../types';
-import { getPeriodBounds, carryForPeriod, resolvePlanForDate, getDateOwner, BUDGET_RULES_V2_FROM } from './core';
+import { getPeriodBounds, carryForPeriod, resolvePlanForDate, getDateOwner, getNextPeriodStart, BUDGET_RULES_V2_FROM } from './core';
 import { buildBudgetPools, poolSpentBefore } from './pools';
 
 export interface PeriodSummaryInfo {
@@ -156,7 +156,11 @@ export function getCurrentPeriodSummary(
   let projectedMonthlyBudget: number | undefined;
   if (owner === 'weekly') {
     // Same rule as every screen (BUD-009): a weekly budget is worth weekly / 7 per day, for each day of the month.
-    projectedMonthlyBudget = Math.round(monthlyAllowanceFromWeeklyBudget(fullAmount, todayStr));
+    // A first budget for only the days left is not the weekly amount: the next week's plan is.
+    const nextPlan = resolvePlanForDate(changes, getNextPeriodStart('weekly', bounds.start));
+    const startedMidWeek = !!plan && plan.effectiveFrom > bounds.start;
+    const weekly = startedMidWeek && nextPlan?.isEnabled && nextPlan.cadence === 'weekly' ? nextPlan.amount : fullAmount;
+    projectedMonthlyBudget = Math.round(monthlyAllowanceFromWeeklyBudget(weekly, todayStr));
   }
 
   return {

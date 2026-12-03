@@ -6,7 +6,7 @@ import { evaluateDayStatus, computeIncomeForDate } from '../../lib/budgetCalcula
 import { computeEffectiveFrom, upsertPendingChange, resolvePlanForDate } from '../../lib/budgetPeriods';
 import type { BudgetCadence, BudgetPlanChange } from '../../types';
 import type { DailyBudgetState } from './types';
-import { savePendingSettingsOffline, clearPendingSettingsOffline, savePendingPlanChangeOffline } from './pendingStorage';
+import { savePendingSettingsOffline, clearPendingSettingsOffline, queuePlanRow } from './pendingStorage';
 import { getCurrentExpenses } from './expenseBridge';
 import { getTodayDateStr, getUserCreatedAtLocalDate, isDailyOwnedDate, computeMetrics } from './metrics';
 import { isCountedExpense } from '../../lib/transactionUtils';
@@ -77,7 +77,8 @@ export function handleSetBudgetModeEnabled(
     createdAt: new Date().toISOString(),
   };
 
-  const updatedChanges = upsertPendingChange(get().planChanges, newChange);
+  const previousChanges = get().planChanges;
+  const updatedChanges = upsertPendingChange(previousChanges, newChange);
 
   // If effectiveFrom > todayStr (scheduled for tomorrow):
   // TODAY'S RUNNING STATE MUST NOT BE WIPED OR ALTERED!
@@ -105,7 +106,7 @@ export function handleSetBudgetModeEnabled(
     }
 
     if (currentUser) {
-      savePendingPlanChangeOffline(currentUser.id, newChange);
+      queuePlanRow(currentUser.id, previousChanges, newChange);
       supabase
         .from('budget_plan_changes')
         .upsert(
@@ -185,7 +186,7 @@ export function handleSetBudgetModeEnabled(
       is_auto_renew: autoRenew,
       ...(cadence === 'daily' && targetBudgetAmount > 0 ? { daily_budget: targetBudgetAmount } : {}),
     });
-    savePendingPlanChangeOffline(currentUser.id, newChange);
+    queuePlanRow(currentUser.id, previousChanges, newChange);
 
     supabase
       .from('profiles')

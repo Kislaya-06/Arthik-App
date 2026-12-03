@@ -25,7 +25,7 @@ import {
   selfHealCorruptedRows,
 } from './selfHealing';
 import { fetchRemoteBudgetData, fetchGullakDepositsRaw, mergeGullakDeposits } from './hydrateRemote';
-import { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, mergePendingPlanChanges, mergePendingPeriods } from './hydrateOffline';
+import { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, readPendingPlanWork, mergePendingPlanChanges, mergePendingPeriods } from './hydrateOffline';
 export { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, mergePendingPlanChanges, mergePendingPeriods } from './hydrateOffline';
 
 export { RemoteProfileData, RemotePlanChangeEntry, RemoteBudgetPeriodEntry, RemoteBudgetData, fetchRemoteBudgetData, fetchGullakDepositsRaw, mergeGullakDeposits, hydrateGullakDeposits } from './hydrateRemote';
@@ -69,6 +69,7 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
 
     // 1. Fetch user profile, logs, plan changes, budget periods, and gullak deposits in parallel with timeout
     const depositsRawPromise = fetchGullakDepositsRaw(userId).catch((e) => ({ data: null, error: e as Error }));
+    const planWorkBefore = await readPendingPlanWork(userId);
     const { profileData, logsData, plansData, periodsData } = await fetchRemoteBudgetData(userId);
 
     let resolvedBudget = get().dailyBudgetAmount;
@@ -157,7 +158,7 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
     } else {
       resolvedPlanChanges = get().planChanges || [];
     }
-    resolvedPlanChanges = await mergePendingPlanChanges(userId, resolvedPlanChanges);
+    resolvedPlanChanges = await mergePendingPlanChanges(userId, resolvedPlanChanges, planWorkBefore);
     const activePlanForToday = resolvePlanForDate(resolvedPlanChanges, todayStr);
     // PUR-003: a scheduled Pure <-> Budget switch that matured while the app was closed is applied HERE (the cold
     // start hydrates before the first rollover, which would then see the mode as already switched). It must decide
