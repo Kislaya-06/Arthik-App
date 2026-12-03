@@ -3,7 +3,6 @@ import {
   View,
   Text,
   ScrollView,
-  useWindowDimensions,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
@@ -18,8 +17,8 @@ import { useNavBarContentInset } from '../hooks/useNavBarMetrics';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Check from 'lucide-react-native/icons/check';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartPie from 'lucide-react-native/icons/chart-pie';
 import CalendarRange from 'lucide-react-native/icons/calendar-range';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -41,7 +40,7 @@ import { TourTarget } from '../components/tour/TourTarget';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { categoryChangeTile, weekRhythmTile, yearGullakTiles } from './insights/highlightTiles';
 import { SpendCalendarCard } from './insights/SpendCalendarCard';
-import { CategoryPills } from './insights/CategoryPills';
+import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { YearStoryBanner, YearStoryModal } from './insights/YearStory';
 
 import { useExpenseStore } from '../store/expenseStore';
@@ -53,7 +52,6 @@ import { useScrollDirection } from '../hooks/useScrollDirection';
 import { useTheme } from '../store/themeStore';
 import { ScreenHue, Spacing, FontFamily, ControlHeight } from '../config/theme';
 import { formatCurrency, formatAmountWithCommas } from '../lib/formatters';
-import { AnimatedCategoryDonut } from '../components/AnimatedCategoryDonut';
 import { SpendingFlowChart } from '../components/SpendingFlowChart';
 import { CashFlowChart } from '../components/CashFlowChart';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
@@ -166,8 +164,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     activeDotIndex,
     currentTotal,
     sortedCategories,
-    topCategory,
-    weeklyData,
+    weeklyFlowData,
     maxWeekDay,
     monthlyCashFlowData,
     yearlyGullakMetrics,
@@ -293,33 +290,6 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     [onSwipeEnd, touchStart]
   );
 
-  const { width: windowWidth } = useWindowDimensions();
-
-  // Responsively scale donut size to guarantee zero-clipping on all viewport widths (320dp - 430dp+)
-  const donutSize = useMemo(() => {
-    const availableContentWidth = windowWidth - Spacing.gutter * 2;
-    // Allocate ~42-44% of available row space to the donut, safely clamped between 126dp and 156dp
-    const computed = Math.round((availableContentWidth - 14) * 0.44);
-    return Math.min(156, Math.max(126, computed));
-  }, [windowWidth]);
-
-  const donutStroke = useMemo(() => {
-    return Math.min(22, Math.max(18, Math.round(donutSize * 0.14)));
-  }, [donutSize]);
-
-  const handleCategoryPress = useCallback((catId: string) => {
-    if (selectedCategoryId === catId) {
-      navigation.navigate('CategoryDetail', {
-        categoryId: catId,
-        startDate: format(currentInterval.start, 'yyyy-MM-dd'),
-        endDate: format(currentInterval.end, 'yyyy-MM-dd'),
-        dateRangeLabel: dateLabel,
-      });
-    } else {
-      setSelectedCategoryId(catId);
-    }
-  }, [selectedCategoryId, navigation, currentInterval, dateLabel]);
-
   const openHistoryDay = useCallback((dateKey: string) => navigation.navigate('History', { targetDate: dateKey }), [navigation]);
 
   const startKey = format(currentInterval.start, 'yyyy-MM-dd');
@@ -357,8 +327,11 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     </>
   ) : null;
 
-  // Beside the donut: the picked category, or the top one.
-  const shownCategory = sortedCategories.find((cat) => cat.id === selectedCategoryId) ?? topCategory;
+  // One amount all week: say it. A budget changed during the week has a line with a step, so only its name.
+  const dayBudgets = new Set(weeklyFlowData.flatMap((d) => (d.line ? [d.line] : [])));
+  const dailyBudgetLineLabel = dayBudgets.size === 0
+    ? null
+    : dayBudgets.size === 1 ? `${formatCurrency([...dayBudgets][0])} daily budget` : 'Daily budget';
 
   const extraSectionProps = {
     extras,
@@ -601,7 +574,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
           <View>
             <SpendingFlowChart
               title="Spending Flow"
-              data={weeklyData}
+              data={weeklyFlowData}
+              lineLabel={dailyBudgetLineLabel}
               maxDay={maxWeekDay}
               isDark={isDark}
               colors={colors}
@@ -683,7 +657,10 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             {/* Annual Budget Discipline (Completed Months Only) */}
             {annualBudgetDiscipline.canDisplay && (
               <View style={styles.disciplineContainer}>
-                <Check size={14} color={colors.mintText} />
+                {/* The green tick is praise: at least half of the finished months */}
+                {annualBudgetDiscipline.consistencyRatio >= 50
+                  ? <Check size={14} color={colors.mintText} />
+                  : <CalendarDays size={14} color={colors.textSecondary} />}
                 <Text style={[styles.disciplineText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                   {annualBudgetDiscipline.disciplineText}
                 </Text>
@@ -699,58 +676,17 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
         {currentTotal > 0 ? (
           <>
-            <View style={[styles.categoryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.byCategoryRow}>
-              {/* Donut chart on left */}
-              <View style={[styles.donutLeftContainer, { width: donutSize, height: donutSize }]}>
-                <AnimatedCategoryDonut
-                  categories={sortedCategories}
-                  totalAmount={currentTotal}
-                  topCategory={topCategory}
-                  palette={CHART_COLORS}
-                  size={donutSize}
-                  strokeWidth={donutStroke}
-                  isDark={isDark}
-                  textColorPrimary={colors.textPrimary}
-                  textColorSecondary={colors.textSecondary}
-                  triggerKey={`${period}_${offset}`}
-                  isFocused={isFocused}
-                  selectedId={selectedCategoryId}
-                  onSelectCategory={setSelectedCategoryId}
-                />
-              </View>
-
-              {shownCategory && (
-                <PressableOpacity
-                  activeOpacity={PRESS_DIM_OPACITY}
-                  onPress={() => extraSectionProps.onOpenCategory(shownCategory.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${shownCategory.name}, ${formatCurrency(shownCategory.amount)}, ${shownCategory.percentage}% of spending. Opens the category.`}
-                  style={styles.shownCategory}
-                >
-                  <Text style={[styles.shownCategoryLabel, { color: colors.textSecondary }]}>
-                    {shownCategory.id === topCategory?.id ? 'Top category' : 'Selected'}
-                  </Text>
-                  <Text style={[styles.shownCategoryName, { color: colors.textPrimary }]} numberOfLines={2}>
-                    {shownCategory.name}
-                  </Text>
-                  <View style={styles.shownCategoryRow}>
-                    <Text style={[styles.shownCategoryShare, { color: colors.textPrimary }]}>
-                      {`${shownCategory.percentage}% of spending`}
-                    </Text>
-                    <ChevronRight size={14} color={colors.textSecondary} />
-                  </View>
-                </PressableOpacity>
-              )}
-            </View>
-
-            <CategoryPills
-              key={`${period}_${offset}`}
-              items={sortedCategories}
-              selectedId={selectedCategoryId}
-              onPress={handleCategoryPress}
-            />
-            </View>
+            <TourTarget id="insights.category" scrollRef={scrollRef}>
+              <CategoryBreakdownCard
+                items={sortedCategories}
+                total={currentTotal}
+                selectedId={selectedCategoryId}
+                onSelect={setSelectedCategoryId}
+                onOpen={extraSectionProps.onOpenCategory}
+                periodKey={`${period}_${offset}`}
+                isFocused={isFocused}
+              />
+            </TourTarget>
 
             <InsightsExtraSections part="rest" lead={highlights} {...extraSectionProps} />
           </>

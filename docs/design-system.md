@@ -92,11 +92,7 @@ Font weights: `FontFamily.regular` (400), `FontFamily.medium` (500), `FontFamily
 
 Intermediate literals (`11`, `13`, `15`) are allowed only where §9.3 of `AGENTS.md` permits (chart and fixed-shape geometry).
 
-### Letter Spacing (`LetterSpacing` in `src/config/theme.ts`)
-
-| Token Name | Value | Semantic Role |
-| :--- | :--- | :--- |
-| `LetterSpacing.label` | `0.8px` | Only the small tag on the Year Story slides |
+### Letter Spacing
 
 **Big amounts are tight:** numbers of 20px and up use `amountTracking(fontSize)` (−2%); smaller ones have no tracking. `AmountText` and `RollingText` do it by themselves.
 
@@ -207,7 +203,7 @@ Home mint is the brand. Savings (Gullak) has one vivid hero card, and since 3 De
 | `ScreenHue.gullak.ink` | `#5B21B6` | Violet used as text on white (Deposit button). Text on white pills inside the violet Budget edit sheet uses `gullak.to`. |
 | `ScreenHue.insights.from` → `.to` | `#F07167` → `#FED0A8` | Top glow on Insights and on the Expense side of Add Transaction. |
 | `ScreenHue.insights.card` → `.cardFill`, `.cardOver` | `#F9CFC6` → `#F2988A`, `#EE8475` | Every card that fills with spending: Insights and Custom date range top card. Base, filled part, over budget. The same in Light, Dark and AMOLED. Text, arrows and dots on it are `colors.forestGreen` (navy), never `textPrimary` (white on Dark). `cardFill` is also the calendar's "Most" day with navy text (55% and 30% of it = "More" and "Less", normal text). |
-| (same hue) | | Insights full-screen year story (its entry on the Yearly tab is a normal `colors.card` card) (`src/screens/insights/YearStory.tsx`), text in `colors.forestGreen`. On Android the story's gradient is sized to the full screen so it also fills behind the navigation bar. |
+| (same hue) | | Insights full-screen year story (its entry on the Yearly tab is a normal `colors.card` card) (`src/screens/insights/YearStory.tsx`), text in `colors.forestGreen`. Text on top; under it a drawing of the slide's own numbers (`YearStoryVisuals.tsx`) fills the rest of the screen: navy ink at full or lower opacity, mint only for the Gullak. One layer grows once (600 ms ease-out, transform only, still with reduced motion). "Tap to continue" is on the first slide only. On Android the story's gradient is sized to the full screen so it also fills behind the navigation bar. |
 
 The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same values. Never write these hex values in a component; import `ScreenHue`. Add Transaction passes `tone` by side: the Insights coral on Expense (spending), Home mint on Income. When a screen's tone changes, `AmbientBackground` fades the old wash + glow out over 240 ms (none with reduce motion).
 
@@ -226,7 +222,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 - **Text on every `tint*` is `textPrimary`** (on the coral top card it is navy in every theme); labels may be `textSecondary` on the tile tints, never on a fill (contrast, `tests/fillingCards.test.ts`).
 - **`<InsightTile />`** (`src/components/InsightTile.tsx`): number 24 bold, 13px label, then an optional strong `note` (a name) with a short coloured result (`pill`, "On track", "+40%") and a quiet `detail`. `value` is always a number; a name goes in `note`. Top right: a 32dp icon badge (`icon` + `badgeColor`) or a `TileRing` for a share of a whole; a chevron when it can be tapped. Lay tiles out with `InsightGrid` (same file): rows of two, a `wide` item on its own row, a last single tile fills its row.
 - **`<SpendCalendarCard />`** (Monthly Insights): 40dp day cells, radius `BorderRadius.input`, mint = no spending, three coral strengths, today outlined, a day with spending opens History.
-- **`<CategoryPills />`** (By Category): 36dp pills in `pastelColor(slice colour)` with navy text (a faded colour such as Entertainment gets a minimum saturation here and in `dustyColor`, so it matches its icon; a true grey stays grey); tap selects the donut slice, the others fade to 35%. The text beside the donut opens the category.
+- **`<CategoryPills />`** (By Category, inside `CategoryBreakdownCard`, the one card for Insights and Custom date range): 36dp pills in `pastelColor(slice colour)` with navy text (a faded colour such as Entertainment gets a minimum saturation here and in `dustyColor`, so it matches its icon; a true grey stays grey); tap selects the donut slice, the others fade to 35%. The text beside the donut opens the category.
 - **`<BudgetLeftText />`** (Add Transaction): one centred 14px line under the amount, no box. The amount is `textPrimary` semibold and the words `textSecondary`; over budget the whole line is `coralText`. It belongs to the amount, so it never becomes a bar, card or pill.
 
 ### Pill & Container Surface Rule
@@ -249,7 +245,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 1b-ii. **`<ScreenHeader />`** (`src/components/ui/ScreenHeader.tsx`) — the title bar of every pushed page:
    - **Header rule:** main tabs (History, Insights, Savings) show a 28px left-aligned title and no back button (iOS large-title pattern). Every pushed page uses `ScreenHeader`: a 48dp bar 4dp below the safe area, back arrow on the left, optional actions on the right (16dp apart, icons 20px with `hitSlop` 12), and a **20px bold title centred on the whole bar** (Apple HIG navigation bar, Material 3 center-aligned top app bar). Content starts 8dp below the bar.
    - The title sits in an absolute layer inset by the same amount on both sides (the wider of back side and measured right side), so it is exactly centred and never jumps when the actions are measured. Long titles shrink to 80% on one line (`adjustsFontSizeToFit`), and the title is announced as a heading (`accessibilityRole="header"`, also on the three tab titles).
-   - Props: `title`, `showBack` (default true), `onBack`, `backDisabled`, `right`, `titleAccessory` (e.g. the category badge on Category Detail), `inset` (default true = screen gutter; pass false when the parent already pads), `style` (e.g. `marginTop: insets.top + Spacing.micro` on screens without a safe-area padded container).
+   - Props: `title`, `showBack` (default true), `onBack`, `backDisabled`, `right`, `inset` (default true = screen gutter; pass false when the parent already pads), `style` (e.g. `marginTop: insets.top + Spacing.micro` on screens without a safe-area padded container).
 1b-iii. **`<EmptyState />`** (`src/components/ui/EmptyState.tsx`): the one empty state; see §11.
 1c. **Press feedback** (`src/lib/pressFeedback.ts`):
    - Rows, icon buttons, chips, pills, links and small buttons: `PressableOpacity activeOpacity={PRESS_DIM_OPACITY}` (0.7). Always pass `activeOpacity`: the component's 0.2 default makes the element nearly vanish (`tests/uiConsistency.test.ts`).
@@ -346,7 +342,9 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 
 ### Spending Flow chart (`SpendingFlowChart`)
 - Spending bars use the expense coral (Dark `#F6C4BB → #E0887B`, Light `#F0A193 → #C9604F`); the peak day label is `colors.coralText`. Green is kept for "good" (saved, income).
-- Empty-day tracks are faint (Dark `rgba(255,255,255,0.03)`, Light `colors.cardSubtle`) so an empty day never reads as a bar.
+- Bars are 32dp wide on no track; an empty day is a 3dp stub, so it never reads as a bar.
+- **Reference line**: each item can have a `line` value (the day's own daily budget, or the average month), drawn dashed in `textPrimary` with its meaning at the top right (`lineLabel`). Bars within the line are at 50%, bars above it are solid. Bars and line share one scale (`lineChartHeight`): a bar crosses the line only when its amount does, and the line keeps at least 40dp beside one huge bar. Weekly / Monthly budget days and Pure Mode days have no line.
+- Also used on Category Detail ("Last 6 months", `INS-013`): plain `colors.card` summary card with the category badge, then the chart, then the entries. Tapping a month shows it; tapping it again goes back.
 
 ### Split & Money Back Components (`src/components/split/`)
 Built only from existing tokens and primitives (no new tokens): `SplitExtras` (a `FormRow` switch in the Add Transaction details card; once on, name / share fields + suggestion pills open inside the row; the switch calls `onReveal`, only text fields call `onFieldFocus`), `TransferExtras` (a one-line `FormRow` in the same details card; its explanation and the "Yes, always" / "Only this time" choice open inside it when on; "Yes, always" is never disabled: without a descriptive note it focuses the note field and the line under the pills turns `coralText` to say a note is needed), `MoneyBackExtras` (mode pills + person / expense option rows), `MoneyBackSheet` (`BottomSheetModal` with `AppButton` footer), `SplitDetailCard` (detail-screen card, `BorderRadius.card`, `Spacing.surface`). Pills use `BorderRadius.pill`; the active pill uses `colors.mintGreen` with `colors.forestGreen` text.

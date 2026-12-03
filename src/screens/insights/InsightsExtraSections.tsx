@@ -84,7 +84,8 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       const vs = heading.isPureMode ? `last ${periodWord}` : 'your budget';
       const over = p.difference !== null && p.difference > 0;
       let detail = p.difference === null
-        ? `At your pace so far, with ${days(p.daysLeft)} left`
+        // +1: the "Days left" tile counts today (INS-001), the projection does not (INS-007). One count on screen.
+        ? `At your pace so far, with ${days(p.daysLeft + 1)} left`
         : over
           ? `${formatCurrency(p.difference!)} over ${vs}${p.dailyCut ? `, cut ${formatCurrency(p.dailyCut)}/day to stay level` : ''}`
           : `${formatCurrency(Math.abs(p.difference!))} under ${vs}`;

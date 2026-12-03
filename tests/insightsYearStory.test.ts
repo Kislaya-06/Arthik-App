@@ -33,9 +33,17 @@ describe('buildYearStory', () => {
       gullakAdded: 1200,
     })!;
     expect(slides.map((s) => s.kind)).toEqual(['totals', 'topCategory', 'topPlace', 'noSpend', 'bestMonth', 'gullak', 'closing']);
-    expect(slides[0]).toEqual({ kind: 'totals', spent: 5000, inflow: 10000, entries: 42 });
-    expect(slides[1]).toMatchObject({ kind: 'topCategory', categoryId: 'food', amount: 4000 });
+    expect(slides[0]).toEqual({ kind: 'totals', spent: 5000, inflow: 10000, entries: 42, byMonth: [1600, 1400, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+    expect(slides[1]).toMatchObject({ kind: 'topCategory', categoryId: 'food', amount: 4000, top: [{ categoryId: 'food', amount: 4000 }, { categoryId: 'fun', amount: 1000 }] });
     expect(slides[2]).toEqual({ kind: 'topPlace', name: 'Zomato', total: 1000, count: 2 });
+    // The drawn days are the counted days
+    const noSpend = slides.find((s) => s.kind === 'noSpend')!;
+    if (noSpend.kind !== 'noSpend') throw new Error('no slide');
+    expect(noSpend.freeDays).toHaveLength(12);
+    expect(noSpend.freeDays.flat().filter(Boolean)).toHaveLength(noSpend.count);
+    const best = slides.find((s) => s.kind === 'bestMonth')!;
+    if (best.kind !== 'bestMonth') throw new Error('no slide');
+    expect(best.calendar.days).toHaveLength(28);
   });
 
   it('skips empty slides (Pure Mode has no Gullak slide)', () => {

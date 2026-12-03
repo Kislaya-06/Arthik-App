@@ -9,6 +9,9 @@ import { parseISO } from 'date-fns/parseISO';
 import { toDateKey, isDateKeyWithin } from '../money/dateKeys';
 import { formatCurrency } from './formatters';
 
+/** Spending with no category. Not "Others": that is a real category the user can pick (INS-012). */
+export const UNCATEGORISED_NAME = 'Uncategorised';
+
 export interface ExpenseLike {
   id: string;
   amount: number;

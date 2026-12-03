@@ -85,15 +85,6 @@ export const styles = StyleSheet.create({
   shownCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.micro, marginTop: Spacing.micro },
   shownCategoryShare: { fontSize: 13, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold, flexShrink: 1 },
   chartContainer: { alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  legendGrid: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: Spacing.surface,
-  },
-  legendItem: {
-    width: '48%', flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.surface,
-  },
-  legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: Spacing.group },
-  legendName: { fontSize: FontSize.body },
-  legendSubtext: { fontSize: FontSize.bodySmall, marginTop: Spacing.nano },
   emptyState: {
     paddingVertical: Spacing.section,
     paddingHorizontal: Spacing.gutter,

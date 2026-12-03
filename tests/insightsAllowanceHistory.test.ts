@@ -3,7 +3,7 @@
  * on, each at that day's own rate. Pure Mode days and paused days (auto-save off) are worth nothing.
  */
 import { describe, it, expect } from 'vitest';
-import { allowanceFromHistory, AllowanceHistory } from '../src/money/budgetAllowance';
+import { allowanceFromHistory, AllowanceHistory, dailyLimitFromHistory } from '../src/money/budgetAllowance';
 import { computeEffectiveWeekBudget } from '../src/lib/weeklyInsightsUtils';
 import { computeEffectiveMonthBudget } from '../src/lib/monthlyInsightsUtils';
 import { computeYearlyInflow } from '../src/lib/yearlyInsightsUtils';
@@ -105,5 +105,20 @@ describe('Insights tabs read the history (INS-004 / INS-006)', () => {
     const pureNow = history({ planChanges: [change('2026-01-01', true), change('2026-11-20', false)], isAutoRenew: false, fallbackPlan: null });
     // Jan 1 - Nov 19 = 323 budget days still count even though the user is in Pure Mode today
     expect(computeYearlyInflow([], [], [], [], { ...config, isBudgetMode: false }, year, today, '2026-01-01', pureNow)).toBe(32300);
+  });
+});
+
+describe('dailyLimitFromHistory (line on the weekly chart)', () => {
+  it('is the daily budget of that day', () => {
+    const h = history({ planChanges: [change('2026-01-01', true, 'daily', 100), change('2026-11-06', true, 'daily', 250)] });
+    expect(dailyLimitFromHistory(h, '2026-11-05')).toBe(100);
+    expect(dailyLimitFromHistory(h, '2026-11-06')).toBe(250);
+  });
+
+  it('is 0 on Pure Mode days and on weekly or monthly budget days', () => {
+    const h = history({ planChanges: [change('2026-01-01', true, 'weekly', 700), change('2026-11-01', true, 'monthly', 3000), change('2026-11-10', false)] });
+    expect(dailyLimitFromHistory(h, '2026-10-15')).toBe(0);
+    expect(dailyLimitFromHistory(h, '2026-11-05')).toBe(0);
+    expect(dailyLimitFromHistory(h, '2026-11-12')).toBe(0);
   });
 });

@@ -24,7 +24,7 @@ import { budgetAllowedBetweenDates, allowanceFromHistory, AllowanceHistory } fro
 import { calculateBudgetStatus } from '../money/budgetStatus';
 import { periodSavedDateKey } from '../money/gullakSaved';
 import { round2, formatAmountWithCommas, formatSignedPercent } from './formatters';
-import { ExpenseLike, toDateStr, isDateInBounds, overWithinIncomeText } from './insightsCommon';
+import { ExpenseLike, toDateStr, isDateInBounds, overWithinIncomeText, UNCATEGORISED_NAME } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
 import type { BudgetCadence, BudgetPeriodRecord } from '../types';
@@ -542,7 +542,7 @@ export function computeMonthlyLargestOutflow(
 
   return {
     expense: largest,
-    categoryName: cat?.name || 'Others',
+    categoryName: cat?.name || UNCATEGORISED_NAME,
     categoryColor: cat?.color || '#F07167',
     categoryIcon: cat?.icon || null,
     outflowPercent,
@@ -651,7 +651,7 @@ export function computeMonthlyCategoryShift(
   const fallbackResult: MonthlyCategoryShiftResult | null = topCatId
     ? {
         mode: 'primary_driver',
-        categoryName: topCategoryObj?.name || 'Others',
+        categoryName: topCategoryObj?.name || UNCATEGORISED_NAME,
         categoryColor: topCategoryObj?.color || '#F07167',
         categoryIcon: topCategoryObj?.icon || null,
         categoryId: topCatId,
@@ -696,7 +696,7 @@ export function computeMonthlyCategoryShift(
 
   return {
     mode: 'category_shift',
-    categoryName: catObj?.name || (bestKey === 'others' ? 'Others' : 'Unknown'),
+    categoryName: catObj?.name || (bestKey === 'others' ? UNCATEGORISED_NAME : 'Unknown'),
     categoryColor: catObj?.color || '#F07167',
     categoryIcon: catObj?.icon || null,
     categoryId: bestKey,

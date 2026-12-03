@@ -26,6 +26,26 @@ export function calculatePillFillHeight(
 }
 
 /**
+ * Bar heights for a chart with a reference line (daily budget, monthly average). One scale for bars and line, so a bar
+ * crosses the line exactly when its amount does. The line keeps at least `minLineHeight`: with one huge bar the part
+ * above the line is squeezed, otherwise every normal day would be flat.
+ */
+export function lineChartHeight(
+  amount: number,
+  line: number,
+  maxAmount: number,
+  trackHeight: number,
+  minLineHeight: number = 40
+): number {
+  if (amount <= 0 || maxAmount <= 0) return 0;
+  if (line <= 0) return calculatePillFillHeight(amount, maxAmount, trackHeight, 12);
+  const top = Math.max(maxAmount, line);
+  const lineHeight = Math.max(minLineHeight, (line / top) * trackHeight);
+  if (amount <= line) return (amount / line) * lineHeight;
+  return lineHeight + ((amount - line) / (top - line)) * (trackHeight - lineHeight);
+}
+
+/**
  * Computes tint green highlight fill color based on spend ratio and highlight state.
  * Days with lower spend receive softer/deeper tint, while peak/selected days receive
  * vibrant, fully illuminated tint green.

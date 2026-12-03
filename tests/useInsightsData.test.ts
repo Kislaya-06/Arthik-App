@@ -352,7 +352,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       // Verify sortedCategories names
       const othersItem = result.current.sortedCategories.find((c) => c.id === 'others');
       expect(othersItem).toBeDefined();
-      expect(othersItem?.name).toBe('Others');
+      expect(othersItem?.name).toBe('Uncategorised');
       expect(othersItem?.amount).toBe(300);
 
       const ghostItem = result.current.sortedCategories.find((c) => c.id === 'c_ghost');
@@ -386,7 +386,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       expect(result.current.categoryTotals).toEqual({ c1: 150, others: 250 });
       expect(result.current.sortedCategories[0]).toEqual({
         id: 'others',
-        name: 'Others',
+        name: 'Uncategorised',
         amount: 250,
         percentage: 63,
         color: expect.any(String),

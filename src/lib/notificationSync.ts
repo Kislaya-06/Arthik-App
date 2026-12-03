@@ -31,6 +31,7 @@ import {
   buildNotificationPlan,
 } from './notificationPolicy';
 import { isCountedExpense } from './transactionUtils';
+import { UNCATEGORISED_NAME } from './insightsCommon';
 import { computeSpentByDate } from './budgetCalculations';
 import {
   NOTIFICATIONS_ENABLED_KEY,
@@ -181,7 +182,7 @@ export function buildPlanContext(now: Date): PlanContext {
 
     if (!isCountedExpense(e)) continue;
     const amount = Number(e.amount) || 0;
-    const name = (e.category_id && catMap.get(e.category_id)?.name) || 'Other';
+    const name = (e.category_id && catMap.get(e.category_id)?.name) || UNCATEGORISED_NAME;
     const add = (b: Bucket) => {
       b.txnCount += 1;
       b.spent += amount;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import path from 'path';
-import { LightColors, DarkColors, AmoledColors, FontSize, BorderRadius, ControlHeight, Spacing, LetterSpacing } from '../src/config/theme';
+import { LightColors, DarkColors, AmoledColors, FontSize, BorderRadius, ControlHeight, Spacing } from '../src/config/theme';
 import { alertButtonPalette, contrastRatio } from '../src/lib/alertButtonPalette';
 import { scrimColor, SCRIM_LIGHT, SCRIM_DARK, SCRIM_AMOLED } from '../src/lib/scrim';
 import { PRESS_DIM_OPACITY } from '../src/lib/pressFeedback';
@@ -219,10 +219,6 @@ describe('Empty states: one design everywhere', () => {
 });
 
 describe('Labels: sentence case everywhere', () => {
-  it('the token is 0.8', () => {
-    expect(LetterSpacing.label).toBe(0.8);
-  });
-
   it('labels are sentence case: only the tiny segment badge is uppercase (owner decision 2026-12-02)', () => {
     const uppercase = walk(SRC)
       .filter((file) => /textTransform:\s*'uppercase'/.test(readFileSync(file, 'utf8')))
@@ -233,9 +229,6 @@ describe('Labels: sentence case everywhere', () => {
 
 describe('docs/design-system.md matches src/config/theme.ts', () => {
   const doc = read('docs/design-system.md');
-  it('LetterSpacing.label', () => {
-    expect(doc).toContain(`\`LetterSpacing.label\` | \`${LetterSpacing.label}px\``);
-  });
   it.each(Object.entries(FontSize))('FontSize.%s = %ipx', (name, value) => {
     expect(doc).toContain(`\`FontSize.${name}\` | \`${value}px\``);
   });

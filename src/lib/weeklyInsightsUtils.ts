@@ -9,7 +9,7 @@ import { budgetAllowedBetweenDates, allowanceFromHistory, AllowanceHistory } fro
 import { calculateBudgetStatus } from '../money/budgetStatus';
 import { periodSavedDateKey } from '../money/gullakSaved';
 import { formatCurrency, formatAmountWithCommas, round2, formatSignedPercent } from './formatters';
-import { ExpenseLike, toDateStr, isDateInBounds, overWithinIncomeText } from './insightsCommon';
+import { ExpenseLike, toDateStr, isDateInBounds, overWithinIncomeText, UNCATEGORISED_NAME } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
 import type { BudgetCadence, BudgetPeriodRecord } from '../types';
@@ -430,7 +430,7 @@ export function computeLargestSingleOutflow(
 
   const maxExpense = weekExpenses.reduce((max, e) => (e.amount > max.amount ? e : max), weekExpenses[0]);
   const cat = maxExpense.category_id ? categories.find((c) => c.id === maxExpense.category_id) : undefined;
-  const categoryName = cat?.name || (maxExpense.category_id === 'others' ? 'Others' : 'General');
+  const categoryName = cat?.name || UNCATEGORISED_NAME;
   const categoryColor = cat?.color || '#F07167';
   const categoryIcon = cat?.icon;
 

@@ -167,6 +167,15 @@ export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): 
   );
 }
 
+/**
+ * The limit of ONE day, for the line on the weekly chart: daily plans only. A weekly or monthly budget may be spent on
+ * any of its days, so those days have no limit (ADR 0027 point 4). 0 = no line.
+ */
+export function dailyLimitFromHistory(h: AllowanceHistory, dateKey: DateKey): number {
+  const plan = resolvePlanForDate(h.planChanges, dateKey) ?? h.fallbackPlan;
+  return plan && (plan.cadence ?? 'daily') === 'daily' ? dayAllowanceFromHistory(h, dateKey) : 0;
+}
+
 /** Sum of `dayAllowanceFromHistory` from startDateKey to endDateKey (both included). Not rounded. */
 export function allowanceFromHistory(h: AllowanceHistory, startDateKey: DateKey, endDateKey: DateKey): number {
   let total = 0;

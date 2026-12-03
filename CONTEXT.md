@@ -470,6 +470,13 @@ The foundational invariant that dismissing an event must NEVER physically delete
 Any start day to any end day, both included, chosen by the user on its own Insights page (`INS-012`). It never ends after today and never starts before the **History Start** (sign-up day or first entry's day, whichever is earlier). Its budget figure is information only, never an over / under verdict.
 - *_Avoid_*: Custom period, Budget period (a Budget Period is a real daily / weekly / monthly budget)
 
+**Uncategorised**:
+Spending with no category. It is not the category named "Others", which is a real category the user can pick.
+- *_Avoid_*: Others, Other
+
+**Average Month** (of a category):
+What a category cost per finished month, over the last 6 months at most (`INS-013`). The running month and the months before the History Start never count.
+
 **No-spend Day**:
 A finished day (since sign-up, today never counts) with no counted spending. Self-transfers and money back are not spending, so they never break it. Counted in Pure Mode too.
 - *_Avoid_*: Zero day, Empty day, Saved day (a Saved day is a budget result, `Day Status — Saved`)

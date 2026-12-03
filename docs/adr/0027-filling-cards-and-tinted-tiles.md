@@ -79,6 +79,11 @@ the state of the money to be clear before any text is read, and was ready to dro
     The Deposit sheet was a full violet popup unlike every other sheet. It is now a `BottomSheetModal` with a violet badge only.
     The owner had turned down a softer violet before and approved this change by name; the card and the Budget edit popup keep
     the vivid violet.
+16. **Clearer Insights, category months and year story** (owner-approved 2026-12-03). The weekly chart was one tall bar and six empty
+    tracks. It now has a dashed line at the daily budget (Daily budget only, point 4 still holds for the others). Category Detail
+    lost its gradient card for a plain one and got the last 6 months with the average of the finished ones (`INS-013`). Custom
+    date range uses the same category card as Insights. The year story was text on an empty coral page: each slide now has a
+    drawing of its own numbers that fills the page. Sharing a slide as an image is not built: it needs a native library and a new APK.
 
 ## Consequences
 

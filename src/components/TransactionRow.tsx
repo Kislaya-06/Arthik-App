@@ -12,6 +12,7 @@ import { ItemRowShell } from './ui/ItemRowShell';
 import { isRecoveryClass } from '../lib/transactionUtils';
 import { grossAmountOf } from '../lib/splitLedger';
 import { formatCurrency } from '../lib/formatters';
+import { UNCATEGORISED_NAME } from '../lib/insightsCommon';
 import { historyRowTimeLabel, recentRowDateLabel } from '../lib/historyRows';
 
 export type TxRowProps = {
@@ -56,7 +57,7 @@ const TransactionRowBase: React.FC<TxRowProps> = ({
         : 'Cash';
 
   const isMoneyBack = isRecoveryClass(expense);
-  const categoryName = isMoneyBack ? 'Money back' : (category?.name ?? (isIncome ? 'Money Added' : 'Other'));
+  const categoryName = isMoneyBack ? 'Money back' : (category?.name ?? (isIncome ? 'Money Added' : UNCATEGORISED_NAME));
   const hasNote = Boolean(expense.note && expense.note.trim().length > 0);
   const mainTitle = hasNote ? expense.note!.trim() : categoryName;
   let subtitle = hasNote ? `${categoryName}, ${modeLabel}` : modeLabel;

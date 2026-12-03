@@ -22,8 +22,8 @@ import { FillSurface } from '../components/ui/FillSurface';
 import { AmountText } from '../components/ui/AmountText';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { CustomDatePickerModal } from '../components/CustomDatePickerModal';
-import { AnimatedCategoryDonut } from '../components/AnimatedCategoryDonut';
 import { InsightGrid, InsightGridItem, InsightTile } from '../components/InsightTile';
+import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { styles as insightStyles } from './insights/InsightsScreen.styles';
 import { buildAllowanceHistory } from './insights/useInsightsData';
@@ -43,12 +43,12 @@ import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { toDateKey } from '../money/dateKeys';
 import { allowanceForActiveDays } from '../money/budgetAllowance';
 import { buildLedgerEntries, spendingTotalsByDateKey, sumKindBetweenDateKeys } from '../money/ledger';
+import { UNCATEGORISED_NAME } from '../lib/insightsCommon';
 import { summarizeScope } from '../lib/moneyWaterfall';
 import { computeLargestSingleOutflow } from '../lib/weeklyInsightsUtils';
 import { computeMonthlyGullakSavings } from '../lib/monthlyInsightsUtils';
 import { computeNoSpendDays, computeSmallLeaks, computeTimeOfDay, computeTopPlaces } from '../lib/insights/habits';
 import { computeSplitSummary, computeGullakSources } from '../lib/insights/moneyFlows';
-import { dustyColor } from '../lib/colorUtils';
 import {
   RANGE_PRESETS, RangePreset, historyStartKey, presetRange, computeRangeSummary,
 } from '../lib/insights/dateRange';
@@ -104,7 +104,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
         const cat = categories.find((x) => x.id === c.id);
         return {
           id: c.id,
-          name: cat?.name || (c.id === 'others' ? 'Others' : 'Unknown'),
+          name: cat?.name || (c.id === 'others' ? UNCATEGORISED_NAME : 'Unknown'),
           amount: c.amount,
           percentage: summary.total > 0 ? Math.round((c.amount / summary.total) * 100) : 0,
           color: cat?.color || CHART_COLORS[index % CHART_COLORS.length],
@@ -294,49 +294,16 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
                 <Text accessibilityRole="header" style={[insightStyles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
                   By Category
                 </Text>
-                <View style={styles.donut}>
-                  <AnimatedCategoryDonut
-                    categories={slices}
-                    totalAmount={summary.total}
-                    topCategory={slices[0] ?? null}
-                    palette={CHART_COLORS}
-                    size={156}
-                    strokeWidth={22}
-                    isDark={isDark}
-                    textColorPrimary={colors.textPrimary}
-                    textColorSecondary={colors.textSecondary}
-                    triggerKey={`${start}_${end}`}
-                    isFocused
-                    selectedId={selectedCategoryId}
-                    onSelectCategory={setSelectedCategoryId}
-                  />
-                </View>
-                <View style={insightStyles.legendGrid}>
-                  {slices.map((s) => (
-                    <PressableOpacity
-                      activeOpacity={PRESS_DIM_OPACITY}
-                      key={s.id}
-                      disabled={!s.canOpen}
-                      onPress={() => openCategory(s.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${s.name}, ${formatCurrency(s.amount)}, ${s.percentage}%`}
-                      style={[insightStyles.legendItem, { opacity: !selectedCategoryId || selectedCategoryId === s.id ? 1 : 0.35 }]}
-                    >
-                      <View style={[insightStyles.legendDot, { backgroundColor: dustyColor(s.color) }]} />
-                      <View style={styles.legendText}>
-                        <Text style={[insightStyles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]} numberOfLines={2}>
-                          {s.name}
-                        </Text>
-                        <Text
-                          style={[insightStyles.legendSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
-                          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                        >
-                          {formatCurrency(s.amount)}  {s.percentage}%
-                        </Text>
-                      </View>
-                    </PressableOpacity>
-                  ))}
-                </View>
+                <CategoryBreakdownCard
+                  items={slices}
+                  total={summary.total}
+                  selectedId={selectedCategoryId}
+                  onSelect={setSelectedCategoryId}
+                  onOpen={(id) => {
+                    if (slices.find((s) => s.id === id)?.canOpen) openCategory(id);
+                  }}
+                  periodKey={`${start}_${end}`}
+                />
               </>
             ) : (
               <EmptyState
@@ -398,6 +365,4 @@ const styles = StyleSheet.create({
   hero: { marginTop: Spacing.surface },
   heroLine: { marginTop: Spacing.element, fontFamily: FontFamily.medium },
   cards: { marginTop: Spacing.surface },
-  donut: { alignItems: 'center' },
-  legendText: { flex: 1 },
 });

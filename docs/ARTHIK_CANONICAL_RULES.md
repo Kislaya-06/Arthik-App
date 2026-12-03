@@ -545,7 +545,7 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Status:** `APPROVED` (Owner approved on 2026-11-30)
 - **Canonical Definition:**
   1. **Range:** a start day and an end day, both included. The end is never after today. The start is never before the **history start** (sign-up day or the first entry's day, whichever is earlier). A preset (last 7 / 30 / 90 days, this calendar year) ends today and is cut at the history start. One day is a valid range.
-  2. **Totals:** counted spending, categories (no category = "Others") and counted income of the range, from the money ledger (`MNY-001`, `SPL-003`).
+  2. **Totals:** counted spending, categories (no category = "Uncategorised"; owner decision 2026-12-03, it was "Others", the name of a real category) and counted income of the range, from the money ledger (`MNY-001`, `SPL-003`).
   3. **Daily average:** `total spending / days of the range`, shown rounded to a rupee. Today counts as a day. Days before the history start are never in a range.
   4. **Comparison:** the same number of days immediately before the start. Hidden when those days begin before the history start. The percent is hidden when nothing was spent in them.
   5. **Estimated budget (Budget Mode only):** the range's days priced by `INS-004` / `BUD-009`, shown as information. There is **no** over / under budget verdict, warning or progress bar: a weekly or monthly budget can be spent on any of its days. Leftover from outside the range is not added.
@@ -555,6 +555,15 @@ This document is the **single authoritative canonical source of truth** for all 
   9. **Offline:** only data already on the phone is used (`OFL-001`). Before it is loaded the page shows loading, never ₹0.
 - **Code Enforcement:** `src/lib/insights/dateRange.ts`, `src/screens/DateRangeScreen.tsx`, `src/screens/insights/InsightsExtraSections.tsx` (range shared-expenses card)
 - **Verified By:** `tests/insightsDateRange.test.ts` (#1-#4). #5-#9 reuse helpers tested under their own rules (`INS-002`, `INS-004`, `INS-010`); the range screen itself has no render test.
+
+#### `INS-013`: Category Months
+- **Status:** `APPROVED` (Owner approved on 2026-12-03)
+- **Canonical Definition:**
+  1. **Months:** Category Detail shows the category's counted spending (`MNY-001`, `SPL-003`) in each of up to 6 calendar months, ending with the month of the last day the page opened with, never after today. Months before the **history start** (`INS-012`) are left out. With fewer than 2 months, or no spending in any of them, there is no chart.
+  2. **Average month:** total of the **finished** months divided by their number. A finished month with no spending counts as ₹0. The running month is drawn but is never in the average. With fewer than 2 finished months there is no average.
+  3. **Display only:** tapping a month shows that month's entries. It changes no money number.
+- **Code Enforcement:** `src/lib/insights/categoryMonths.ts`, `src/screens/CategoryDetailScreen.tsx`
+- **Verified By:** `tests/categoryMonths.test.ts`
 
 ---
 

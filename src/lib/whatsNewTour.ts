@@ -33,6 +33,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     body: 'One number per tile. Tap a tile with an arrow to open it. The Monthly tab also has a colour calendar of your costliest days.',
   },
   {
+    target: 'insights.category',
+    tab: 'Insights',
+    title: 'See a category over 6 months',
+    body: 'Tap a category, then tap it again to open it. You see what it cost in each month and your average month.',
+  },
+  {
     target: 'history.month',
     tab: 'History',
     title: 'Jump to any month',

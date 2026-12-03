@@ -260,16 +260,6 @@ export const LineHeight = {
   display: 42,
 } as const;
 
-/**
- * Letter spacing tokens (in pixels)
- * label: every small UPPERCASE label (section labels, form field labels, card captions such as
- * "TOTAL SPENT"). One value so all of them read with the same rhythm. Badges, chart labels and
- * fixed-size tiles keep their own tuned spacing (they are fixed shapes).
- */
-export const LetterSpacing = {
-  label: 0.8,
-} as const;
-
 /** Letter spacing of an amount: numbers of 20px and up sit 2% closer, smaller ones are untouched. */
 export const amountTracking = (fontSize: number): number => (fontSize >= 20 ? fontSize * -0.02 : 0);
 
@@ -354,7 +344,6 @@ export const Theme = {
   spacing: Spacing,
   fontSize: FontSize,
   lineHeight: LineHeight,
-  letterSpacing: LetterSpacing,
   fonts: FontFamily,
   controls: ControlHeight,
   motion: Motion,

@@ -16,6 +16,7 @@ import { useTheme } from '../store/themeStore';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { formatCurrency } from '../lib/formatters';
+import { UNCATEGORISED_NAME } from '../lib/insightsCommon';
 import { historyRowTimeLabel } from '../lib/historyRows';
 import { getDateOwner } from '../lib/budgetPeriods';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
@@ -261,7 +262,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     ? format(parseISO(expense.expense_date), 'd MMM yyyy')
     : '';
   const categoryColor = category?.color || (isIncome ? '#ADEBB3' : '#FF857A');
-  const categoryName = category?.name || (isRecoveryClass(expense) ? 'Money back' : isIncome ? 'Money Added' : 'Other');
+  const categoryName = category?.name || (isRecoveryClass(expense) ? 'Money back' : isIncome ? 'Money Added' : UNCATEGORISED_NAME);
   // The name people know the entry by, the same one History shows: the note, or the category without a note.
   const note = expense.note?.trim();
   const timeLabel = historyRowTimeLabel(expense.expense_date, expense.created_at);
