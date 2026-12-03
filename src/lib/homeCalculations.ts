@@ -378,7 +378,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
     label = activeFilter === 'Daily' ? 'Spent Today' : `${prefix} Spent`;
   } else if (isOver) {
     label = `${prefix} Budget Exceeded`;
-    subtext = `Exceeded ${prefix.toLowerCase()} limit by ${formatCurrency(overAmount)}`;
+    subtext = `Exceeded ${prefix.toLowerCase()} budget by ${formatCurrency(overAmount)}`;
     // Show the real income left (0 when it is used up), so the card never hides it.
     if (periodIncome > 0 && params.funding) subtext += ` + ${formatCurrency(remainingPeriodIncome)} income`;
   } else {
@@ -393,7 +393,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
       if (parts.length > 1) {
         subtext = parts.join(' + ');
       } else {
-        const poolDesc = activeFilter === 'Daily' ? 'daily allowance' : (activeFilter === 'All' ? 'total budget' : `budget${daysSuffix}`);
+        const poolDesc = activeFilter === 'Daily' ? 'daily budget' : (activeFilter === 'All' ? 'total budget' : `budget${daysSuffix}`);
         subtext = `of ${formatCurrency(budgetPool)} ${poolDesc}`;
       }
     } else if (externalDepositsInPeriod > 0) {
@@ -544,66 +544,6 @@ export const calculateExpenseTotals = (
   };
 };
 
-
-export interface HeroSubtextChip {
-  id: string;
-  text: string;
-  badgeText: string | null;
-  approxSize: number;
-}
-
-/** "Drawn ₹136 from Gullak": it already happened, so it is past tense (not "using"). */
-export const drawnFromGullakText = (amount: number): string =>
-  amount > 0 ? `drawn ₹${formatCurrency(amount).replace('₹', '')} from Gullak` : 'drawn from Gullak';
-
-/**
- * The small chips under the big hero number. The Gullak badge sits on the income chip. When there is no income
- * chip to carry it, Gullak gets its own chip: it never invents an income number (it used to say "₹0 income").
- */
-export function buildHeroSubtextChips(input: {
-  effectiveSubtext: string | null | undefined;
-  isBudgetModeEnabled: boolean;
-  isSpendingFromGullak: boolean;
-  gullakDrawnAmount: number;
-  periodIncome: number;
-}): HeroSubtextChip[] {
-  const { effectiveSubtext, isBudgetModeEnabled, isSpendingFromGullak, gullakDrawnAmount, periodIncome } = input;
-  const standalone = (): HeroSubtextChip => {
-    const drawn = drawnFromGullakText(gullakDrawnAmount);
-    const text = drawn.charAt(0).toUpperCase() + drawn.slice(1);
-    return { id: 'gullak_only', text, badgeText: null, approxSize: text.length };
-  };
-
-  if (!effectiveSubtext) {
-    return isBudgetModeEnabled && isSpendingFromGullak && gullakDrawnAmount > 0 ? [standalone()] : [];
-  }
-
-  const rawParts = effectiveSubtext.includes(' + ') ? effectiveSubtext.split(' + ') : [effectiveSubtext];
-  const items: HeroSubtextChip[] = rawParts.map((rawPart, index) => {
-    const trimmed = rawPart.trim();
-    const text = index > 0 && !trimmed.startsWith('+') ? `+${trimmed}` : trimmed;
-    const lower = text.toLowerCase();
-    const isIncomeChip = lower.includes('income');
-    const isGullakChip = lower.includes('gullak');
-
-    // When income is exhausted (e.g. "+₹0 income") and money was drawn from Gullak,
-    // do NOT display an invented "+₹0 income" chip — promote Gullak spending to its own standalone chip.
-    if (lower.includes('₹0 income') && isSpendingFromGullak && gullakDrawnAmount > 0) {
-      return standalone();
-    }
-
-    const showGullakSpending =
-      (isIncomeChip && isSpendingFromGullak) || (!periodIncome && isGullakChip && isSpendingFromGullak);
-
-    const badgeText = showGullakSpending ? drawnFromGullakText(gullakDrawnAmount) : null;
-    return { id: `${index}_${text}`, text, badgeText, approxSize: text.length + (badgeText ? badgeText.length + 6 : 0) };
-  });
-
-  if (isSpendingFromGullak && gullakDrawnAmount > 0 && !items.some((i) => i.badgeText || i.id === 'gullak_only')) items.push(standalone());
-
-  items.sort((a, b) => a.approxSize - b.approxSize);
-  return items;
-}
 
 export type UnifiedTxItem =
   | { kind: 'expense'; data: Expense; date: string; created_at: string }

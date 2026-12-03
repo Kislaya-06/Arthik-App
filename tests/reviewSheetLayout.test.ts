@@ -78,7 +78,7 @@ describe('ReviewSheet Layout & UI Invariants', () => {
   });
 
   it('has an optional note whose placeholder is the payee name saved when it is left empty', () => {
-    expect(src).toMatch(/NOTE \(OPTIONAL\)/);
+    expect(src).toMatch(/Note \(optional\)/);
     expect(src).toMatch(/placeholder=\{defaultNote\}/);
     expect(src).toMatch(/const note = noteText\.trim\(\) \|\| undefined;/);
   });

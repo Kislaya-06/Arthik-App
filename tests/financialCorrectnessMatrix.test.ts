@@ -420,7 +420,7 @@ describe('Financial Correctness Scenario Matrix', () => {
 
       expect(capacity.isExceeding).toBe(true);
       expect(capacity.maxSafeWeeklyAmount).toBe(Math.floor(14000 / (12 / 7))); // ~8166
-      expect(capacity.warningMessage).toContain('exceeds your available allowance');
+      expect(capacity.warningMessage).toContain('exceeds your available budget');
     });
   });
 

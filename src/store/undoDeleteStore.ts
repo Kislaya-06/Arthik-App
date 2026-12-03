@@ -5,6 +5,7 @@ import { registerStoreResetCallback } from './authStore';
  * History swipe-delete without a dialog: the row is hidden at once and the real delete waits UNDO_WINDOW_MS in
  * this store, so "Undo" can bring the row back with nothing sent to the server. One delete waits at a time: a new
  * one commits the previous one first. If the app closes inside the window nothing was deleted (safe side).
+ * Clear all in Notifications waits here too (its id is not a row, so History hides nothing for it).
  * Money checks (`removalCheck`) run before the row animates AND again in `commit`, so a delete that became
  * unsafe in the meantime is refused by the caller's commit.
  */

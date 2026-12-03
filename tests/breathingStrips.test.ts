@@ -91,8 +91,8 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
         savedDaysCount: 0,
         weeklyDailyBurnPace: 14,
       }) as any;
-      expect(el.props.leftTile.label).toBe('Safe daily pace');
-      expect(el.props.leftTile.value).toBe('₹450');
+      expect(el.props.leftTile.label).toBe('Days left');
+      expect(el.props.leftTile.subtext).toBe('₹450/day is safe');
     });
   });
 
@@ -113,14 +113,12 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
       // Verify takeaway text
       expect(JSON.stringify(el)).toContain('You are pacing well this week.');
       // Verify left tile label
-      expect(JSON.stringify(el)).toContain('Safe daily pace');
-      expect(JSON.stringify(el)).toContain('450');
-      expect(JSON.stringify(el)).toContain('/ day');
-      expect(JSON.stringify(el)).toContain('4 days left to pace safely');
+      expect(JSON.stringify(el)).toContain('₹450/day is safe');
+      expect((el as any).props.leftTile).toMatchObject({ label: 'Days left', value: '4', daysRing: { left: 4, total: 7 } });
       // INS-002: never an emoji in the text.
       expect(JSON.stringify(el)).not.toContain('🐷');
       // Verify right tile savings
-      expect(JSON.stringify(el)).toContain('Auto-saved to Gullak');
+      expect(JSON.stringify(el)).toContain('Added to Gullak');
       expect(JSON.stringify(el)).toContain('+₹300');
       expect(JSON.stringify(el)).toContain('Saved Days');
     });
@@ -139,7 +137,7 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
       }) as any;
 
       expect(JSON.stringify(el)).toContain('Warning: Exceeded weekly allowance.');
-      expect(JSON.stringify(el)).toContain('Budget exceeded\\nspend cautiously');
+      expect(JSON.stringify(el)).toContain('Over budget, spend with care');
       expect(JSON.stringify(el)).toContain('Saved Days');
     });
 
@@ -163,7 +161,7 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
   });
 
   describe('MonthlyBreathingStrip', () => {
-    it('renders budget mode with boosted income correctly', () => {
+    it('renders budget mode with the budget pace', () => {
       const el = MonthlyBreathingStrip({
         takeaway: { text: 'Great discipline this month.', status: 'mintGreen' as any },
         isBudgetMode: true,
@@ -173,16 +171,30 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
         transactionCount: 20,
         totalMonthSavings: 1500,
         savedDaysCount: 15,
-        addedIncome: 5000,
       }) as any;
 
       expect(JSON.stringify(el)).toContain('Great discipline this month.');
-      expect(JSON.stringify(el)).toContain('Safe daily pace');
-      expect(JSON.stringify(el)).toContain('800');
-      expect(JSON.stringify(el)).toContain('Incl. ₹5,000 income');
-      expect(JSON.stringify(el)).toContain('Auto-saved to Gullak');
+      expect(JSON.stringify(el)).toContain('₹800/day is safe');
+      expect(JSON.stringify(el)).toContain('Added to Gullak');
       expect(JSON.stringify(el)).toContain('+₹1,500');
       expect(JSON.stringify(el)).toContain('Saved Days');
+    });
+
+    it('INS-001: over the budget but within income never shows a safe pace', () => {
+      const base = {
+        takeaway: { text: 'x', status: 'neutral' as any }, isBudgetMode: true, safeDailyPace: 0,
+        remainingDays: 4, transactionCount: 5, savedDaysCount: 0,
+      };
+      const strips = (current: boolean, over: number) => [
+        WeeklyBreathingStrip({ ...base, isCurrentWeek: current, totalWeekSavings: 0, overWithinIncome: over }) as any,
+        MonthlyBreathingStrip({ ...base, isCurrentMonth: current, totalMonthSavings: 0, overWithinIncome: over }) as any,
+      ];
+      for (const el of [...strips(true, 744), ...strips(false, 744)]) {
+        expect(el.props.leftTile.subtext).toBe('Over budget, within income');
+      }
+      expect(strips(true, 744)[0].props.leftTile.accessibilityLabel).toBe('4 days left. Over budget, within income.');
+      // The budget is used to the last rupee: no "₹0/day is safe".
+      for (const el of strips(true, 0)) expect(el.props.leftTile.subtext).toBe('Budget used up');
     });
 
     it('renders finalized month within budget', () => {
@@ -222,7 +234,7 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
       expect(JSON.stringify(el)).toContain('Net saved');
       expect(JSON.stringify(el)).toContain('+₹54k');
       expect(JSON.stringify(el)).toContain('₹1.2L in, ₹66k out');
-      expect(JSON.stringify(el)).toContain('Savings & Gullak');
+      expect(JSON.stringify(el)).toContain('Gullak');
       expect(JSON.stringify(el)).toContain('+₹12,000');
       expect(JSON.stringify(el)).toContain('18% saved');
     });

@@ -2,7 +2,7 @@
  * Faster adding: "repeat a recent entry" (long-press +) and the category picked for you on the Add screen.
  */
 import { describe, it, expect } from 'vitest';
-import { recentRepeatables, suggestCategoryForNow, QuickAddRow } from '../src/lib/quickAdd';
+import { recentRepeatables, suggestCategoryForNow, lastPaymentFor, pinnedFirst, QuickAddRow } from '../src/lib/quickAdd';
 
 const row = (id: string, createdAt: string, extra: Partial<QuickAddRow> = {}): QuickAddRow => ({
   id,
@@ -75,3 +75,23 @@ describe('suggestCategoryForNow', () => {
     expect(suggestCategoryForNow(rows, now)).toBeNull();
   });
 });
+
+describe('lastPaymentFor / pinnedFirst', () => {
+  const row = (id: string, category_id: string, payment_mode: 'cash' | 'upi' | 'card', created_at: string) =>
+    ({ id, category_id, payment_mode, created_at, amount: 10, expense_date: created_at.slice(0, 10) });
+
+  it('takes the newest entry of that category, and nothing without one', () => {
+    const rows = [row('1', 'food', 'card', '2026-12-01T10:00:00Z'), row('2', 'food', 'cash', '2026-12-02T10:00:00Z'), row('3', 'bus', 'upi', '2026-12-03T10:00:00Z')];
+    expect(lastPaymentFor(rows, 'food')).toBe('cash');
+    expect(lastPaymentFor(rows, 'rent')).toBeNull();
+    expect(lastPaymentFor(rows, null)).toBeNull();
+  });
+
+  it('moves one item to the front and keeps the rest in order', () => {
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(pinnedFirst(list, 'c').map((i) => i.id)).toEqual(['c', 'a', 'b']);
+    expect(pinnedFirst(list, 'x')).toBe(list);
+    expect(pinnedFirst(list, null)).toBe(list);
+  });
+});
+

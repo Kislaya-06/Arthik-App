@@ -16,19 +16,20 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
 import { HeaderBackButton } from '../components/ui/HeaderBackButton';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
-import User from 'lucide-react-native/icons/user';
 import { useAuthStore } from '../store/authStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCategoryStore } from '../store/categoryStore';
 import { useExpenseStore } from '../store/expenseStore';
 import { useTheme } from '../store/themeStore';
 import { AuthFormField } from '../components/ui/AuthFormField';
+import { toFriendlyMessage } from '../lib/friendlyError';
 import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import {
   clampNameInput,
   calculateNameLength,
   validateProfileName,
   MAX_PROFILE_NAME_LENGTH,
+  NAME_TOO_LONG,
 } from '../lib/profileUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProfileSetup'>;
@@ -73,6 +74,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
   const [lastName, setLastName] = useState('');
   const [firstNameError, setFirstNameError] = useState(false);
   const [nameLimitError, setNameLimitError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Enter on the first name moves to the last name.
   const lastNameInputRef = useRef<TextInput>(null);
@@ -85,7 +87,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
     const res = clampNameInput(t, lastName, 'first');
     setFirstName(res.text);
     if (res.limitReached) {
-      setNameLimitError(`Maximum ${MAX_PROFILE_NAME_LENGTH} characters allowed. Cannot write more.`);
+      setNameLimitError(NAME_TOO_LONG);
     } else {
       setNameLimitError(null);
     }
@@ -95,7 +97,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
     const res = clampNameInput(t, firstName, 'last');
     setLastName(res.text);
     if (res.limitReached) {
-      setNameLimitError(`Maximum ${MAX_PROFILE_NAME_LENGTH} characters allowed. Cannot write more.`);
+      setNameLimitError(NAME_TOO_LONG);
     } else {
       setNameLimitError(null);
     }
@@ -114,6 +116,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
     }
     setFirstNameError(false);
     setNameLimitError(null);
+    setSaveError(null);
     setLoading(true);
 
     try {
@@ -127,6 +130,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
       });
     } catch (e) {
       if (__DEV__) console.error('Profile update error:', e);
+      setSaveError(toFriendlyMessage(e, 'Could not save your name. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -146,33 +150,6 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
         >
           {/* Back arrow */}
           <HeaderBackButton style={[styles.backBtn, { marginTop: Spacing.block }]} />
-
-          {/* Progress Row */}
-          <View style={styles.progressRow}>
-            <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>Profile setup</Text>
-            <Text style={[styles.progressStep, { color: colors.isDark ? colors.mintGreenDark : colors.mintText }]}>Step 1 of 1</Text>
-          </View>
-
-          {/* Progress Bar */}
-          <View style={[styles.progressBarBg, { backgroundColor: colors.borderSubtle }]}>
-            <View style={[styles.progressBarFill, { backgroundColor: colors.mint }]} />
-          </View>
-
-          {/* Avatar */}
-          <View style={styles.avatarSection}>
-            {/* Placeholder only: Arthik has no profile photo upload, so nothing here is tappable. */}
-            <View style={styles.avatarWrapper} accessible={false} importantForAccessibility="no-hide-descendants">
-              <View style={[
-                styles.avatarOuter, 
-                { 
-                  backgroundColor: colors.cardSubtle,
-                  borderColor: isDark ? colors.card : colors.white
-                }
-              ]}>
-                <User size={48} color={colors.textTertiary} />
-              </View>
-            </View>
-          </View>
 
           {/* Heading */}
           <Text style={[styles.heading, { color: colors.textPrimary }]}>Tell us about you</Text>
@@ -236,6 +213,11 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* CTA Button */}
           <View style={styles.ctaContainer}>
+            {saveError && (
+              <Text accessibilityLiveRegion="polite" style={[styles.saveError, { color: colors.coralText }]}>
+                {saveError}
+              </Text>
+            )}
             <AnimatedButton
               disabled={loading}
               style={[
@@ -272,62 +254,8 @@ const styles = StyleSheet.create({
   },
 
   // Progress
-  progressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: Spacing.section,
-  },
-  progressLabel: {
-    fontSize: FontSize.bodySmall,
-    color: '#8A8FA3',
-    fontFamily: FontFamily.semibold,
-  },
-  progressStep: {
-    fontSize: FontSize.caption,
-    color: '#7FBF9E',
-    fontFamily: FontFamily.semibold,
-  },
-  progressBarBg: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E0E2E8',
-    marginTop: Spacing.group,
-    width: '100%',
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#B8E0C8',
-    width: '100%',
-  },
 
   // Avatar
-  avatarSection: {
-    alignItems: 'center',
-    marginTop: Spacing.gutter,
-  },
-  avatarWrapper: {
-    position: 'relative',
-    width: 112,
-    height: 112,
-  },
-  avatarOuter: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: '#E5E7ED',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    shadowColor: '#1A2B4C',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-  },
 
   // Heading
   heading: {
@@ -402,7 +330,14 @@ const styles = StyleSheet.create({
   // CTA
   ctaContainer: {
     marginTop: 'auto',
-    paddingTop: Spacing.section,
+    paddingTop: Spacing.gutter,
+  },
+  saveError: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
+    textAlign: 'center',
+    marginBottom: Spacing.group,
   },
   ctaBtn: {
     borderRadius: BorderRadius.pill,

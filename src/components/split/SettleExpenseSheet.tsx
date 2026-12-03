@@ -5,7 +5,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { format } from 'date-fns/format';
 import * as Haptics from 'expo-haptics';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
-import { AppButton } from '../ui/AppButton';
+import { SlideToConfirm } from '../ui/SlideToConfirm';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useTheme } from '../../store/themeStore';
 import { recordMoneyBack } from '../../store/expense/moneyBack';
@@ -101,13 +101,11 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
       footer={
         <View style={styles.footerWrap}>
           {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
-          <AppButton
-            label={`Confirm paid, ${formatCurrency(settleAmount)}`}
-            variant="primary"
-            size="cta"
+          <SlideToConfirm
+            label="Slide to mark as paid"
             loading={busy}
             disabled={settleAmount <= 0}
-            onPress={handleConfirm}
+            onConfirm={handleConfirm}
           />
         </View>
       }

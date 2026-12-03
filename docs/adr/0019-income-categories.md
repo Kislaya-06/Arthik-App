@@ -16,7 +16,7 @@ Accepted (22 October 2026). Canonical rules: `CAT-004` (new), `CAT-001` and `TXN
 5. **Top-up money lands in "Other Income".** "Added to balance" (the not-enough-money guard) uses `FALLBACK_INCOME_CATEGORY_NAME`, or the first income category if that one is gone. The Pure Mode auto-balance income keeps `category_id = null` (`PUR-001`).
 6. **One Manage Categories screen** with an `Expense | Income` toggle. The Add button creates a category on the visible side. Income categories use their own icon set.
 7. **Seeding.** `handle_new_user()` seeds 7 expense and 5 income categories (Salary, Freelance, Interest, Gift, Other Income). Existing users get the 5 income categories once from migration `20261022120000_income_categories.sql`.
-8. **Deletion is unchanged (`CAT-002`).** A category with transactions cannot be deleted. We did NOT add "move to Other on delete".
+8. **Deletion is unchanged (`CAT-002`).** A category with transactions cannot be deleted. We did NOT add "move to Other on delete". (Amended 2026-12-03, owner approved: the user can move all entries to another category of the same side in one confirmed step and then delete the empty one, `CAT-002` point 3. "Teach Format" now reads "Help us read this" on screen.)
 
 ## Consequences
 - Direction still comes only from `type` (`TXN-001`). A category never changes any amount, balance or budget.

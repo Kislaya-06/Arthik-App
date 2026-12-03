@@ -186,7 +186,7 @@ describe('weekly and monthly recaps', () => {
       ctx({ profile: 'gullak', cadence: 'weekly', period: { cadence: 'weekly', budget: 7000, spent: 5200, remaining: 1800, isOver: false, overBy: 0 } })
     );
     expect(under.title).toBe('Week wrap: ₹5,200 of ₹7,000');
-    expect(under.body).toBe('₹1,800 left — it moves to your Gullak tonight.');
+    expect(under.body).toBe('₹1,800 left. It moves to your Gullak tonight.');
     const over = weeklyRecapCopy(
       ctx({ profile: 'gullak', cadence: 'weekly', period: { cadence: 'weekly', budget: 7000, spent: 7400, remaining: 0, isOver: true, overBy: 400 } })
     );
@@ -302,19 +302,19 @@ describe('hygiene of every message', () => {
 describe('in-app event copy', () => {
   it('over the daily limit: factual, and never promises how the overspend is deducted', () => {
     const c = limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 620, budget: 500, remaining: 0 });
-    expect(c.title).toBe("Over today's limit");
-    expect(c.body).toBe("₹620 spent of ₹500 — ₹120 over. Today won't add to your Gullak.");
+    expect(c.title).toBe("Over today's budget");
+    expect(c.body).toBe("₹620 spent of ₹500, ₹120 over. Today won't add to your Gullak.");
     expect(c.body).not.toMatch(/deduct|taken from|lose/i);
   });
   it('over limit with income and gullak breakdown when covered by waterfall', () => {
     const withBoth = limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 800, budget: 500, remaining: 0, incomeCovered: 100, gullakCovered: 200 });
-    expect(withBoth.body).toBe("₹300 over limit: ₹100 covered from Income, ₹200 drawn from Gullak.");
+    expect(withBoth.body).toBe("₹300 over budget: ₹100 covered from Income, ₹200 drawn from Gullak.");
 
     const withIncomeOnly = limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 800, budget: 500, remaining: 0, incomeCovered: 300, gullakCovered: 0 });
-    expect(withIncomeOnly.body).toBe("₹300 over limit: covered from your Income.");
+    expect(withIncomeOnly.body).toBe("₹300 over budget: covered from your Income.");
 
     const withGullakOnly = limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 800, budget: 500, remaining: 0, incomeCovered: 0, gullakCovered: 300 });
-    expect(withGullakOnly.body).toBe("₹300 over limit: drawn from your Gullak.");
+    expect(withGullakOnly.body).toBe("₹300 over budget: drawn from your Gullak.");
   });
   it('NOT-001: spending exactly the budget says "used up", never "₹0 over"', () => {
     expect(limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 250, budget: 250, remaining: 0 })).toEqual({
@@ -329,11 +329,11 @@ describe('in-app event copy', () => {
       "This month's budget is used up"
     );
     // One paisa over is a real overspend and keeps the "over" wording.
-    expect(limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 250.01, budget: 250, remaining: 0 }).title).toBe("Over today's limit");
+    expect(limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 250.01, budget: 250, remaining: 0 }).title).toBe("Over today's budget");
   });
   it('over a weekly / monthly budget', () => {
     expect(limitCopy({ kind: 'exceeded', cadence: 'weekly', spent: 7400, budget: 7000, remaining: 0 }).title).toBe("Over this week's budget");
-    expect(limitCopy({ kind: 'exceeded', cadence: 'monthly', spent: 32000, budget: 30000, remaining: 0 }).body).toBe('₹32,000 of ₹30,000 — ₹2,000 over.');
+    expect(limitCopy({ kind: 'exceeded', cadence: 'monthly', spent: 32000, budget: 30000, remaining: 0 }).body).toBe('₹32,000 of ₹30,000, ₹2,000 over.');
   });
   it('80% warnings carry what is left (and days to go for weekly / monthly)', () => {
     expect(limitCopy({ kind: 'warning', cadence: 'daily', spent: 400, budget: 500, remaining: 100 })).toEqual({
@@ -344,7 +344,7 @@ describe('in-app event copy', () => {
     expect(limitCopy({ kind: 'warning', cadence: 'weekly', spent: 5600, budget: 7000, remaining: 1400, remainingDays: 1 }).body).toBe('₹1,400 left · 1 day to go.');
   });
   it('rollover and budget-updated', () => {
-    expect(rolloverCopy('daily', 320)).toEqual({ title: '₹320 added to your Gullak', body: "From yesterday's unspent allowance." });
+    expect(rolloverCopy('daily', 320)).toEqual({ title: '₹320 added to your Gullak', body: "From yesterday's unspent budget." });
     expect(rolloverCopy('weekly', 1800).body).toBe("From last week's unspent budget.");
     expect(budgetUpdatedCopy(600)).toEqual({ title: 'Daily budget updated', body: '₹600 per day is active from today.' });
   });

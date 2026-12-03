@@ -19,6 +19,8 @@ export const styles = StyleSheet.create({
   // Header
   headerRow: {
     flexDirection: 'row',
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     justifyContent: 'space-between',
     alignItems: 'center',
   },
@@ -27,17 +29,10 @@ export const styles = StyleSheet.create({
     marginRight: 14,
     justifyContent: 'center',
   },
-  helloText: {
-    fontSize: FontSize.titleMedium,
-    lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.medium,
-  },
   nameText: {
-    fontSize: FontSize.display,
-    lineHeight: LineHeight.display,
+    fontSize: FontSize.titleLarge,
+    lineHeight: LineHeight.titleLarge,
     fontFamily: FontFamily.heading,
-    marginTop: -4,
-    includeFontPadding: false,
   },
   headerActions: {
     flexDirection: 'row',
@@ -124,8 +119,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: Spacing.block,
-    paddingBottom: Spacing.element,
+    marginTop: Spacing.gutter,
     zIndex: 10,
   },
   sectionTitle: {
@@ -139,33 +133,33 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 2,
     paddingHorizontal: 4,
+    marginRight: -8, // padding + empty edge of the chevron icon: its tip meets the edge of the list
   },
   historyAffordanceText: {
     fontSize: FontSize.caption,
     lineHeight: LineHeight.caption,
     fontFamily: FontFamily.semibold,
   },
-  viewportSlotLine: {
-    height: StyleSheet.hairlineWidth,
-    marginBottom: Spacing.micro,
-  },
 
   // Rows block (clips row shadows/edges to the block, same as before)
   recentTxViewport: {
     overflow: 'hidden',
   },
+  // Same look as a History day heading
+  dayHeading: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.semibold,
+    marginTop: Spacing.group, // clears the fade at the top of the list
+  },
+  dayHeadingNext: {
+    marginTop: Spacing.block,
+  },
 
   // Empty state
   emptyState: {
-    alignItems: 'center',
-    marginTop: 40,
+    marginTop: Spacing.gutter,
     paddingBottom: Spacing.surface,
     paddingHorizontal: Spacing.gutter,
-  },
-  emptyText: {
-    fontSize: FontSize.bodySmall,
-    lineHeight: LineHeight.bodySmall,
-    fontFamily: FontFamily.medium,
-    textAlign: 'center',
   },
 });

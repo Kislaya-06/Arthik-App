@@ -114,7 +114,7 @@ export function computeYearlyGullakMilestones(
         nextTierName = MILESTONES[i + 1].name;
         nextTierAmount = MILESTONES[i + 1].amount;
       } else {
-        nextTierName = 'Max Milestone Unlocked! 🎉';
+        nextTierName = 'Top milestone reached';
         nextTierAmount = MILESTONES[i].amount;
       }
     } else {

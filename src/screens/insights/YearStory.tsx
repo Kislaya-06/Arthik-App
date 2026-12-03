@@ -22,8 +22,10 @@ import { AppButton } from '../../components/ui/AppButton';
 import { GradientIconBadge } from '../../components/GradientIconBadge';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 import { useTheme } from '../../store/themeStore';
-import { amountTracking, BorderRadius, FontFamily, FontSize, LetterSpacing, ScreenHue, Spacing } from '../../config/theme';
+import { amountTracking, BorderRadius, FontFamily, FontSize, ScreenHue, Spacing } from '../../config/theme';
 import { formatCurrency } from '../../lib/formatters';
+import { UNCATEGORISED_NAME } from '../../lib/insightsCommon';
+import { VisualArea, YearStoryVisual } from './YearStoryVisuals';
 import type { YearStorySlide } from '../../lib/insights/yearStory';
 import type { Category } from '../../store/categoryStore';
 
@@ -77,6 +79,8 @@ export const YearStoryBanner: React.FC<{ year: number; onPress: () => void }> = 
 
 // ─── Slides ─────────────────────────────────────────────────────────────────
 
+const categoryName = (categories: Category[], id: string) => categories.find((c) => c.id === id)?.name ?? UNCATEGORISED_NAME;
+
 function slideText(s: YearStorySlide, year: number, categories: Category[]): { label: string; big: string; line: string } {
   switch (s.kind) {
     case 'totals':
@@ -88,7 +92,7 @@ function slideText(s: YearStorySlide, year: number, categories: Category[]): { l
     case 'topCategory':
       return {
         label: 'Your top category',
-        big: categories.find((c) => c.id === s.categoryId)?.name ?? 'Other',
+        big: categoryName(categories, s.categoryId),
         line: `${formatCurrency(s.amount)}, ${Math.round(s.share * 100)}% of spending`,
       };
     case 'topPlace':
@@ -128,6 +132,7 @@ export const YearStoryModal: React.FC<ModalProps> = ({ visible, year, slides, ca
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
+  const [area, setArea] = useState<VisualArea | null>(null);
   const dragY = useSharedValue(0);
   const ink = colors.forestGreen;
   const last = slides.length - 1;
@@ -186,7 +191,7 @@ export const YearStoryModal: React.FC<ModalProps> = ({ visible, year, slides, ca
               ))}
             </View>
             <View style={styles.topRow}>
-              <Text style={[styles.yearTag, { color: ink }]}>{year} IN ARTHIK</Text>
+              <Text style={[styles.yearTag, { color: ink }]}>{year} in Arthik</Text>
               <PressableOpacity
                 activeOpacity={PRESS_DIM_OPACITY}
                 onPress={close}
@@ -211,14 +216,28 @@ export const YearStoryModal: React.FC<ModalProps> = ({ visible, year, slides, ca
                 {t.big}
               </Text>
               <Text style={[styles.slideLine, { color: ink }]} maxFontSizeMultiplier={1.3}>{t.line}</Text>
+              <View
+                style={styles.visual}
+                onLayout={(e) => {
+                  const { width: w, height: h } = e.nativeEvent.layout;
+                  setArea((a) => (a?.width === w && a.height === h ? a : { width: w, height: h }));
+                }}
+              >
+                {area && <YearStoryVisual
+                  area={area}
+                  slide={slide}
+                  categoryName={(id) => categoryName(categories, id)}
+                  recap={slide.kind === 'closing' ? slides.slice(0, last).map((s) => slideText(s, year, categories)) : []}
+                />}
+              </View>
             </Animated.View>
 
             <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.gutter }]}>
               {index === last ? (
                 <AppButton label="Done" onPress={close} size="cta" variant="secondary" />
-              ) : (
+              ) : index === 0 ? (
                 <Text style={[styles.hint, { color: ink }]}>Tap to continue</Text>
-              )}
+              ) : null}
             </View>
           </Animated.View>
         </GestureDetector>
@@ -251,8 +270,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.gutter,
     marginTop: Spacing.block,
   },
-  yearTag: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, letterSpacing: LetterSpacing.label },
-  slideBody: { flex: 1, justifyContent: 'center', paddingHorizontal: Spacing.gutter },
+  yearTag: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
+  slideBody: { flex: 1, paddingHorizontal: Spacing.gutter, paddingTop: Spacing.section },
+  visual: { flex: 1, marginTop: Spacing.section, marginBottom: Spacing.gutter },
   slideLabel: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.medium },
   slideBig: { fontSize: FontSize.display, letterSpacing: amountTracking(FontSize.display), lineHeight: 42, fontFamily: FontFamily.bold, marginTop: Spacing.element },
   slideLine: { fontSize: FontSize.body, fontFamily: FontFamily.medium, marginTop: Spacing.group, opacity: 0.85 },

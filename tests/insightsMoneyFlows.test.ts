@@ -2,6 +2,7 @@
  * Money with others & Gullak for Insights: split summary, INS-010 (where Gullak money came from),
  * INS-011 (best and worst month).
  */
+import { countedDays } from './helpers/countedDays';
 import { describe, it, expect } from 'vitest';
 import { computeSplitSummary, computeGullakSources, computeBestWorstMonth } from '../src/lib/insights/moneyFlows';
 import type { AllowanceHistory } from '../src/money/budgetAllowance';
@@ -110,7 +111,8 @@ describe('computeBestWorstMonth (INS-011)', () => {
   });
 
   it('budget money comes from the plan history (INS-004)', () => {
-    const h: AllowanceHistory = { ...pure, planChanges: [change('2026-01-01', true, 100), change('2026-02-01', false)], isAutoRenew: true };
+    const planChanges = [change('2026-01-01', true, 100), change('2026-02-01', false)];
+    const h: AllowanceHistory = { ...pure, planChanges, dailyRecords: countedDays(planChanges, '2026-01-01', '2026-03-14'), isAutoRenew: true };
     const r = computeBestWorstMonth([exp('2026-02-10', 100)], [], h, 2026, '2026-03-15')!;
     expect(r.best).toMatchObject({ monthKey: '2026-01-01', inflow: 3100 }); // Jan: 31 budget days
     expect(r.worst).toMatchObject({ monthKey: '2026-02-01', inflow: 0, moneyLeft: -100 });

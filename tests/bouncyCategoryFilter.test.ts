@@ -528,7 +528,8 @@ describe('BouncyCategoryFilter: list update waits for the highlight to LAND (no 
     const Item = item.type.type ?? item.type;
     const rendered = renderHook((pr: any) => Item(pr), item.props).result.current;
     const wrapper = rendered.props.children.props.children;
-    const [, inactive, active] = wrapper.props.children;
+    const [, layers] = wrapper.props.children;
+    const [inactive, active] = renderHook((pr: any) => layers.type(pr), layers.props).result.current.props.children;
     const io = inactive.props.style.find((st: any) => st && 'opacity' in st).opacity;
     const ao = active.props.style.find((st: any) => st && 'opacity' in st).opacity;
     expect(io).toBe(1);

@@ -14,10 +14,10 @@ The owner approved each point (grilling session, 22–23 Nov 2026):
 
 1. **One Money Scope module.** `src/money/scopeMoney.ts` exposes two functions:
    - `heroMoney(snapshot, { filter, today, todayRecord, userCreatedAt })`: every Home hero number (the `calculatePeriodSummary` result, today's budget / spent / remaining, the running budget period, and the details-sheet numbers).
-   - `allowanceCardMoney(snapshot, { today, todayMetrics })`: the Savings allowance card (budget, spent, remaining, over, progress, who paid the overspend).
+   - `allowanceCardMoney(snapshot, { today, todayMetrics })`: the running budget, first for the Savings allowance card (removed 3 Dec 2026, ADR 0027 point 11), now for Add Transaction's budget line (budget, spent, remaining, over, progress, who paid the overspend).
    Two functions rather than one, because Home and Savings ask different questions; forcing one return shape would change figures.
 2. **A pure move.** Refactor Mode (AGENTS §19): every figure stays byte-for-byte the same. `tests/scopeMoney.test.ts` runs the old screen chains (copied verbatim, including the store's `getAvailableIncomeBalance()`) against the module for 8 scenarios × 4 pills and the Savings card.
-3. **Numbers only.** Copy stays in the screens (`filterDateLabel`, `carryNote`, card titles) and in `buildHeroDetails`. The two strings `calculatePeriodSummary` already returns (`primaryLabel`, `primarySubtext`) pass through unchanged.
+3. **Numbers only.** Copy stays in the screens (`filterDateLabel`, `carryNote`, card titles) and in `buildHeroDetails`. The two strings `calculatePeriodSummary` already returns (`primaryLabel`, `primarySubtext`) pass through unchanged. Since 3 Dec 2026 the Home card no longer shows these two strings; its Budget Mode words come from `src/lib/heroCardCopy.ts`.
 4. **Inputs are passed in.** A plain `MoneySnapshot` (the store objects), built by `useMoneySnapshot()`. The available income balance is read from the same waterfall instead of the hidden global (a test proves the two match). `todayRecord` / `todayMetrics` still come from the store's `getTodayRecord()`, which owns the §8.1 / FIN-16 rules.
 5. **No extra work on a pill switch.** The parts that do not depend on the pill (ledger, waterfall, period summary, carry) are kept for the last snapshot; a test checks that switching pills does not read the ledger again.
 6. **Old helpers stay.** `calculatePeriodSummary`, `computeWaterfallFromState`, `summarizeScope` and `getCurrentPeriodSummary` keep their exports and tests; the module calls them.

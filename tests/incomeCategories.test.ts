@@ -53,9 +53,10 @@ describe('Income categories (CAT-004)', () => {
     expect(mig).toMatch(/WHERE NOT EXISTS \([\s\S]*?c\.kind = 'income'/);
   });
 
-  it('category deletion protection is unchanged (CAT-002): a used category cannot be deleted', () => {
+  it('a used category is never deleted while it has entries (CAT-002): move them first, then delete', () => {
     const src = read('src/screens/ManageCategoriesScreen.tsx');
-    expect(src).toMatch(/if \(count > 0\) \{[\s\S]*?"Cannot Delete"/);
+    expect(src).toMatch(/if \(count > 0\) \{[\s\S]*?setMoveFrom\(from\);\s*return;/);
+    expect(src).toMatch(/if \(!useExpenseStore\.getState\(\)\.expenses\.some\(\(e\) => e\.category_id === from\.id\)\) await deleteCategory\(from\.id\)/);
   });
 
   it('Manage Categories shows one side at a time with an Expense | Income toggle', () => {

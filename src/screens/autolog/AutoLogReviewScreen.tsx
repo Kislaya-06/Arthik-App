@@ -1,5 +1,5 @@
 import { toFriendlyMessage } from '../../lib/friendlyError';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -27,7 +27,10 @@ import { Body, Card, ScreenHeader } from '../../components/autolog/AutoLogUi';
 import { ReviewSheet } from '../../components/autolog/ReviewSheet';
 import * as db from '../../features/autoLog/db';
 import * as service from '../../features/autoLog/service';
-import { ignoreEvent, discardEvent } from '../../features/autoLog/reviews';
+import { ignoreEvent, discardEvent, setEventCategory } from '../../features/autoLog/reviews';
+import { useCategoryStore, categoriesOfKind } from '../../store/categoryStore';
+import { useExpenseStore } from '../../store/expenseStore';
+import { pickQuickCategories, type QuickCategory } from '../../lib/quickCategoryPick';
 import { useAutoLogStore } from '../../features/autoLog/store';
 import { accountLabelFromKey, dateTime, directionWord, eventTitle, money, reviewLabelFor } from '../../features/autoLog/copy';
 import type { AutoLogEvent, TrackedAccount } from '../../features/autoLog/types';
@@ -38,6 +41,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AutoLogReview'>;
 const ACTION_WIDTH = 84;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const ROW_CLOSE = LinearTransition.duration(250);
+const NONE: QuickCategory[] = [];
 
 function project(velocity: number, decelerationRate = 0.998) {
   'worklet';
@@ -55,6 +59,10 @@ interface ReviewCardItemProps {
   onReview: (item: AutoLogEvent) => void;
   onIgnoreSimilar: (item: AutoLogEvent) => void;
   onDelete: (item: AutoLogEvent) => void;
+  /** Category buttons for a transaction that is logged and only misses its category. */
+  quick: QuickCategory[];
+  saving: boolean;
+  onPick: (item: AutoLogEvent, category: QuickCategory) => void;
 }
 
 const ReviewCardItem = React.memo<ReviewCardItemProps>(({
@@ -63,6 +71,9 @@ const ReviewCardItem = React.memo<ReviewCardItemProps>(({
   onReview,
   onIgnoreSimilar,
   onDelete,
+  quick,
+  saving,
+  onPick,
 }) => {
   const { colors, isDark } = useTheme();
   const [swipedOpen, setSwipedOpen] = useState(false);
@@ -166,10 +177,10 @@ const ReviewCardItem = React.memo<ReviewCardItemProps>(({
           <Card style={{ marginBottom: 0 }}>
             <View style={styles.rowTop}>
               <Text style={[styles.amount, { color: colors.textPrimary }]}>{money(item.amount)}</Text>
-              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}> — {eventTitle(item)}</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>{eventTitle(item)}</Text>
             </View>
             <Text style={[styles.sub, { color: colors.textSecondary }]}>
-              {[directionWord(item), acc, dateTime(item.occurredAt)].filter(Boolean).join(' — ')}
+              {[directionWord(item), acc, dateTime(item.occurredAt)].filter(Boolean).join(', ')}
             </Text>
             <View style={styles.chip}>
               <Text style={[styles.chipText, { color: colors.coralText }]}>{reviewLabelFor(item)}</Text>
@@ -195,6 +206,15 @@ const ReviewCardItem = React.memo<ReviewCardItemProps>(({
                   />
                 </View>
               </>
+            ) : quick.length > 0 ? (
+              // Already logged, only the category is missing: two likely ones right here.
+              <View style={[styles.row2, { gap: Spacing.element }]}>
+                {quick.map((c) => (
+                  <AppButton key={c.id} label={c.name} variant="outline" size="compact" style={{ flex: 1 }}
+                    disabled={saving} onPress={() => onPick(item, c)} />
+                ))}
+                <AppButton label="More" size="compact" disabled={saving} onPress={handleReviewPress} />
+              </View>
             ) : (
               <AppButton
                 label="Review"
@@ -294,6 +314,39 @@ export const AutoLogReviewScreen: React.FC<Props> = ({ navigation }) => {
     [load]
   );
 
+  // CAT-004: only categories of the entry's own side; expense ones are the user's most used.
+  const categories = useCategoryStore((s) => s.categories);
+  const expenses = useExpenseStore((s) => s.expenses);
+  const quickByKind = useMemo(() => {
+    const real = categories.filter((c) => !c.isPlaceholder);
+    return {
+      expense: pickQuickCategories(expenses, categoriesOfKind(real, 'expense'), 2),
+      income: categoriesOfKind(real, 'income').slice(0, 2).map((c) => ({ id: c.id, name: c.name })),
+    };
+  }, [categories, expenses]);
+
+  // One write at a time: a second tap can never save twice.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const handlePick = useCallback(
+    async (item: AutoLogEvent, category: QuickCategory) => {
+      if (savingRef.current) return;
+      savingRef.current = true;
+      setSaving(true);
+      try {
+        await setEventCategory(item, category.id, false);
+        flash(`Saved as ${category.name}`);
+        await load();
+      } catch (e: any) {
+        flash(toFriendlyMessage(e, 'Could not save the category'));
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    },
+    [load]
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: AutoLogEvent }) => (
       <ReviewCardItem
@@ -302,9 +355,12 @@ export const AutoLogReviewScreen: React.FC<Props> = ({ navigation }) => {
         onReview={(ev) => setActive(ev)}
         onIgnoreSimilar={handleIgnoreSimilar}
         onDelete={handleDeleteItem}
+        quick={item.status === 'logged' && item.needsCategory ? quickByKind[item.direction === 'credit' ? 'income' : 'expense'] : NONE}
+        saving={saving}
+        onPick={handlePick}
       />
     ),
-    [accounts, handleIgnoreSimilar, handleDeleteItem]
+    [accounts, handleIgnoreSimilar, handleDeleteItem, quickByKind, saving, handlePick]
   );
 
   return (
@@ -395,7 +451,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.micro },
   chip: { alignSelf: 'flex-start', marginTop: Spacing.element },
   chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
-  row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
+  row2: { flexDirection: 'row', gap: Spacing.element, marginTop: Spacing.group },
   empty: { paddingTop: EMPTY_STATE_TOP_OFFSET },
   toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.element },
   headerClearBtn: { padding: Spacing.element },

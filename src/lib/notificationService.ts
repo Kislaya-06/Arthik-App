@@ -271,7 +271,7 @@ export function migrateLegacyNotifications(): Promise<void> {
  * hand them to `onArchive` so they can also be kept in the in-app bell.
  */
 export async function collectDeliveredForInbox(
-  onArchive: (item: { id: string; type: string; title: string; message: string; screen?: string }) => void
+  onArchive: (item: { id: string; type: string; title: string; message: string; screen?: string; createdAt?: string }) => void
 ): Promise<void> {
   if (!isDeviceNotificationSupported() || !Notifications) return;
   try {
@@ -285,6 +285,8 @@ export async function collectDeliveredForInbox(
           title: c.title ?? '',
           message: c.body ?? '',
           screen: c.data.screen as string | undefined,
+          // Android gives the delivery time in milliseconds.
+          createdAt: p.date > 0 ? new Date(p.date).toISOString() : undefined,
         });
       }
     }

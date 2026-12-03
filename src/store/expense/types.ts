@@ -117,7 +117,8 @@ export interface ExpenseState {
   loadFailedSyncItems: () => Promise<void>;
   discardFailedSyncItem: (id: string) => Promise<void>;
   clearAllFailedSyncItems: () => Promise<void>;
-  retryFailedSyncItems: () => Promise<void>;
+  /** All failed entries, or only the one with this id. */
+  retryFailedSyncItems: (id?: string) => Promise<void>;
   savePendingOffline: (expense: Expense) => Promise<void>;
   syncPendingExpenses: () => Promise<void>;
   addExpense: (

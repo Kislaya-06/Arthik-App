@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: 2 },
   input: { height: ControlHeight.standard, borderRadius: BorderRadius.input, paddingHorizontal: Spacing.block, fontSize: FontSize.body },
-  pills: { flexDirection: 'row', gap: Spacing.group, flexWrap: 'wrap' },
+  pills: { flexDirection: 'row', gap: Spacing.element, flexWrap: 'wrap' },
   pill: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingVertical: Spacing.element, paddingHorizontal: Spacing.block },
   pillText: { fontSize: FontSize.bodySmall },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, borderWidth: 1, borderRadius: BorderRadius.input, padding: Spacing.group },

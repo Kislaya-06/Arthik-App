@@ -28,6 +28,9 @@ export const PIGGY_BODY_PATH =
 
 export const COIN_PATH = 'M 9.1 1.4 A 3.3 3.3 0 1 0 9.101 1.4 Z';
 
+/** The ₹ sign on a 24 grid: two bars, the bowl and the leg. It has no vertical stem (a stem makes it look like an R). */
+const RUPEE_PATH = 'M 6 3 H 18 M 6 8 H 18 M 6 13 H 9 C 15.667 13 15.667 3 9 3 M 6 13 L 14.5 21';
+
 export const PiggyBankCoinIcon: React.FC<PiggyBankCoinIconProps> = ({
   size = 24,
   color = 'currentColor',
@@ -61,22 +64,15 @@ export const PiggyBankCoinIcon: React.FC<PiggyBankCoinIconProps> = ({
           />
 
           {/* 2. Authentic Indian Rupee Symbol (₹) cutout inside coin — upright, clean */}
-          <G
-            transform="translate(9.1, 4.7) scale(0.36) translate(-12, -12)"
+          <Path
+            d={RUPEE_PATH}
+            transform="translate(9.1, 4.7) scale(0.24) translate(-12, -12)"
             fill="none"
             stroke="#000000"
+            strokeWidth={2.4}
             strokeLinecap="round"
             strokeLinejoin="round"
-          >
-            {/* Upper horizontal bar */}
-            <Path d="M 7.8 7.0 H 16.2" strokeWidth={2.0} />
-            {/* Middle horizontal bar */}
-            <Path d="M 7.8 10.2 H 15.0" strokeWidth={2.0} />
-            {/* Vertical stem + curved bowl/loop */}
-            <Path d="M 10.4 7.0 V 14.0 C 13.6 14.0 15.4 12.6 15.4 10.2 C 15.4 7.8 13.6 7.0 10.4 7.0" strokeWidth={1.9} />
-            {/* Diagonal kick leg */}
-            <Path d="M 10.4 14.0 L 16.0 18.2" strokeWidth={2.1} />
-          </G>
+          />
         </Mask>
       </Defs>
 
@@ -202,17 +198,15 @@ export const AnimatedPiggyBank: React.FC<AnimatedPiggyBankProps> = ({
           <Defs>
             <Mask id={coinMaskId}>
               <Rect width={24} height={24} fill="#FFFFFF" />
-              <G
-                transform="translate(12, 6) scale(0.40) translate(-12, -12)"
+              <Path
+                d={RUPEE_PATH}
+                transform="translate(12, 6) scale(0.26) translate(-12, -12)"
                 fill="none"
+                stroke="#000000"
+                strokeWidth={2.4}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-              >
-                <Path d="M 7.8 7.0 H 16.2" stroke="#000000" strokeWidth={2.0} />
-                <Path d="M 7.8 10.2 H 15.0" stroke="#000000" strokeWidth={2.0} />
-                <Path d="M 10.4 7.0 V 14.0 C 13.6 14.0 15.4 12.6 15.4 10.2 C 15.4 7.8 13.6 7.0 10.4 7.0" stroke="#000000" strokeWidth={1.9} />
-                <Path d="M 10.4 14.0 L 16.0 18.2" stroke="#000000" strokeWidth={2.1} />
-              </G>
+              />
             </Mask>
           </Defs>
           <Circle cx={12} cy={6} r={3.8} fill={coinColor} mask={`url(#${coinMaskId})`} />

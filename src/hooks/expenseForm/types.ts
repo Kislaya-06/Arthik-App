@@ -23,11 +23,14 @@ export interface UseExpenseFormReturn {
   selectedDate: Date;
   formattedDate: string;
   paymentMode: 'cash' | 'upi' | 'card';
+  pinnedCategoryId: string | null;
 
   // Form / UI Status
   isEdit: boolean;
   isSubmitting: boolean;
   isSaveEnabled: boolean;
+  /** A category is still needed before this can be saved. */
+  missingCategory: boolean;
   showDatePicker: boolean;
   showVaultGuard: boolean;
   setShowVaultGuard: (show: boolean) => void;

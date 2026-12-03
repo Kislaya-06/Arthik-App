@@ -30,6 +30,7 @@ import { CustomDatePickerModal } from '../components/CustomDatePickerModal';
 import { VaultSpendingGuardModal } from '../components/VaultSpendingGuardModal';
 import { TransferExtras } from '../components/transfer/TransferExtras';
 import { SplitExtras } from '../components/split/SplitExtras';
+import { BudgetLeftText } from '../components/BudgetLeftText';
 import { MoneyBackExtras } from '../components/split/MoneyBackExtras';
 import { BouncyTypeToggle } from '../components/BouncyTypeToggle';
 import {
@@ -40,7 +41,8 @@ import {
 import { Category } from '../store/categoryStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyButton } from '../components/KeyButton';
-import { formatAmountWithCommas, formatCurrency } from '../lib/formatters';
+import { saveButtonLabel } from '../lib/saveButtonLabel';
+import { formatAmountWithCommas } from '../lib/formatters';
 import { useTheme } from '../store/themeStore';
 import { useAuthStore } from '../store/authStore';
 import { useFormKeyboard } from '../hooks/useFormKeyboard';
@@ -56,6 +58,7 @@ import { FormGroup, FormRow } from '../components/ui/FormGroup';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles } from './ExpenseFormScreen.styles';
 import { CategoryChipItem } from './expenseForm/CategoryChipItem';
+import { pinnedFirst } from '../lib/quickAdd';
 
 // Both AddExpense and EditExpense routes use this single component.
 type Props =
@@ -101,6 +104,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     isDivisionByZero,
     transactionType,
     selectedCategoryId,
+    pinnedCategoryId,
     note,
     selectedDate,
     formattedDate,
@@ -108,11 +112,11 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     isEdit,
     isSubmitting,
     isSaveEnabled,
+    missingCategory,
     showDatePicker,
     showVaultGuard,
     setShowVaultGuard,
     vaultLiquidity,
-    isBudgetModeEnabled,
     backdatedSpendingNotice,
     shortfallAmount,
     editShortfall,
@@ -143,21 +147,21 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const isIncome = transactionType === 'income';
 
-  // The note and split / money-back rows sit inside the details card, so their scroll position (for the keyboard)
+  // The split / money-back rows sit inside the details card, so their scroll position (for the keyboard)
   // is the card's Y in the scroll content plus the row's Y in the card.
   const detailsYRef = useRef(0);
-  const noteRowYRef = useRef(0);
   const extrasRowYRef = useRef(0);
+  const noteRowYRef = useRef(0);
   const syncFieldOffsets = useCallback(() => {
     setNoteOffset(detailsYRef.current + noteRowYRef.current);
     setSplitOffset(detailsYRef.current + extrasRowYRef.current);
   }, [setNoteOffset, setSplitOffset]);
-  const handleDetailsLayout = useCallback((e: LayoutChangeEvent) => {
-    detailsYRef.current = e.nativeEvent.layout.y;
-    syncFieldOffsets();
-  }, [syncFieldOffsets]);
   const handleNoteRowLayout = useCallback((e: LayoutChangeEvent) => {
     noteRowYRef.current = e.nativeEvent.layout.y;
+    syncFieldOffsets();
+  }, [syncFieldOffsets]);
+  const handleDetailsLayout = useCallback((e: LayoutChangeEvent) => {
+    detailsYRef.current = e.nativeEvent.layout.y;
     syncFieldOffsets();
   }, [syncFieldOffsets]);
   const handleExtrasRowLayout = useCallback((e: LayoutChangeEvent) => {
@@ -205,7 +209,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
   // One size always (owner, 2026-11-21): the Save button no longer shrinks while the keyboard is open.
   const buttonHeight = ControlHeight.cta;
 
-  const isButtonGreen = isSaveEnabled || isSubmitting || isMorphing || showTick;
+  // Mint means ready: not while the label still asks for a category.
+  const isButtonGreen = (isSaveEnabled && !missingCategory) || isSubmitting || isMorphing || showTick;
 
   // The button eases into mint when an amount is typed (UI-thread backgroundColor, never a per-frame Text colour).
   const saveReady = useSharedValue(isButtonGreen ? 1 : 0);
@@ -224,14 +229,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     borderColor: interpolateColor(saveReady.value, [0, 1], [idleBorder, readyFill]),
   }), [idleFill, readyFill, idleBorder]);
 
-  // With an amount the label says what will be saved ("Save ₹250"), like "Pay ₹250" in payment apps.
-  const saveLabel = isDivisionByZero
-    ? 'Cannot divide by 0'
-    : evaluatedAmount > 0
-    ? `${isEdit ? 'Update' : 'Save'} ${formatCurrency(evaluatedAmount)}`
-    : isEdit
-    ? (isIncome ? 'Update Transaction' : 'Update Expense')
-    : (isIncome ? 'Save Transaction' : 'Save Expense');
+  // First what is missing, then what will be saved ("Save ₹250"), like "Pay ₹250" in payment apps.
+  const saveLabel = saveButtonLabel({ amount: evaluatedAmount, isDivisionByZero, missingCategory, isEdit });
 
   const morphStyle = useAnimatedStyle(() => ({
     width: buttonFullWidth > 0
@@ -251,13 +250,13 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
   const onSavePress = useCallback(async () => {
     if (!isSaveEnabled) {
       triggerErrorShake();
+      handleAmountPress(); // "Enter an amount" brings the keypad back
       return;
     }
-    const needsCategory =
-      !isSelfTransfer &&
-      !(transactionType === 'income' && moneyBack.visible && moneyBack.mode !== 'income');
-    if (needsCategory && !selectedCategoryId) {
+    if (missingCategory) {
       triggerErrorShake();
+      // The category chips can sit behind the keypad: never ask for something the user cannot see.
+      hideKeypad();
     }
     try {
       await handleSave(async () => {
@@ -314,11 +313,11 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
       tickScale.value = 0.88;
       tickOpacity.value = 0;
     }
-  }, [isSaveEnabled, triggerErrorShake, handleSave, hideKeypad, morph, tickScale, tickOpacity]);
+  }, [isSaveEnabled, missingCategory, triggerErrorShake, handleAmountPress, handleSave, hideKeypad, morph, tickScale, tickOpacity]);
 
   // Keypad & Save Button Reanimated styles
   const keypadAnimatedStyle = useAnimatedStyle(() => ({
-    height: interpolate(keypad.value, [0, 1], [0, 258], Extrapolation.CLAMP),
+    height: interpolate(keypad.value, [0, 1], [0, 236], Extrapolation.CLAMP),
     opacity: interpolate(keypad.value, [0, 0.4, 1], [0, 0.6, 1], Extrapolation.CLAMP),
     transform: [{ translateY: interpolate(keypad.value, [0, 1], [30, 0], Extrapolation.CLAMP) }],
   }));
@@ -369,6 +368,52 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
   );
 
   const showSuggestions = isNoteFocused && noteSuggestions.length > 0;
+
+  // Two rows that scroll together, filled column by column, so about twice as many categories are in view.
+  const categoryChips = [
+    ...pinnedFirst(categories, pinnedCategoryId).map((cat: Category) => {
+      const isPlaceholder = Boolean(cat.isPlaceholder) || areCategoriesPlaceholder;
+      const isSelected = selectedCategoryId === cat.id && !isPlaceholder;
+      return (
+        <CategoryChipItem
+          key={cat.id}
+          category={cat}
+          isSelected={isSelected}
+          isPlaceholder={isPlaceholder}
+          onSelect={handleCategorySelect}
+          colors={colors}
+          isDark={isDark}
+        />
+      );
+    }),
+    <Pressable
+      key="manage"
+      disabled={areCategoriesPlaceholder || isCategoriesLoading}
+      onPress={() => navigation.navigate('ManageCategories', { kind: transactionType })}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.categoryChip,
+        styles.manageCategoryChip,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          opacity:
+            areCategoriesPlaceholder || isCategoriesLoading
+              ? 0.45
+              : pressed
+              ? 0.7
+              : 1,
+        },
+      ]}
+      accessibilityLabel="Manage categories"
+      accessibilityRole="button"
+    >
+      <Plus size={16} color={colors.textPrimary} />
+    </Pressable>,
+  ];
+  const categoryRows = categoryChips.length > 5
+    ? [0, 1].map((row) => categoryChips.filter((_, i) => i % 2 === row))
+    : [categoryChips];
 
   return (
     <KeyboardAvoidingView
@@ -449,7 +494,12 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
           </Animated.View>
         </Pressable>
 
-      {/* ── Scrollable Section (Category, Note, Date, Payment) ── */}
+        {/* New expense in Budget Mode: what stays of the budget after this amount */}
+        {!isIncome && !isEdit && !isSelfTransfer && !isKeyboardOpen && (
+          <BudgetLeftText typedAmount={isDivisionByZero ? 0 : evaluatedAmount} date={selectedDate} />
+        )}
+
+      {/* ── Scrollable Section (Category, Payment, Date) ── */}
       <ScrollView
         ref={scrollRef}
         style={styles.scrollSection}
@@ -515,44 +565,9 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: categoryScrollX } } }], { useNativeDriver: true })}
                   scrollEventThrottle={16}
                 >
-                  {categories.map((cat: Category) => {
-                    const isPlaceholder = Boolean(cat.isPlaceholder) || areCategoriesPlaceholder;
-                    const isSelected = selectedCategoryId === cat.id && !isPlaceholder;
-                    return (
-                      <CategoryChipItem
-                        key={cat.id}
-                        category={cat}
-                        isSelected={isSelected}
-                        isPlaceholder={isPlaceholder}
-                        onSelect={handleCategorySelect}
-                        colors={colors}
-                        isDark={isDark}
-                      />
-                    );
-                  })}
-                  <Pressable
-                    disabled={areCategoriesPlaceholder || isCategoriesLoading}
-                    onPress={() => navigation.navigate('ManageCategories', { kind: transactionType })}
-                    hitSlop={8}
-                    style={({ pressed }) => [
-                      styles.categoryChip,
-                      styles.manageCategoryChip,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.border,
-                        opacity:
-                          areCategoriesPlaceholder || isCategoriesLoading
-                            ? 0.45
-                            : pressed
-                            ? 0.7
-                            : 1,
-                      },
-                    ]}
-                    accessibilityLabel="Manage categories"
-                    accessibilityRole="button"
-                  >
-                    <Plus size={16} color={colors.textPrimary} />
-                  </Pressable>
+                  {categoryRows.map((row, i) => (
+                    <View key={i} style={styles.categoryRow}>{row}</View>
+                  ))}
                 </Animated.ScrollView>
 
                 {/* Left Fade Overlay: hidden at rest, fades in over the first 16px of scroll */}
@@ -595,15 +610,13 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {/* ── Paid via / Added via: a primary choice made on every entry, so it is a full-size section ── */}
         <View style={styles.choiceSection}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>
-            {isIncome ? 'Added via' : 'Paid via'}
-          </Text>
+          {/* Cash / UPI / Card explain themselves; only income needs words. */}
+          {isIncome ? (
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary, fontFamily: FontFamily.semibold }]}>Added via</Text>
+          ) : null}
           <BouncyPaymentToggle
             value={paymentMode}
-            onChange={(mode) => {
-              hideKeypad();
-              setPaymentMode(mode);
-            }}
+            onChange={setPaymentMode}
             options={isIncome ? INCOME_PAYMENT_OPTIONS : EXPENSE_PAYMENT_OPTIONS}
             activeColor={isIncome ? colors.mintGreen : colors.peachCoral}
           />
@@ -653,32 +666,32 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
             />
           )}
 
-          {/* Note: the text field IS the row (no separate label) */}
+          {/* Note: the text field IS the row (no separate label). Back in the card (owner, 3 Dec 2026). */}
           <FormRow
             icon={PenLine}
             onLayout={handleNoteRowLayout}
             middle={
-              <TextInput
-                ref={noteInputRef}
-                value={note}
-                onChangeText={handleNoteChange}
-                maxLength={MAX_NOTE_CHARS}
-                placeholder="Add a note (optional)"
-                placeholderTextColor={colors.textMuted}
-                keyboardAppearance={isDark ? 'dark' : 'light'}
-                style={[styles.noteInput, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                accessibilityLabel="Note"
-                onFocus={() => {
-                  setIsNoteFocused(true);
-                  handleNoteFocus();
-                }}
-                onBlur={() => {
-                  setIsNoteFocused(false);
-                  handleNoteBlur();
-                }}
-              />
+                <TextInput
+                  ref={noteInputRef}
+                  value={note}
+                  onChangeText={handleNoteChange}
+                  maxLength={MAX_NOTE_CHARS}
+                  placeholder="Add a note (optional)"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardAppearance={isDark ? 'dark' : 'light'}
+                  style={[styles.noteInput, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}
+                  returnKeyType="done"
+                  onSubmitEditing={() => Keyboard.dismiss()}
+                  accessibilityLabel="Note"
+                  onFocus={() => {
+                    setIsNoteFocused(true);
+                    handleNoteFocus();
+                  }}
+                  onBlur={() => {
+                    setIsNoteFocused(false);
+                    handleNoteBlur();
+                  }}
+                />
             }
             right={
               note.length > 0 ? (
@@ -702,7 +715,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
           />
         </FormGroup>
 
-        {/* Recent notes to reuse, right under the note row while it has focus */}
+        {/* Recent notes to reuse, right under the card while the note has focus */}
         {showSuggestions && (
           <ScrollView
             horizontal
@@ -787,14 +800,9 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
         <VaultSpendingGuardModal
           visible={showVaultGuard}
           onClose={() => setShowVaultGuard(false)}
-          expenseAmount={editShortfall || (shortfallAmount > 0 ? shortfallAmount : evaluatedAmount)}
+          shortfall={editShortfall || (shortfallAmount > 0 ? shortfallAmount : evaluatedAmount)}
+          available={editShortfall ? undefined : vaultLiquidity.totalVaultLiquidity}
           onAddMoneyAndSave={handleSaveWithIncome}
-          onAddIncomeFirst={() => {
-            setShowVaultGuard(false);
-            onTypeChange('income');
-          }}
-          isBudgetMode={isBudgetModeEnabled}
-          totalVaultLiquidity={editShortfall ? 0 : vaultLiquidity.totalVaultLiquidity}
         />
 
       </ScrollView>
@@ -837,7 +845,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
               {KEYPAD_ROWS.map((row, rIdx) => (
                 <View key={rIdx} style={styles.keypadRow}>
                   {row.map((item) => (
-                    <KeyButton key={item} item={item} onPress={handleKeyPress} />
+                    <KeyButton key={item} item={item} onPress={handleKeyPress} height={48} />
                   ))}
                 </View>
               ))}
@@ -874,7 +882,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
             ]}
           >
             <Pressable
-              accessibilityRole="button" accessibilityLabel="Save transaction" accessibilityState={{ disabled: isSubmitting || isMorphing, busy: isSubmitting }}
+              accessibilityRole="button" accessibilityLabel="Save transaction" accessibilityHint={saveLabel} accessibilityState={{ disabled: isSubmitting || isMorphing, busy: isSubmitting }}
               disabled={isSubmitting || isMorphing}
               onPress={onSavePress}
               style={({ pressed }) => [

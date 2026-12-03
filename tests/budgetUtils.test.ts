@@ -389,7 +389,7 @@ describe('getBackdatedSpendingNotice - Behavior & Shortfall Tests', () => {
     expect(notice?.hasShortfall).toBe(true);
     expect(notice?.shortfallAmount).toBe(250);
     expect(notice?.title).toBe('Sunday had no budget · Balance ₹0');
-    expect(notice?.description).toBe('Your vault balance is ₹0. Please add money first to log this expense.');
+    expect(notice?.description).toBe('Your balance is ₹0. Please add money first to log this expense.');
   });
 });
 

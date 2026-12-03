@@ -2,6 +2,7 @@ import { WEEK_OPTIONS } from '../money/dateKeys';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { View, Text, AppState, useWindowDimensions } from 'react-native';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
+import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBar } from 'expo-status-bar';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,12 +10,12 @@ import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Bell from 'lucide-react-native/icons/bell';
+import Receipt from 'lucide-react-native/icons/receipt';
 import User from 'lucide-react-native/icons/user';
 import Users from 'lucide-react-native/icons/users';
 import WifiOff from 'lucide-react-native/icons/wifi-off';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import { hasUnsettledSplitExpenses } from '../lib/splitLedger';
 import { BrandedHeroCard } from '../components/BrandedHeroCard';
 import { AutoLogHomeBanner } from '../components/autolog/AutoLogHomeBanner';
 import { PeriodRenewalModal } from '../components/PeriodRenewalModal';
@@ -59,11 +60,12 @@ import { isIncomeTransaction } from '../lib/transactionUtils';
 import { getDisplayName } from '../lib/profileUtils';
 import { useTheme } from '../store/themeStore';
 import { BouncyFilterToggle } from '../components/BouncyFilterToggle';
-import { FontFamily } from '../config/theme';
+import { FontFamily, Spacing } from '../config/theme';
 import { perfMark, perfSummary } from '../lib/perfMarks';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles } from './HomeScreen.styles';
 import { HomeTransactionItem, HomeGullakItem } from './home/HomeRecentItems';
+import { getDateHeaderTitle } from './history/historyHelpers';
 
 type HomeScreenProps = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Home'>,
@@ -298,19 +300,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     [profile, user?.user_metadata, user?.email]
   );
 
-  const nameFontSize = useMemo(() => {
-    const len = displayName.length;
-    // Three header buttons (Ledger, Notifications, Profile) leave a little less room for the name.
-    if (len <= 7) return 34;
-    if (len <= 10) return 28;
-    if (len <= 13) return 24;
-    if (len <= 17) return 22;
-    return 19;
-  }, [displayName]);
-
-  // Dot on the Ledger button while someone still owes money (SPL-002).
-  const hasUnsettledSplits = useMemo(() => hasUnsettledSplitExpenses(expenses), [expenses]);
-
   const todayRecord = useMemo(
     () => getTodayRecord(),
     [getTodayRecord, dailyRecords, dailyBudgetAmount, expenses, isAutoRenew, isBudgetModeEnabled]
@@ -326,19 +315,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     todayBudget,
     todayRecordSpent,
     todayRemaining,
-    isOverBudget,
     cadencePeriodSummary,
     primaryAmount,
-    primaryLabel,
-    primarySubtext,
-    displaySpent,
     totalAvailable,
     isOverBudgetPeriod,
     periodSpent,
     periodIncome,
     remainingIncome,
     remainingDeposits,
-    isSpendingFromGullak,
     gullakDrawnAmount,
     periodBudgetPool,
   } = hero;
@@ -493,27 +477,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <View
         style={[
           styles.topSection,
-          { paddingTop: insets.top + 10 },
+          { paddingTop: insets.top + Spacing.block },
         ]}
       >
         {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerGreeting}>
-            <Text style={[styles.helloText, { color: colors.textSecondary }]}>Hello</Text>
             <Text
-              style={[
-                styles.nameText,
-                {
-                  color: colors.textPrimary,
-                  fontSize: nameFontSize,
-                  lineHeight: Math.round(nameFontSize * 1.2),
-                },
-              ]}
+              accessibilityRole="header"
+              style={[styles.nameText, { color: colors.textPrimary }]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={0.6}
             >
-              {displayName}
+              Hi, {displayName}
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -521,10 +498,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               style={[styles.bellBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
               onPress={handleNavigateLedger}
               accessibilityRole="button"
-              accessibilityLabel={hasUnsettledSplits ? "Split ledger, unsettled expenses" : "Split ledger"}
+              accessibilityLabel="Split ledger"
             >
               <Users size={20} color={colors.textPrimary} />
-              {hasUnsettledSplits && <View style={styles.badgeDot} />}
             </PressableOpacity>
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
               style={[styles.bellBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -604,18 +580,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         {/* Branded Hero Card */}
         <TourTarget id="home.hero">
         <BrandedHeroCard
-          primaryLabel={primaryLabel}
           primaryAmount={primaryAmount}
-          primarySubtext={primarySubtext}
-          displaySpent={displaySpent}
           totalAvailable={totalAvailable}
+          periodBudgetPool={periodBudgetPool}
           periodSpent={periodSpent}
           isOverBudgetPeriod={isOverBudgetPeriod}
           activeFilter={activeFilter}
           todayBudget={todayBudget}
           todayRemaining={todayRemaining}
           todayRecordSpent={todayRecordSpent}
-          isOverBudget={isOverBudget}
           cadencePeriodSummary={cadencePeriodSummary}
           colors={colors}
           isDark={isDark}
@@ -623,8 +596,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           periodIncome={periodIncome}
           remainingIncome={remainingIncome}
           remainingDeposits={remainingDeposits}
-          isSpendingFromGullak={isSpendingFromGullak}
           gullakDrawnAmount={gullakDrawnAmount}
+          gullakBalance={totalAccumulatedSavings}
           carryNote={carryNote}
           onOpenDetails={isBudgetModeEnabled ? handleOpenHeroDetails : undefined}
         />
@@ -651,12 +624,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </PressableOpacity>
           )}
         </View>
-        <View
-          style={[
-            styles.viewportSlotLine,
-            { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' },
-          ]}
-        />
       </View>
 
       {/* ── Transactions Portal: clipped at the nav bar's top edge. Rows + pull-up footer move as one block ── */}
@@ -669,22 +636,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           onCommit={handleCommitToHistory}
         >
           {recentTx.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No expenses today. Tap + below to add your first expense.</Text>
-            </View>
+            <EmptyState
+              size="section"
+              icon={Receipt}
+              title="No transactions yet"
+              action={{ label: 'Add your first expense', onPress: () => navigation.navigate('AddExpense'), variant: 'primary' }}
+              style={styles.emptyState}
+            />
           ) : (
             <View style={styles.recentTxViewport}>
               {recentTx.map((item, idx) => {
+                const heading = item.date !== recentTx[idx - 1]?.date && (
+                  <Text accessibilityRole="header" style={[styles.dayHeading, idx > 0 && styles.dayHeadingNext, { color: colors.textMuted }]}>
+                    {getDateHeaderTitle(item.date, todayKey)}
+                  </Text>
+                );
                 if (item.kind === 'gullak') {
                   return (
-                    <HomeGullakItem
-                      key={`gullak-${item.data.id}`}
-                      deposit={item.data}
-                      colors={colors}
-                      isDark={isDark}
-                      onPress={handleGullakDepositPress}
-                      index={idx}
-                    />
+                    <React.Fragment key={`gullak-${item.data.id}`}>
+                      {heading}
+                      <HomeGullakItem
+                        deposit={item.data}
+                        colors={colors}
+                        isDark={isDark}
+                        onPress={handleGullakDepositPress}
+                        index={idx}
+                      />
+                    </React.Fragment>
                   );
                 }
                 const e = item.data;
@@ -692,7 +670,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 const isIncome = isIncomeTransaction(e);
                 const row = (
                   <HomeTransactionItem
-                    key={e.id}
                     expense={e}
                     category={cat}
                     isIncome={isIncome}
@@ -702,7 +679,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                     index={idx}
                   />
                 );
-                return idx === 0 ? <TourTarget key={e.id} id="home.recent">{row}</TourTarget> : row;
+                return (
+                  <React.Fragment key={e.id}>
+                    {heading}
+                    {idx === 0 ? <TourTarget id="home.recent">{row}</TourTarget> : row}
+                  </React.Fragment>
+                );
               })}
             </View>
           )}

@@ -25,9 +25,6 @@ export const SavingsHeader: React.FC<SavingsHeaderProps> = React.memo(({
   return (
     <View style={styles.headerRow}>
       <View style={styles.headerTitleContainer}>
-        <Text style={[styles.screenSubtitle, { color: colors.textSecondary }]}>
-          Savings & Gullak
-        </Text>
         <Text
           accessibilityRole="header"
           style={[styles.screenTitle, { color: colors.textPrimary }]}
@@ -35,7 +32,7 @@ export const SavingsHeader: React.FC<SavingsHeaderProps> = React.memo(({
           adjustsFontSizeToFit
           minimumFontScale={0.75}
         >
-          {budgetCadence === 'weekly' ? 'Weekly Savings' : budgetCadence === 'monthly' ? 'Monthly Savings' : 'Daily Savings'}
+          Gullak
         </Text>
       </View>
 

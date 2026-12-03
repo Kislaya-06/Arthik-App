@@ -48,11 +48,8 @@ export const HeroDetailsSheet: React.FC<HeroDetailsSheetProps> = ({ visible, onC
               {section.title}
             </Text>
             {section.rows.map((row) => {
-              // Tone calibration: zero amounts remain neutral to preserve visual hierarchy
               const color =
-                row.amount === 0
-                  ? colors.textMuted
-                  : row.tone === 'bad'
+                row.tone === 'bad'
                   ? colors.coral
                   : row.tone === 'good'
                   ? (isDark ? colors.mintGreen : colors.mintGreenDark)

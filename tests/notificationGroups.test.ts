@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel } from '../src/lib/notificationGroups';
+import { stackCopy, groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel, datedCopy, isAlertType } from '../src/lib/notificationGroups';
 
 // Friday 20 Nov 2026, 10:00 local (week Mon 16 – Sun 22)
 const NOW = new Date(2026, 10, 20, 10, 0, 0);
@@ -58,14 +58,14 @@ describe('stackRepeatedNotifications: routine Gullak savings fold into one row',
     expect(out).toEqual([{ kind: 'stack', key: 'stack-a', items: [r('a'), r('b'), r('c'), r('d')] }]);
   });
 
-  it('leaves one or two in a row as they are', () => {
-    const out = stackRepeatedNotifications([r('a'), r('b'), r('x', 'budget_exceeded'), r('c')]);
-    expect(out.map((e) => e.kind)).toEqual(['single', 'single', 'single', 'single']);
+  it('leaves one or two in a section as they are', () => {
+    const out = stackRepeatedNotifications([r('a'), r('x', 'budget_exceeded'), r('b')]);
+    expect(out.map((e) => e.kind)).toEqual(['single', 'single', 'single']);
   });
 
-  it('never folds alerts: a budget alert breaks the run and stays on its own', () => {
-    const out = stackRepeatedNotifications([r('a'), r('b'), r('c'), r('x', 'budget_exceeded'), r('d')]);
-    expect(out.map((e) => (e.kind === 'stack' ? `stack:${e.items.length}` : e.item.id))).toEqual(['stack:3', 'x', 'd']);
+  it('never folds alerts: an alert between savings keeps its own row and does not break the fold', () => {
+    const out = stackRepeatedNotifications([r('a'), r('x', 'budget_exceeded'), r('b'), r('c'), r('y', 'weekly_recap')]);
+    expect(out.map((e) => (e.kind === 'stack' ? `stack:${e.items.map((i) => i.id).join('')}` : e.item.id))).toEqual(['stack:abc', 'x', 'y']);
   });
 
   it('never folds budget alerts even when there are many', () => {
@@ -91,5 +91,46 @@ describe('notificationTimeLabel: the time under a date heading never repeats the
   it('earlier this week shows the weekday, older shows the date', () => {
     expect(notificationTimeLabel(at(2026, 10, 17, 9), NOW)).toBe('Tue');
     expect(notificationTimeLabel(at(2026, 9, 27, 9), NOW)).toBe('27 Oct');
+  });
+});
+
+describe('datedCopy: an old message names its day', () => {
+  const sent = new Date(2026, 10, 18, 9, 0, 0).toISOString();
+
+  it('keeps today words on the day it was sent', () => {
+    expect(datedCopy('80% of today\'s budget used', new Date(2026, 10, 20, 1).toISOString(), NOW)).toBe('80% of today\'s budget used');
+  });
+
+  it('writes the date on any later day', () => {
+    expect(datedCopy('₹250 saved yesterday', sent, NOW)).toBe('₹250 saved on 17 Nov');
+    expect(datedCopy("80% of today's budget used", sent, NOW)).toBe("80% of 18 Nov's budget used");
+    expect(datedCopy("Today won't add to your Gullak.", sent, NOW)).toBe("18 Nov won't add to your Gullak.");
+    expect(datedCopy('It starts from tomorrow. It moves tonight.', sent, NOW)).toBe('It starts from 19 Nov. It moves on 18 Nov.');
+    expect(datedCopy('Saved yesterday', new Date(2025, 11, 31).toISOString(), NOW)).toBe('Saved on 30 Dec 2025');
+  });
+
+  it('only money alerts get the unread dot', () => {
+    expect(['budget_warning', 'budget_exceeded', 'pure_deficit_balanced'].every(isAlertType)).toBe(true);
+    expect(['savings_rollover', 'gullak_reward', 'weekly_recap', 'general'].some(isAlertType)).toBe(false);
+  });
+});
+
+describe('stackCopy: the folded Gullak row says how much', () => {
+  const at = (m: number, d: number, amount?: number) => ({ createdAt: new Date(2026, m, d, 9).toISOString(), data: { amount } });
+
+  it('adds the amounts and names the days', () => {
+    expect(stackCopy([at(10, 25, 250), at(10, 22, 100), at(10, 20, 400)])).toEqual({
+      title: '₹750 added to your Gullak',
+      detail: '3 savings, 20 to 25 Nov',
+    });
+    expect(stackCopy([at(11, 2, 1), at(10, 29, 1), at(10, 28, 1)]).detail).toBe('3 savings, 28 Nov to 2 Dec');
+    expect(stackCopy([at(10, 25, 1), at(10, 25, 1), at(10, 25, 1)]).detail).toBe('3 savings, 25 Nov');
+  });
+
+  it('never shows a partial total when one amount is unknown', () => {
+    expect(stackCopy([at(10, 25, 250), at(10, 22), at(10, 20, 400)])).toEqual({
+      title: '3 savings added to your Gullak',
+      detail: '20 to 25 Nov',
+    });
   });
 });

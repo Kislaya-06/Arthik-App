@@ -203,10 +203,10 @@ export const AutoLogCenterScreen: React.FC<Props> = ({ navigation }) => {
             ) : (
               <AppButton
                 label={s.mode === 'setup_missing' ? 'Set up again' : 'Set up Automatic Logging'}
-                size="cta"
+                size="standard"
                 loading={busy}
                 style={{ marginTop: Spacing.block }}
-                icon={<Zap size={18} color={colors.textPrimary} />}
+                icon={<Zap size={18} color={colors.forestGreen} />}
                 onPress={startSetup}
               />
             )}
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   metaRow: { borderTopWidth: 1, marginTop: Spacing.group, paddingTop: Spacing.group, gap: Spacing.micro },
   meta: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
+  row2: { flexDirection: 'row', gap: Spacing.element, marginTop: Spacing.group },
   notMine: { alignSelf: 'center', marginTop: Spacing.group },
   notMineText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold, textDecorationLine: 'underline' },
   stats: { flexDirection: 'row' },

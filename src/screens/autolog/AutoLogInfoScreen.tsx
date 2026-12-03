@@ -57,9 +57,9 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
             <Card>
               <SectionLabel>On this phone</SectionLabel>
               <Bullet tone="ok">SMS content: Not uploaded for transaction detection</Bullet>
-              <Bullet tone="ok">Email content: Not uploaded — only bank / payment email notifications are read, on this phone</Bullet>
+              <Bullet tone="ok">Email content is not uploaded. Only bank and payment email notifications are read, on this phone.</Bullet>
               <Bullet tone="ok">Non-financial, OTP, login and password emails: Not transaction inputs</Bullet>
-              <Bullet tone="ok">Personal messages: Not processed — SMS from phone numbers are dropped before anything else runs</Bullet>
+              <Bullet tone="ok">Personal messages are not processed. SMS from phone numbers are dropped before anything else runs.</Bullet>
               <Bullet tone="ok">OTP messages: Not processed</Bullet>
               <Bullet tone="ok">Detection data is stored in an encrypted database that only Arthik can open</Bullet>
               <Bullet tone="ok">Only the accounts you select can create transactions</Bullet>
@@ -68,7 +68,7 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
               <SectionLabel>What Arthik reads</SectionLabel>
               <Text style={[styles.sub, { color: colors.textPrimary }]}>Used</Text>
               <Bullet tone="ok">Supported bank transaction SMS</Bullet>
-              <Bullet tone="ok">If you turn it on: bank transaction email notifications from Gmail, Outlook and other supported email apps (sender, subject, preview only — not your inbox)</Bullet>
+              <Bullet tone="ok">If you turn it on: bank transaction email notifications from Gmail, Outlook and other supported email apps (sender, subject and preview only, not your inbox)</Bullet>
               <Text style={[styles.sub, { color: colors.textPrimary, marginTop: Spacing.group }]}>Not used as transaction inputs</Text>
               <Bullet tone="no">OTP messages</Bullet>
               <Bullet tone="no">Personal SMS</Bullet>
@@ -100,7 +100,7 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Body muted>{STATE_COPY[k].body}</Body>
                 </View>
               ))}
-              <Body style={{ fontFamily: FontFamily.semibold }}>Discovery = learning, not logging.</Body>
+              <Body style={{ fontFamily: FontFamily.semibold }}>Learning only: nothing is logged.</Body>
             </Card>
             <Card>
               <SectionLabel>When a payment happens</SectionLabel>
@@ -113,7 +113,7 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
               <SectionLabel>Bank emails (optional)</SectionLabel>
               <Bullet>Some banks and cards send an email instead of an SMS. Turn on Automatic Logging → Email notifications.</Bullet>
               <Bullet>An email alone can log a transaction only when the sender is a known bank and the account is one you track. Emails from payment apps or unknown senders are never logged on their own. They wait in Pending Review.</Bullet>
-              <Bullet>If the email describes a payment Arthik already has (same reference, or the same amount, account and merchant), it is added as another source — never a second transaction, even if it arrives hours later.</Bullet>
+              <Bullet>If the email describes a payment Arthik already has (same reference, or the same amount, account and merchant), it is added as another source, never as a second transaction, even if it arrives hours later.</Bullet>
               <Bullet>If it could be more than one existing payment, it waits in Pending Review.</Bullet>
             </Card>
             <Card>

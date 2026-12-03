@@ -234,6 +234,25 @@ describe('useExpenseForm (the add / edit income-expense form)', () => {
       expect(s.r().paymentMode).toBe('cash');
     });
 
+    it('a new entry follows the last payment way of its category; an edit keeps its own; income is never card (UX-002)', () => {
+      const past = (id: string, category_id: string, payment_mode: string, day: string, type = 'expense'): any =>
+        ({ id, user_id: 'u', amount: 10, type, category_id, payment_mode, expense_date: day, created_at: `${day}T09:00:00Z` });
+      useExpenseStore.setState({
+        expenses: [INCOME, past('e1', 'c1', 'card', '2026-10-01'), past('e2', 'c1', 'cash', '2026-10-02'), past('e3', 'i1', 'card', '2026-10-02', 'income')],
+      });
+
+      const fresh = setupWithCategory();
+      expect(fresh.r().paymentMode).toBe('cash');
+
+      const edit = setup(editRoute('e1'));
+      expect(edit.r().paymentMode).toBe('card');
+
+      const income = setup();
+      income.r().handleTypeChange('income');
+      income.r().handleCategorySelect('i1');
+      expect(income.r().paymentMode).toBe('upi');
+    });
+
     it('category, date and picker state can be changed', () => {
       const s = setup();
       s.r().handleCategorySelect('c2');

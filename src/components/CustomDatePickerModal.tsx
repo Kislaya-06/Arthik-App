@@ -425,8 +425,8 @@ const styles = StyleSheet.create({
   },
   shortcutsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 18,
+    gap: Spacing.element,
+    marginBottom: Spacing.block,
   },
   shortcutChip: {
     paddingHorizontal: Spacing.block,

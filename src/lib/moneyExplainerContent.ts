@@ -86,9 +86,9 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
       },
       {
         tag: 'Real Inflow',
-        title: 'Past allowances remain in Inflow',
+        title: 'Past budgets remain in Inflow',
         description:
-          'Daily allowances from active past days were real money transferred into your pool. They stay preserved in your lifetime Inflow forever.',
+          'Daily budgets from active past days were real money added to your balance. They stay in your lifetime Inflow forever.',
         iconName: 'wallet',
       },
       {
@@ -106,7 +106,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         iconName: 'check',
       },
     ],
-    footerTip: 'Tip: Pure Mode gives you simple income and expense tracking without limits or warnings.',
+    footerTip: 'Tip: Pure Mode gives you simple income and expense tracking without budgets or warnings.',
   },
 
   deposit_sources: {
@@ -118,14 +118,14 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Existing Money',
         title: 'From Income (Tracked Earnings)',
         description:
-          'Transfers money you have already logged as income into your Gullak savings. This ring-fences your money for savings without inflating your total balance.',
+          'Transfers money you have already logged as income into your Gullak. This ring-fences your money for savings without inflating your total balance.',
         iconName: 'wallet',
       },
       {
         tag: 'Fresh Money',
         title: 'Add New Money (External Funds)',
         description:
-          'Records fresh funds received from outside (e.g. cash gift, festival bonus, cash in hand). This increases both your Gullak savings and your total available funds.',
+          'Records fresh funds received from outside (e.g. cash gift, festival bonus, cash in hand). This increases both your Gullak and your total available funds.',
         iconName: 'coins',
       },
       {
@@ -155,7 +155,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Real Cash',
         title: 'Real savings in your pocket',
         description:
-          'Every rupee rolled over represents real cash saved by spending under your limit. It belongs strictly to you.',
+          'Every rupee rolled over represents real cash saved by spending under your budget. It belongs strictly to you.',
         iconName: 'coins',
       },
       {
@@ -185,7 +185,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Money In',
         title: 'Total Inflow (+₹)',
         description:
-          'All your recorded incomes, plus daily allowances from past days when Budget Mode was active (which were real funds allocated into your pool).',
+          'All your recorded incomes, plus daily budgets from past days when Budget Mode was active (which were real money added to your balance).',
         iconName: 'wallet',
       },
       {

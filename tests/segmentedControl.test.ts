@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
+import { segmentedLabelFit } from '../src/lib/segmentedMotion';
 
 vi.mock('react', async () => {
   const actual = await vi.importActual<any>('react');
@@ -271,17 +273,21 @@ describe('SegmentedControl Touch Reliability & Selection Invariant (Seam: src/co
     const dailyRendered = dailyItem.type(dailyItem.props);
     const weeklyRendered = weeklyItem.type(weeklyItem.props);
 
-    // OptionItem -> Pressable -> Animated.View -> [optional badge, labelRow] -> labelRow.children[1] = Animated.Text
-    const dailyLabelRow = dailyRendered.props.children.props.children[1];
+    // OptionItem -> Pressable -> Animated.View -> [optional badge, LabelLayers] -> first labelRow.children[1] = Text
+    const labelRowOf = (rendered: any) => {
+      const layers = rendered.props.children.props.children[1];
+      return layers.type(layers.props).props.children[0];
+    };
+    const dailyLabelRow = labelRowOf(dailyRendered);
     const dailyText = dailyLabelRow.props.children[1];
-    const weeklyLabelRow = weeklyRendered.props.children.props.children[1];
+    const weeklyLabelRow = labelRowOf(weeklyRendered);
     const weeklyText = weeklyLabelRow.props.children[1];
 
     const dailyFont = dailyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
     const weeklyFont = weeklyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
 
-    expect(dailyFont).toBe('Figtree_600SemiBold');
-    expect(weeklyFont).toBe('Figtree_600SemiBold');
+    expect(dailyFont).toBe('Quicksand_600SemiBold');
+    expect(weeklyFont).toBe('Quicksand_600SemiBold');
   });
 
   it('commitOnSettle: reports only the LAST tap, and only after the pill has landed (PILL_COMMIT_MS fallback when unmeasured)', async () => {
@@ -436,5 +442,25 @@ describe('SegmentedControl touch fence (deferred selection can never be read sta
     el.props.children[1].props.children[1].props.onPress();
     expect(onChange).toHaveBeenCalledWith('UPI');
     expect(fence.hasPendingSelection()).toBe(false);
+  });
+});
+
+describe('segmentedLabelFit: one readable size for all labels', () => {
+  const home = ['All', 'Daily', 'Weekly', 'Monthly'];
+  it('keeps the full size when the longest label fits (Home at 411dp and 320dp)', () => {
+    expect(segmentedLabelFit(home, 15, 88).size).toBe(15);
+    expect(segmentedLabelFit(home, 15, 65).size).toBe(15);
+  });
+  it('shrinks all labels together only when the longest does not fit, never under 11', () => {
+    const narrow = segmentedLabelFit(['All', 'This Week', 'This Month'], 15, 65);
+    expect(narrow.size).toBeLessThan(12);
+    expect(narrow.maxScale).toBe(1);
+    expect(segmentedLabelFit(['A very long option name'], 15, 40).size).toBe(11);
+  });
+  it('before the first layout it uses the wanted size', () => {
+    expect(segmentedLabelFit(home, 15, 0).size).toBe(15);
+  });
+  it('never uses adjustsFontSizeToFit (it shrinks text that fits on Android)', () => {
+    expect(readFileSync('src/components/ui/SegmentedControl.tsx', 'utf8')).not.toMatch(/^\s*adjustsFontSizeToFit/m);
   });
 });

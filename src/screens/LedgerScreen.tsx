@@ -143,7 +143,7 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
               <Text style={[styles.summarySub, { color: colors.forestGreen }]}>
                 {owingCount === 0 ? 'Everyone is settled' : `from ${owingCount} ${owingCount === 1 ? 'person' : 'people'}`}
               </Text>
-              {totalShared > 0 ? (
+              {totalBack > 0 ? (
                 <View
                   style={styles.summaryTally}
                   accessible
@@ -177,152 +177,156 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={[styles.groupLabel, { color: colors.textSecondary }]} accessibilityRole="header">
                   {group.label}
                 </Text>
-                {group.list.map((p) => {
-                  const open = openKey === p.key;
-                  const hasUnsettled = !p.isSettled && p.splits.some((s) => !s.isSettled);
+                <Animated.View
+                  layout={reduceMotion ? undefined : LinearTransition.duration(Motion.duration.snappy)}
+                  style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}
+                >
+                  {group.list.map((p, i) => {
+                    const open = openKey === p.key;
+                    const hasUnsettled = !p.isSettled && p.splits.some((s) => !s.isSettled);
 
-                  return (
-                    <Animated.View
-                      key={p.key}
-                      layout={reduceMotion ? undefined : LinearTransition.duration(Motion.duration.snappy)}
-                      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}
-                    >
-                      <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                        onPress={() => setOpenKey(open ? null : p.key)}
-                        style={styles.personRow}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: open }}
-                        accessibilityLabel={`${p.name}, ${p.isSettled ? 'settled' : `owes ${formatCurrency(p.owed)}`}`}
+                    return (
+                      <Animated.View
+                        key={p.key}
+                        layout={reduceMotion ? undefined : LinearTransition.duration(Motion.duration.snappy)}
                       >
-                        <PersonInitial name={p.name} isDark={isDark} />
-                        <View style={[styles.flex, styles.personBody]}>
-                          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>{p.name}</Text>
-                          {!p.isSettled && p.totalShared > 0 ? (
-                            <>
-                              <TallyBar
-                                paid={p.totalPaidBack}
-                                total={p.totalShared}
-                                fillColor={colors.mintText}
-                                trackColor={colors.chartTrack}
-                              />
-                              <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
-                                {formatCurrency(p.totalPaidBack)} back of {formatCurrency(p.totalShared)}
-                              </Text>
-                            </>
-                          ) : (
-                            <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
-                              {p.isSettled
-                                ? `${formatCurrency(p.totalShared)} shared, all paid back`
-                                : `Shared ${formatCurrency(p.totalShared)}, paid back ${formatCurrency(p.totalPaidBack)}`}
-                            </Text>
-                          )}
-                        </View>
-                        <View style={styles.right}>
-                          {p.isSettled ? (
-                            <StatusBadge variant="success" label="Settled" />
-                          ) : (
-                            <Text style={[styles.owed, { color: colors.coralText }]}>{formatCurrency(p.owed)}</Text>
-                          )}
-                        </View>
-                        <ChevronRotator isOpen={open} color={colors.textSecondary} reduceMotion={reduceMotion} />
-                      </PressableOpacity>
-
-                      {open ? (
-                        <Animated.View
-                          entering={reduceMotion ? undefined : FadeIn.duration(160)}
-                          exiting={reduceMotion ? undefined : FadeOut.duration(120)}
-                          style={[styles.details, { borderTopColor: colors.borderSubtle }]}
+                        {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} /> : null}
+                        <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+                          onPress={() => setOpenKey(open ? null : p.key)}
+                          style={styles.personRow}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          accessibilityLabel={`${p.name}, ${p.isSettled ? 'settled' : `owes ${formatCurrency(p.owed)}`}`}
                         >
-                          {/* Expenses Section Header with Settle All shortcut */}
-                          <View style={styles.sectionHeaderRow}>
-                            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Expenses</Text>
-                            {hasUnsettled ? (
-                              <AppButton
-                                label={`Settle all ${formatCurrency(p.owed)}`}
-                                onPress={() => handleOpenSettleAll(p)}
-                                variant="primary"
-                                size="compact"
-                                icon={<CheckCheck size={14} color={colors.forestGreen} strokeWidth={2.6} />}
-                                accessibilityLabel={`Settle all ${formatCurrency(p.owed)} for ${p.name}`}
-                              />
+                          <PersonInitial name={p.name} isDark={isDark} />
+                          <View style={[styles.flex, styles.personBody]}>
+                            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>{p.name}</Text>
+                            {p.isSettled ? (
+                              <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
+                                {formatCurrency(p.totalShared)} shared, all paid back
+                              </Text>
+                            ) : p.totalPaidBack > 0 ? (
+                              // Only once money has come back: an empty bar and "₹0 back" say nothing.
+                              <>
+                                <TallyBar
+                                  paid={p.totalPaidBack}
+                                  total={p.totalShared}
+                                  fillColor={colors.mintText}
+                                  trackColor={colors.chartTrack}
+                                />
+                                <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
+                                  {formatCurrency(p.totalPaidBack)} back of {formatCurrency(p.totalShared)}
+                                </Text>
+                              </>
                             ) : null}
                           </View>
+                          <View style={styles.right}>
+                            {p.isSettled ? (
+                              <StatusBadge variant="success" label="Settled" />
+                            ) : (
+                              <Text style={[styles.owed, { color: colors.coralText }]}>{formatCurrency(p.owed)}</Text>
+                            )}
+                          </View>
+                          <ChevronRotator isOpen={open} color={colors.textSecondary} reduceMotion={reduceMotion} />
+                        </PressableOpacity>
 
-                          {p.splits.map((s) => {
-                            const isSettled = s.isSettled;
-                            return (
-                              <PressableOpacity
-                                activeOpacity={PRESS_DIM_OPACITY}
-                                key={s.expenseId}
-                                onPress={() => {
-                                  if (isSettled) {
-                                    navigation.navigate('ExpenseDetail', { expenseId: s.expenseId });
-                                  } else {
-                                    handleOpenSettleExpense(p.name, s);
+                        {open ? (
+                          <Animated.View
+                            entering={reduceMotion ? undefined : FadeIn.duration(160)}
+                            exiting={reduceMotion ? undefined : FadeOut.duration(120)}
+                            style={[styles.details, { borderTopColor: colors.borderSubtle }]}
+                          >
+                            {/* Expenses Section Header with Settle All shortcut */}
+                            <View style={styles.sectionHeaderRow}>
+                              <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Expenses</Text>
+                              {hasUnsettled ? (
+                                <AppButton
+                                  label={`Settle all ${formatCurrency(p.owed)}`}
+                                  onPress={() => handleOpenSettleAll(p)}
+                                  variant="primary"
+                                  size="compact"
+                                  icon={<CheckCheck size={14} color={colors.forestGreen} strokeWidth={2.6} />}
+                                  accessibilityLabel={`Settle all ${formatCurrency(p.owed)} for ${p.name}`}
+                                />
+                              ) : null}
+                            </View>
+
+                            {p.splits.map((s) => {
+                              const isSettled = s.isSettled;
+                              return (
+                                <PressableOpacity
+                                  activeOpacity={PRESS_DIM_OPACITY}
+                                  key={s.expenseId}
+                                  onPress={() => {
+                                    if (isSettled) {
+                                      navigation.navigate('ExpenseDetail', { expenseId: s.expenseId });
+                                    } else {
+                                      handleOpenSettleExpense(p.name, s);
+                                    }
+                                  }}
+                                  style={styles.line}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={
+                                    isSettled
+                                      ? `${s.note || 'Expense'}, settled`
+                                      : `${s.note || 'Expense'}, ${formatCurrency(s.outstanding)} left. Tap to mark as paid.`
                                   }
-                                }}
-                                style={styles.line}
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                  isSettled
-                                    ? `${s.note || 'Expense'}, settled`
-                                    : `${s.note || 'Expense'}, ${formatCurrency(s.outstanding)} left. Tap to mark as paid.`
-                                }
-                              >
-                                <View style={styles.flex}>
-                                  <Text numberOfLines={2} style={[styles.lineTitle, { color: colors.textPrimary }]}>
-                                    {s.note || 'Expense'}
-                                  </Text>
-                                  <Text numberOfLines={2} style={[styles.sub, { color: colors.textSecondary }]}>
-                                    {day(s.date)}, their share {formatCurrency(s.theirShare)}
-                                    {s.settled > 0 && !s.isSettled ? `, paid ${formatCurrency(s.settled)}` : ''}
-                                  </Text>
-                                </View>
-
-                                <View style={styles.lineRight}>
-                                  {isSettled ? (
-                                    <StatusBadge variant="success" label="Settled" />
-                                  ) : (
-                                    <Text style={[styles.lineAmount, { color: colors.coralText }]}>
-                                      {formatCurrency(s.outstanding)} left
+                                >
+                                  <View style={styles.flex}>
+                                    <Text numberOfLines={2} style={[styles.lineTitle, { color: colors.textPrimary }]}>
+                                      {s.note || 'Expense'}
                                     </Text>
-                                  )}
-                                  <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
-                                </View>
-                              </PressableOpacity>
-                            );
-                          })}
+                                    <Text numberOfLines={2} style={[styles.sub, { color: colors.textSecondary }]}>
+                                      {day(s.date)}, their share {formatCurrency(s.theirShare)}
+                                      {s.settled > 0 && !s.isSettled ? `, paid ${formatCurrency(s.settled)}` : ''}
+                                    </Text>
+                                  </View>
 
-                          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: Spacing.group }]}>Paid back</Text>
-                          {p.payments.length === 0 ? (
-                            <Text style={[styles.sub, { color: colors.textSecondary }]}>Nothing paid back yet.</Text>
-                          ) : (
-                            p.payments.map((pay) => (
-                              <PressableOpacity
-                                activeOpacity={PRESS_DIM_OPACITY}
-                                key={pay.id}
-                                onPress={() => navigation.navigate('ExpenseDetail', { expenseId: pay.id })}
-                                style={styles.line}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Paid back ${formatCurrency(pay.amount)} on ${day(pay.date)}`}
-                              >
-                                <Text style={[styles.lineTitle, styles.flex, { color: colors.textPrimary }]}>
-                                  {day(pay.date)}
-                                </Text>
-                                <View style={styles.lineRight}>
-                                  <Text style={[styles.lineAmount, { color: colors.mintText }]}>
-                                    +{formatCurrency(pay.amount)}
+                                  <View style={styles.lineRight}>
+                                    {isSettled ? (
+                                      <StatusBadge variant="success" label="Settled" />
+                                    ) : (
+                                      <Text style={[styles.lineAmount, { color: colors.coralText }]}>
+                                        {formatCurrency(s.outstanding)} left
+                                      </Text>
+                                    )}
+                                    <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
+                                  </View>
+                                </PressableOpacity>
+                              );
+                            })}
+
+                            <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: Spacing.group }]}>Paid back</Text>
+                            {p.payments.length === 0 ? (
+                              <Text style={[styles.sub, { color: colors.textSecondary }]}>Nothing paid back yet.</Text>
+                            ) : (
+                              p.payments.map((pay) => (
+                                <PressableOpacity
+                                  activeOpacity={PRESS_DIM_OPACITY}
+                                  key={pay.id}
+                                  onPress={() => navigation.navigate('ExpenseDetail', { expenseId: pay.id })}
+                                  style={styles.line}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Paid back ${formatCurrency(pay.amount)} on ${day(pay.date)}`}
+                                >
+                                  <Text style={[styles.lineTitle, styles.flex, { color: colors.textPrimary }]}>
+                                    {day(pay.date)}
                                   </Text>
-                                  <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
-                                </View>
-                              </PressableOpacity>
-                            ))
-                          )}
-                        </Animated.View>
-                      ) : null}
-                    </Animated.View>
-                  );
-                })}
+                                  <View style={styles.lineRight}>
+                                    <Text style={[styles.lineAmount, { color: colors.mintText }]}>
+                                      +{formatCurrency(pay.amount)}
+                                    </Text>
+                                    <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
+                                  </View>
+                                </PressableOpacity>
+                              ))
+                            )}
+                          </Animated.View>
+                        ) : null}
+                      </Animated.View>
+                    );
+                  })}
+                </Animated.View>
               </View>
             ))}
           </>
@@ -380,6 +384,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.element,
   },
   card: { borderRadius: BorderRadius.card, borderWidth: 1, overflow: 'hidden' },
+  // Starts under the name: card padding + 40dp initial + gap.
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.surface + 40 + Spacing.group },
   personRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, padding: Spacing.surface },
   personBody: { gap: Spacing.micro + Spacing.nano },
   right: { alignItems: 'flex-end' },

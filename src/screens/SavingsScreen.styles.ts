@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -15,6 +15,8 @@ export const styles = StyleSheet.create({
   // Header
   headerRow: {
     flexDirection: 'row',
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.block,
@@ -24,16 +26,10 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     marginRight: Spacing.element,
   },
-  screenSubtitle: {
-    fontSize: FontSize.bodySmall,
-    lineHeight: LineHeight.bodySmall,
-    fontFamily: FontFamily.medium,
-  },
   screenTitle: {
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,
     fontFamily: FontFamily.heading,
-    marginTop: -2,
   },
   // Streak chip: the app's pill surface (like the filter pills), a living flame and warm text.
   streakBadge: {
@@ -55,10 +51,8 @@ export const styles = StyleSheet.create({
   // Hero Card
   heroCard: {
     borderRadius: BorderRadius.card,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 18,
-    marginBottom: Spacing.block,
+    padding: Spacing.block,
+    marginBottom: Spacing.element,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
@@ -67,285 +61,113 @@ export const styles = StyleSheet.create({
   },
   heroTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  heroTitleWrap: {
-    flex: 1,
-    marginRight: Spacing.element,
-    justifyContent: 'center',
-  },
-  heroSub: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  heroTitle: {
-    fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.heading,
-  },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroAmountBlock: {
-    marginTop: 0,
-    marginBottom: 8,
-  },
-  heroHelperText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.medium,
-    lineHeight: LineHeight.bodySmall,
-    marginTop: 3,
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  heroStatIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroStatTextWrap: {
-    flex: 1,
-  },
-  heroStatLabel: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    marginBottom: 1,
-  },
-  heroStatValue: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-
-  // Unified Budget & Allowance Card
-  unifiedBudgetCard: {
-    borderRadius: BorderRadius.card,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 16,
-    marginBottom: Spacing.surface,
-  },
-  // Top Row: Title + Date Pill left, Status Pill right
-  ucTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  ucTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-  },
-  ucTitle: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
-    letterSpacing: -0.2,
-  },
-  ucDateBadgeText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.semibold,
-  },
-  // Status Indicator (Unboxed, high visibility)
-  ucStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  ucStatusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  ucStatusText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.semibold,
-    letterSpacing: 0.1,
-  },
-  // Body wrapper
-  ucBody: {
-    gap: 0,
-  },
-  // Hero Amount Row
-  ucHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  ucHeroLeft: {
-    flex: 1,
-  },
-  ucHeroLabel: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    marginBottom: 1,
-  },
-  ucAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  ucHeroCurrencySymbol: {
-    fontSize: FontSize.titleMedium,
-    fontFamily: FontFamily.bold,
-    marginRight: 2,
-  },
-  ucHeroAmount: {
-    fontSize: FontSize.titleLarge,
-    fontFamily: FontFamily.bold,
-    fontVariant: ['tabular-nums'],
-    includeFontPadding: false,
-  },
-  ucHeroRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingBottom: 2,
-  },
-  ucChangeBtn: {
-    height: ControlHeight.compact,
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  ucChangeBtnText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    color: '#FFFFFF',
-  },
-  // Progress Bar
-  ucProgressTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  ucProgressFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  ucProgressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  ucProgressLabelText: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    fontVariant: ['tabular-nums'],
-  },
-  ucProgressLabelValue: {
-    fontFamily: FontFamily.semibold,
-  },
-  // Auto-save Feature Row (Unboxed)
-  ucAutoSaveCapsule: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 0,
-    paddingVertical: 6,
-    marginTop: 4,
-  },
-  ucAutoSaveLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-    paddingRight: 6,
-  },
-  ucAutoSaveTextWrap: {
-    flex: 1,
-  },
-  ucAutoSaveLabel: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  ucFooterHint: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    lineHeight: LineHeight.caption,
-  },
-
-  // Scheduled Banner
-  scheduledBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Spacing.element,
-    borderRadius: BorderRadius.input,
-    borderWidth: 1,
-    marginTop: Spacing.group,
-  },
-  scheduledBannerTitle: {
-    fontSize: FontSize.bodySmall,
-  },
-  scheduledBannerSubtitle: {
-    fontSize: FontSize.micro,
-    marginTop: 1,
-  },
-
-  // Unified Paused State
-  unifiedPausedContent: {
-    marginTop: Spacing.nano,
-  },
-  pausedStateBox: {
-    paddingVertical: 2,
-  },
-  pausedStateTop: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.group,
   },
-  pausedIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+  heroAmountBlock: {
+    flex: 1,
+    minWidth: 0,
   },
-  pausedTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  pausedDesc: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    lineHeight: 16,
-  },
-  pausedDivider: {
-    height: 1,
-    marginVertical: Spacing.group,
-  },
-  pausedBottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  pausedSubLabel: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    marginBottom: 2,
-  },
-  pausedAmountText: {
+  // Type of the Home card (BrandedHeroCard), in white
+  heroTitle: {
     fontSize: FontSize.body,
     fontFamily: FontFamily.semibold,
+    letterSpacing: 0.15,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: Spacing.nano,
+  },
+  heroAmount: {
+    fontSize: 40,
+    lineHeight: 50,
+    letterSpacing: amountTracking(40),
+  },
+  heroIconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  heroColumns: {
+    flexDirection: 'row',
+    gap: Spacing.group,
+    marginTop: Spacing.block,
+    marginBottom: Spacing.block,
+  },
+  heroColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  heroColumnLabel: {
+    fontSize: 13,
+    fontFamily: FontFamily.medium,
+    color: 'rgba(255, 255, 255, 0.85)',
+    marginBottom: 2,
+  },
+  heroColumnAmount: {
+    fontSize: 18,
+    fontFamily: FontFamily.semibold,
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+
+  // The budget line under the Gullak card
+  budgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.group,
+    paddingHorizontal: Spacing.micro,
+    marginBottom: Spacing.surface,
+  },
+  budgetLabel: {
+    flex: 1,
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
+  },
+  budgetAmount: {
+    fontFamily: FontFamily.semibold,
+  },
+  budgetChangeBtn: {
+    height: ControlHeight.compact,
+    marginRight: -4, // empty edge of the chevron icon: its tip lines up with the line below
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.micro,
+  },
+  budgetChangeText: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+  },
+
+  // Scheduled budget change
+  scheduledBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.group,
+    padding: Spacing.row,
+    borderRadius: BorderRadius.input,
+    borderWidth: 1,
+    marginBottom: Spacing.surface,
+  },
+  scheduledBannerText: {
+    flex: 1,
+  },
+  scheduledBannerTitle: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+  },
+  scheduledBannerSubtitle: {
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.medium,
+    marginTop: 1,
   },
 
   // History Section
   historySectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 0,
     marginBottom: Spacing.group,
   },
@@ -383,23 +205,6 @@ export const styles = StyleSheet.create({
   depositCtaBtnText: {
     fontSize: FontSize.body,
     fontFamily: FontFamily.bold,
-  },
-  seeMoreBtn: {
-    height: ControlHeight.compact,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    gap: Spacing.element,
-    paddingHorizontal: Spacing.surface,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    marginTop: 24,
-    marginBottom: Spacing.element,
-  },
-  seeMoreText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
   },
 
   // History grouped like the Ledger: an uppercase label + total, then the rows in one card

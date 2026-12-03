@@ -12,6 +12,11 @@ Typing every UPI payment is tedious. Bank SMS and bank transaction emails alread
 | **Recovery** | Re-checks the signed-out / paused gap through the normal rules | Yes (normal rules + review) |
 | **Live** | New SMS / bank emails after the *live boundary* | Yes |
 
+On screen (owner, 2026-12-03) Discovery reads "Learning", Recovery reads "Catching up", the unreadable-message title reads
+"Help us read this" and an unnamed event reads "Bank message". Code and this document keep the mode names.
+Pending Review rows that are already logged and only miss a category show two category buttons of the right side
+(`CAT-004`); they call `setEventCategory`, the same function the review sheet uses.
+
 The **live boundary** is `meta.live_since`, written when setup completes. Queue events older than it are dropped.
 
 ## 3. Data flow

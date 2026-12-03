@@ -298,7 +298,7 @@ A structured period window (`BudgetPeriodRecord`) representing an active or fina
 - *_Avoid_*: Cycle, Budget Block, Spending Window
 
 **Money Scope**:
-The time window a money card's figures are computed for: All time, today, this week, this month (the Home pills), or the running Budget Period (the Savings allowance card). Every figure on one card (spent, income, budget, remaining, Gullak in / out, who paid an overspend) belongs to the same Money Scope.
+The time window a money card's figures are computed for: All time, today, this week, this month (the Home pills), or the running Budget Period (Add Transaction's budget line). Every figure on one card (spent, income, budget, remaining, Gullak in / out, who paid an overspend) belongs to the same Money Scope.
 - *Code location*: `src/money/scopeMoney.ts` (`heroMoney`, `allowanceCardMoney`), `src/hooks/useMoneySnapshot.ts`
 - *_Avoid_*: Filter range, Card period, Pill window
 
@@ -422,7 +422,7 @@ The one back button of every pushed page: plain 24px arrow, 44dp touch area, dim
 - *_Avoid_*: Hand-drawn `ArrowLeft` buttons, circled back buttons, hand-made title rows
 
 **Empty State**:
-What a page, list or card shows when it has nothing yet: a gradient icon badge, a short bold title, one line saying what will appear or what to do, and at most one small button. `screen` size when the whole page is empty, `section` size inside a page (ADR 0021).
+What a page, list or card shows when it has nothing yet: an icon badge, a short bold title, one line saying what will appear or what to do, and at most one small button. `screen` size when the whole page is empty, `section` size inside a page (ADR 0021).
 - *Code location*: `src/components/ui/EmptyState.tsx`
 - *_Avoid_*: Text-only empty lists, flat grey icon circles, a different layout per screen
 
@@ -469,6 +469,13 @@ The foundational invariant that dismissing an event must NEVER physically delete
 **Custom Date Range**:
 Any start day to any end day, both included, chosen by the user on its own Insights page (`INS-012`). It never ends after today and never starts before the **History Start** (sign-up day or first entry's day, whichever is earlier). Its budget figure is information only, never an over / under verdict.
 - *_Avoid_*: Custom period, Budget period (a Budget Period is a real daily / weekly / monthly budget)
+
+**Uncategorised**:
+Spending with no category. It is not the category named "Others", which is a real category the user can pick.
+- *_Avoid_*: Others, Other
+
+**Average Month** (of a category):
+What a category cost per finished month, over the last 6 months at most (`INS-013`). The running month and the months before the History Start never count.
 
 **No-spend Day**:
 A finished day (since sign-up, today never counts) with no counted spending. Self-transfers and money back are not spending, so they never break it. Counted in Pure Mode too.

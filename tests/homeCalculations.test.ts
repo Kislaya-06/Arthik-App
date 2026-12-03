@@ -52,7 +52,7 @@ describe('calculatePeriodSummary - Hero Summary Card Engine', () => {
       expect(result.displaySpent).toBe(200);
       expect(result.totalAvailable).toBe(500);
       expect(result.isOverBudgetPeriod).toBe(false);
-      expect(result.primarySubtext).toBe('of ₹500 daily allowance');
+      expect(result.primarySubtext).toBe('of ₹500 daily budget');
     });
 
     it("computes 'Weekly' filter across elapsed days of the week", () => {
@@ -149,7 +149,7 @@ describe('calculatePeriodSummary - Hero Summary Card Engine', () => {
       expect(result.isOverBudgetPeriod).toBe(true);
       expect(result.primaryLabel).toBe('Daily Budget Exceeded');
       expect(result.primaryAmount).toBe(350); // 850 - 500
-      expect(result.primarySubtext).toBe('Exceeded daily limit by ₹350');
+      expect(result.primarySubtext).toBe('Exceeded daily budget by ₹350');
     });
 
     it('sets exceeded label and calculates overAmount in Weekly', () => {
@@ -167,7 +167,7 @@ describe('calculatePeriodSummary - Hero Summary Card Engine', () => {
       expect(result.isOverBudgetPeriod).toBe(true);
       expect(result.primaryLabel).toBe('Weekly Budget Exceeded');
       expect(result.primaryAmount).toBe(1500);
-      expect(result.primarySubtext).toBe('Exceeded weekly limit by ₹1,500');
+      expect(result.primarySubtext).toBe('Exceeded weekly budget by ₹1,500');
     });
   });
 
@@ -244,7 +244,7 @@ describe('calculatePeriodSummary - Hero Summary Card Engine', () => {
       expect(result.primaryLabel).toBe('Total Budget Exceeded');
       expect(result.primaryAmount).toBe(500); // 3000 - 2500
       expect(result.isOverBudgetPeriod).toBe(true);
-      expect(result.primarySubtext).toBe('Exceeded total limit by ₹500');
+      expect(result.primarySubtext).toBe('Exceeded total budget by ₹500');
       expect(result.totalAvailable).toBe(2500);
       expect(result.displaySpent).toBe(3000);
     });

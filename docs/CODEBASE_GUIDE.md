@@ -208,13 +208,14 @@ New money logic goes here, with a test (`MNY-001`).
 | `splitLedger.ts`, `settleReview.ts` | Who owes what, settlements, refund planning; the review sheet's settle summary and button text |
 | `vaultSpendingGuard.ts` | `calculateVaultLiquidity`, `canAddExpense`; always allowed in Pure Mode |
 | `periods/allTimeBudget.ts` | All budget money ever given, each rupee once (`BAL-001`) |
-| `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `homeNetworkPill.ts` | Display grouping: Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, one Home offline message at a time |
+| `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `budgetAlertView.ts`, `homeNetworkPill.ts` | Display grouping: Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, budget alerts with the amounts of now, one Home offline message at a time |
 
 **Insights** — `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `insightsCommon.ts`:
-spend, budget health, safe daily pace (`INS-001`), day-matched comparisons, multi-cadence savings.
+spend, budget health, safe daily pace and its over-budget text (`INS-001`, `budgetPaceNote`), day-matched comparisons, multi-cadence savings.
 `lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average,
 time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`, Gullak ETA `INS-009`), `moneyFlows.ts`
-(split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides),
+(split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides and the numbers of their drawings),
+`categoryMonths.ts` (a category's last 6 months and average, `INS-013`),
 `dateRange.ts` (custom date range: presets, daily average, previous-days comparison, `INS-012`; screen: `DateRangeScreen`).
 
 **Notifications**
@@ -282,16 +283,16 @@ queued before the request, removed when the server confirms.
 
 ## 10. Screens, components, hooks
 
-**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, filters, swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
-`SavingsScreen` (Budget Hub, Gullak, streak, history), `InsightsScreen` + `insights/` (`PeriodNavigator`,
-`periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `YearStory`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
+**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, category pills, filter sheet `history/HistoryFilterSheet` + `lib/historyFilters.ts`, month jump `history/HistoryMonthSheet` and the result total (`lib/historyRows.ts`), swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
+`SavingsScreen` (Gullak card, budget line with "Change", scheduled changes, streak, history that loads on scroll), `InsightsScreen` + `insights/` (`PeriodNavigator`,
+`periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `highlightTiles`, `InsightBreakdownCard`, `SpendCalendarCard`, `CategoryBreakdownCard` + `CategoryPills`, `YearStory` + `YearStoryVisuals`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
 `ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
 `CategoryDetailScreen`, `ManageCategoriesScreen`, `AddEditCategoryScreen`, `GullakDepositDetailScreen`, `FaqScreen`,
 `UpdateRequiredScreen`, sign-in flow (`SplashScreen`, `OnboardingScreen`, `AuthScreen`, `ResetPasswordScreen`,
 `ProfileSetupScreen`), and `autolog/` (`AutoLogIntroScreen`, `AutoLogSetupScreen`, `AutoLogCenterScreen`,
 `AutoLogReviewScreen`, `AutoLogAccountsScreen`, `AutoLogEmailScreen`, `AutoLogInfoScreen`, `AutoLogWelcomeBackScreen`).
 Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/HomeRecentItems`, `history/` (`HistoryRows`,
-`HistoryEmptyState`, `historyHelpers`), `expenseForm/CategoryChipItem`, `ledger/LedgerParts`.
+`HistoryEmptyState`, `HistoryFilterSheet`, `historyHelpers`), `expenseForm/CategoryChipItem`, `ledger/LedgerParts`.
 
 **Components**
 - *Home*: `BrandedHeroCard`, `HeroDetailsSheet`, `DonutChart`, `RollingText`, `TransactionRow`, `PullToHistoryList` +
@@ -299,17 +300,18 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 - *Budget / Savings*: `BudgetEditModal`, `CadenceSwitchModal`, `PeriodRenewalModal`, `DepositGullakModal`,
   `StreakCalendarModal`, `StreakFlame`, `VaultSpendingGuardModal`, `MoneyExplainerModal`, `PiggyBankCoinIcon`,
   `SavingsRecordRow`, `GullakDepositRow`,
-  `savings/` (`SavingsHeader`, `SavingsHeroCard`, `BudgetHubSection`, `SavingsHistorySection`),
+  `savings/` (`SavingsHeader`, `SavingsHeroCard`, `SavingsBudgetRow`, `ScheduledBudgetNotices`, `SavingsHistorySection`),
   `profile/` (`PauseBudgetModal`, `EditProfileModal`, `DeleteAccountModal`).
 - *Split*: `split/` (`SplitExtras`, `MoneyBackExtras`, `MoneyBackSheet`, `SplitDetailCard`, `SettleExpenseSheet`);
   *transfer*: `transfer/` (`TransferExtras`, `TransferDetailCard`).
 - *Charts*: `CashFlowChart`, `YearlyCashFlowChart`, `SpendingFlowChart`, `AnimatedCategoryDonut`, `BreathingStripShell`
-  + `WeeklyBreathingStrip` / `MonthlyBreathingStrip` / `YearlyBreathingStrip`, `YearlySavingsMilestoneCard`,
-  `BehavioralInsightRow`.
-- *Form*: `BouncyTypeToggle`, `BouncyPaymentToggle`, `BouncyCategoryFilter`, `KeyButton`, `CustomDatePickerModal`,
-  `CategoryRowItem`, `GradientIconBadge`, `SwipeableHistoryRow`, `AnimatedToggle` (the one on/off switch).
+  + `WeeklyBreathingStrip` / `MonthlyBreathingStrip` / `YearlyBreathingStrip`,
+  `InsightTile` (one number per tile, + `InsightGrid` and `TileRing`), `ui/FillSurface` (card that fills, ADR 0027).
+- *Detail*: `ExpenseFundingCard` (one line for each source); the Save label rule is `lib/saveButtonLabel.ts`.
+- *Form*: `BudgetLeftText` (budget left while typing), `BouncyTypeToggle`, `BouncyPaymentToggle`, `BouncyCategoryFilter`, `KeyButton`, `CustomDatePickerModal`,
+  `CategoryRowItem`, `GradientIconBadge`, `SwipeableHistoryRow`, `AnimatedToggle` (the one on/off switch), `ui/SlideToConfirm` (last step of a rare money move).
 - *App-wide*: `BottomNavBar`, `AmbientBackground`, `AppLockOverlay`, `SplashCover`, `OfflineBanner`,
-  `SyncFailedBanner`, `OtaUpdateModal`, `ErrorBoundary`, `AppRefreshControl`, `RefreshScrollShell`, `GoogleIcon`.
+  `SyncFailedBanner` + `SyncFailedSheet`, `MoveCategorySheet` (+ `lib/moveCategory.ts`), `OtaUpdateModal`, `ErrorBoundary`, `AppRefreshControl`, `RefreshScrollShell`, `GoogleIcon`.
 - *`ui/` primitives*: `AppButton`, `AmountText`, `SegmentedControl`, `BottomSheetModal`, `AppAlertModal`,
   `ScreenHeader`, `HeaderBackButton`, `EmptyState`, `PressableOpacity`, `FormGroup` / `FormRow`, `StatusBadge`,
   `ItemRowShell`, `KeypadGrid`, `Skeleton`, `ChevronRotator`, `AuthFormField`, `AuthMessageBanner`. Rules for using
@@ -318,8 +320,8 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
   `RenameAccountSheet`, `AutostartGuideCard`, `AutoLogUi` (+ `BetaPill`).
 
 **Hooks** — `useExpenseForm` (+ `expenseForm/types`), `useSavingsDashboard`, `useFormKeyboard`, `useFocusEntry`,
-`useScrollDirection`, `useReduceMotion` (one live source in `lib/reduceMotionStore.ts`, `OPT-43`), `useNavBarMetrics`, `usePullRefresh`,
-`useRingSweep`, `useStoreWhileVisible` (hidden popups keep their last store value, `OPT-74`), `useScrimColor`.
+`useScrollDirection`, `useReduceMotion` (one live source in `lib/reduceMotionStore.ts`, `OPT-43`), `useAppActive` (stops ambient motion in the background), `useNavBarMetrics`, `usePullRefresh`,
+`useRingSweep`, `useStoreWhileVisible` (hidden popups keep their last store value, `OPT-74`), `useScrimColor`, `useRestKey` (remounts animated layers once landed: pills, switches, popups, fills, ADR 0020). `src/lib/reanimatedSettledSync.ts` (imported first in `index.ts`) turns off Reanimated's settled-value sync app-wide.
 
 ---
 

@@ -34,7 +34,7 @@ import {
   dayAllowanceFromHistory, AllowanceHistory,
 } from '../money/budgetAllowance';
 import { round2, formatCurrency } from './formatters';
-import { ExpenseLike, toDateStr, toDateObj, isDateInBounds } from './insightsCommon';
+import { ExpenseLike, toDateStr, toDateObj, isDateInBounds, UNCATEGORISED_NAME } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
 import type { BudgetCadence } from '../types';
@@ -601,7 +601,7 @@ export function computeAnnualBudgetDiscipline(
   }
 
   const consistencyRatio = Math.round((keptMonths / totalCompletedMonths) * 100);
-  const disciplineText = `${keptMonths} of ${totalCompletedMonths} ${totalCompletedMonths === 1 ? 'month' : 'months'} kept within budget (${consistencyRatio}% discipline)`;
+  const disciplineText = `${keptMonths} of ${totalCompletedMonths} ${totalCompletedMonths === 1 ? 'month' : 'months'} kept within budget`;
 
   return {
     canDisplay: true,
@@ -660,7 +660,7 @@ export function computeAnnualCapitalOutlier(
   }
 
   const cat = largestExp.category_id ? categories.find((c) => c.id === largestExp.category_id) : undefined;
-  const categoryName = cat?.name || 'Uncategorized';
+  const categoryName = cat?.name || UNCATEGORISED_NAME;
   const categoryColor = cat?.color || '#F07167';
   const categoryIcon = cat?.icon;
   const outflowPercent = Math.round(outflowRatio * 100);
@@ -794,7 +794,7 @@ export function computeAnnualCategoryTrajectory(
       return {
         mode: 'category_shift',
         categoryId: bestCatId,
-        categoryName: cat?.name || (bestCatId === 'others' ? 'Others' : 'Uncategorized'),
+        categoryName: cat?.name || UNCATEGORISED_NAME,
         categoryColor: cat?.color || '#F07167',
         categoryIcon: cat?.icon,
         isIncrease,
@@ -826,7 +826,7 @@ export function computeAnnualCategoryTrajectory(
   return {
     mode: 'primary_driver',
     categoryId: topCatId,
-    categoryName: cat?.name || (topCatId === 'others' ? 'Others' : 'Uncategorized'),
+    categoryName: cat?.name || UNCATEGORISED_NAME,
     categoryColor: cat?.color || '#F07167',
     categoryIcon: cat?.icon,
     isIncrease: false,

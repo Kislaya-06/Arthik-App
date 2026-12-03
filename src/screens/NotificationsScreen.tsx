@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { AppState, View, Text, StyleSheet, ScrollView } from 'react-native';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
+import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
 import { StatusBar } from 'expo-status-bar';
@@ -28,12 +29,14 @@ import Animated, {
 import { useTheme } from '../store/themeStore';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useNotificationStore, AppNotification } from '../store/notificationStore';
-import { useDailyBudgetStore } from '../store/dailyBudgetStore';
+import { useDailyBudgetStore, runWaterfall } from '../store/dailyBudgetStore';
+import { useExpenseStore } from '../store/expenseStore';
+import { useUndoDeleteStore } from '../store/undoDeleteStore';
+import { UndoDeleteBar } from '../components/UndoDeleteBar';
+import { budgetAlertView, inBudgetWords } from '../lib/budgetAlertView';
 import { GradientIconBadge } from '../components/GradientIconBadge';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
 import { Spacing, FontSize, FontFamily, LineHeight, Motion, BorderRadius } from '../config/theme';
-import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel } from '../lib/notificationGroups';
+import { groupNotificationsByDate, stackRepeatedNotifications, stackCopy, notificationTimeLabel, datedCopy, isAlertType } from '../lib/notificationGroups';
 import { ChevronRotator } from '../components/ui/ChevronRotator';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
@@ -76,13 +79,59 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   const { colors, isDark } = useTheme();
   const reduceMotion = useReduceMotion();
 
-  const notifications = useNotificationStore((s) => s.notifications);
+  const allNotifications = useNotificationStore((s) => s.notifications);
+  const removeNotifications = useNotificationStore((s) => s.removeNotifications);
+  // Clear all has no dialog: the list hides at once and the real clear waits in the Undo bar.
+  const [clearing, setClearing] = React.useState<{ id: string; ids: string[] } | null>(null);
+  const isClearing = useUndoDeleteStore((s) => !!clearing && s.hiddenIds.includes(clearing.id));
+  const notifications = React.useMemo(
+    () => (isClearing && clearing ? allNotifications.filter((n) => !clearing.ids.includes(n.id)) : allNotifications),
+    [allNotifications, clearing, isClearing]
+  );
+  const clearAll = () => {
+    const ids = notifications.map((n) => n.id);
+    const id = `clear_notifications_${Date.now()}`;
+    setClearing({ id, ids });
+    useUndoDeleteStore.getState().schedule({
+      id,
+      message: ids.length === 1 ? '1 notification cleared.' : `${ids.length} notifications cleared.`,
+      commit: async () => removeNotifications(ids),
+    });
+  };
+  // Leaving the page or the app ends the Undo time, so the cleared list never comes back.
+  useFocusEffect(
+    React.useCallback(() => {
+      const finish = () => void useUndoDeleteStore.getState().flush();
+      const sub = AppState.addEventListener('change', (st) => {
+        if (st !== 'active') finish();
+      });
+      return () => {
+        sub.remove();
+        finish();
+      };
+    }, [])
+  );
+
+  // Budget alerts show the amounts of now, from the same data as the Savings history (see budgetAlertView).
+  const expenses = useExpenseStore((s) => s.expenses);
+  const dailyRecords = useDailyBudgetStore((s) => s.dailyRecords);
+  const budgetPeriods = useDailyBudgetStore((s) => s.budgetPeriods);
+  const gullakDeposits = useDailyBudgetStore((s) => s.gullakDeposits);
+  const planChanges = useDailyBudgetStore((s) => s.planChanges);
+  const alertMoney = React.useMemo(
+    () => (expenses.length > 0 ? { dailyRecords, budgetPeriods, waterfall: runWaterfall() } : null),
+    [expenses, dailyRecords, budgetPeriods, gullakDeposits, planChanges]
+  );
+
   const markAsRead = useNotificationStore((s) => s.markAsRead);
   const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
-  const clearNotifications = useNotificationStore((s) => s.clearNotifications);
   // Sections like the Ledger: TODAY / YESTERDAY / THIS WEEK / THIS MONTH / month names, each in one card.
-  const groups = React.useMemo(() => groupNotificationsByDate(notifications, new Date()), [notifications]);
-  // Daily "₹X added to your Gullak" messages fold into one row per run (3+ in a row); a tap opens them.
+  // Newest first by send time: a tray message saved into the bell later keeps its own day.
+  const groups = React.useMemo(
+    () => groupNotificationsByDate([...notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), new Date()),
+    [notifications]
+  );
+  // Daily "₹X added to your Gullak" messages fold into one row per section (3+); a tap opens them.
   const [openStacks, setOpenStacks] = React.useState<Set<string>>(() => new Set());
   const toggleStack = React.useCallback((key: string) => {
     setOpenStacks((prev) => {
@@ -146,9 +195,13 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
       navigation.navigate('AutoLogCenter');
       return;
     }
+    const isBudgetAlert = notif.type === 'budget_warning' || notif.type === 'budget_exceeded';
+    if (isBudgetAlert && notif.data?.date) {
+      navigation.navigate('AppTabs', { screen: 'History', params: { targetDate: notif.data.date } });
+      return;
+    }
     if (
-      notif.type === 'budget_warning' ||
-      notif.type === 'budget_exceeded' ||
+      isBudgetAlert ||
       notif.type === 'savings_rollover' ||
       notif.type === 'gullak_reward' ||
       notif.type === 'daily_reminder' ||
@@ -163,16 +216,12 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const formatDay = (iso: string): string => {
-    try {
-      return format(parseISO(iso), 'd MMM');
-    } catch {
-      return '';
-    }
-  };
-
   const renderRow = (n: AppNotification, isLast: boolean) => {
-    const timeAgo = notificationTimeLabel(n.createdAt, new Date());
+    const now = new Date();
+    const timeAgo = notificationTimeLabel(n.createdAt, now);
+    const isBudgetAlert = n.type === 'budget_exceeded' || n.type === 'budget_warning';
+    const view = isBudgetAlert ? budgetAlertView(n, alertMoney) : { title: n.title, message: n.type === 'savings_rollover' ? inBudgetWords(n.message) : n.message, isSerious: false };
+    const badgeColor = getIconBg(isBudgetAlert && !view.isSerious ? 'budget_warning' : n.type);
     return (
       <PressableOpacity
         key={n.id}
@@ -186,7 +235,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         activeOpacity={0.7}
         onPress={() => handleNotificationPress(n)}
       >
-        <GradientIconBadge size={44} color={getIconBg(n.type)} isDark={isDark}>
+        <GradientIconBadge size={44} color={badgeColor} isDark={isDark}>
           {({ iconColor }) => getIcon(n.type, iconColor)}
         </GradientIconBadge>
 
@@ -197,18 +246,18 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                 styles.notifTitle,
                 {
                   color: colors.textPrimary,
-                  fontFamily: n.read ? FontFamily.semibold : FontFamily.semibold,
+                  fontFamily: FontFamily.semibold,
                 },
               ]}
               numberOfLines={2}
             >
-              {n.title}
+              {datedCopy(view.title, n.createdAt, now)}
             </Text>
             <View style={styles.notifRightMeta}>
               <Text style={[styles.notifTime, { color: colors.textMuted }]}>
                 {timeAgo}
               </Text>
-              {!n.read && (
+              {!n.read && isAlertType(n.type) && (
                 <View
                   style={[
                     styles.unreadDot,
@@ -225,7 +274,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
               { color: colors.textSecondary, fontFamily: FontFamily.medium },
             ]}
           >
-            {n.message}
+            {datedCopy(view.message, n.createdAt, now)}
           </Text>
         </View>
       </PressableOpacity>
@@ -250,10 +299,12 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         title="Notifications"
         right={notifications.length > 0 ? (
           <>
-            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Mark all as read" onPress={markAllAsRead} hitSlop={12}>
-              <CheckCheck size={20} color={colors.textSecondary} />
-            </PressableOpacity>
-            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Clear all notifications" onPress={clearNotifications} hitSlop={12}>
+            {notifications.some((n) => !n.read) ? (
+              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Mark all as read" onPress={markAllAsRead} hitSlop={12}>
+                <CheckCheck size={20} color={colors.textSecondary} />
+              </PressableOpacity>
+            ) : null}
+            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} accessibilityRole="button" accessibilityLabel="Clear all notifications" onPress={clearAll} hitSlop={12}>
               <Trash2 size={20} color={colors.textSecondary} />
             </PressableOpacity>
           </>
@@ -280,9 +331,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                   if (entry.kind === 'single') return renderRow(entry.item, isLastEntry);
                   const isOpen = openStacks.has(entry.key);
                   const newest = entry.items[0];
-                  const oldest = entry.items[entry.items.length - 1];
-                  const range = `${formatDay(oldest.createdAt)} – ${formatDay(newest.createdAt)}`;
-                  const hasUnread = entry.items.some((x) => !x.read);
+                  const stack = stackCopy(entry.items);
                   return (
                     <View key={entry.key}>
                       <PressableOpacity
@@ -297,7 +346,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                         onPress={() => toggleStack(entry.key)}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: isOpen }}
-                        accessibilityLabel={`${entry.items.length} savings added to your Gullak, ${range}`}
+                        accessibilityLabel={`${stack.title}, ${stack.detail}`}
                       >
                         <GradientIconBadge size={44} color={getIconBg(newest.type)} isDark={isDark}>
                           {({ iconColor }) => getIcon(newest.type, iconColor)}
@@ -307,21 +356,18 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                             <Text
                               style={[
                                 styles.notifTitle,
-                                { color: colors.textPrimary, fontFamily: hasUnread ? FontFamily.semibold : FontFamily.semibold },
+                                { color: colors.textPrimary, fontFamily: FontFamily.semibold },
                               ]}
                               numberOfLines={2}
                             >
-                              {`${entry.items.length} savings added to your Gullak`}
+                              {stack.title}
                             </Text>
                             <View style={styles.notifRightMeta}>
                               <ChevronRotator isOpen={isOpen} color={colors.textMuted} reduceMotion={reduceMotion} />
-                              {hasUnread && (
-                                <View style={[styles.unreadDot, { backgroundColor: isDark ? colors.mintGreen : colors.mintGreenDark }]} />
-                              )}
                             </View>
                           </View>
                           <Text style={[styles.notifMessage, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                            {isOpen ? range : range}
+                            {stack.detail}
                           </Text>
                         </View>
                       </PressableOpacity>
@@ -334,6 +380,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
           ))}
         </ScrollView>
       )}
+      <UndoDeleteBar bottom={insets.bottom + Spacing.block} />
     </View>
   );
 };

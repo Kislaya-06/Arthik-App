@@ -30,6 +30,14 @@ export interface ThemeColors {
   mintText: string;
   /** Coral used as TEXT (expense amounts). Light: deep coral, >= 4.8:1 on every light surface. Dark / AMOLED: the brand coral. */
   coralText: string;
+  /** Card tints (ADR 0027). Gullak = violet. Spending cards use the coral `ScreenHue.insights.card*`. */
+  tintGullak: string;
+  tintDays: string;
+  tintPurchase: string;
+  /** The number on a tile. Dark / AMOLED tiles are plain cards, so the number carries the colour; Light has tinted tiles and navy numbers. */
+  inkDays: string;
+  inkGullak: string;
+  inkPurchase: string;
   isDark: boolean;
   // Keypad tokens
   keypadNumberBg: string;
@@ -73,6 +81,12 @@ export const LightColors: ThemeColors = {
   danger: '#EF4444',
   mintText: '#2E7A53',
   coralText: '#B9473A',
+  tintGullak: '#F3EFFE',
+  tintDays: '#E8F1FD',
+  tintPurchase: '#FDF4DF',
+  inkDays: '#1A2B4C',
+  inkGullak: '#1A2B4C',
+  inkPurchase: '#1A2B4C',
   isDark: false,
   keypadNumberBg: '#E2E8F0',
   keypadNumberBorder: '#CBD5E1',
@@ -116,6 +130,12 @@ export const DarkColors: ThemeColors = {
   danger: '#F87171',
   mintText: '#B8E0C8',
   coralText: '#F4B8AE',
+  tintGullak: '#131D2F', // tiles are plain cards here: same as `card`
+  tintDays: '#131D2F',
+  tintPurchase: '#131D2F',
+  inkDays: '#7DB8FF',
+  inkGullak: '#BFA2FF',
+  inkPurchase: '#FFCB66',
   isDark: true,
   keypadNumberBg: '#334155',
   keypadNumberBorder: '#475569',
@@ -131,16 +151,16 @@ export const DarkColors: ThemeColors = {
 
 export const AmoledColors: ThemeColors = {
   background: '#000000', // pure AMOLED pitch black (0% emission)
-  backgroundLight: '#080808',
-  card: '#0A0A0A', // elevated surface on AMOLED pure black
-  cardSubtle: '#121212', // secondary surface & pills
-  inputBg: '#121212', // inputs & search bars
+  backgroundLight: '#0C0C0E',
+  card: '#121215', // elevated surface on AMOLED pure black
+  cardSubtle: '#1C1C20', // secondary surface & pills
+  inputBg: '#1C1C20', // inputs & search bars
   gradientStart: '#000000',
   gradientEnd: '#000000',
   textPrimary: '#FFFFFF', // crisp brilliant white
   textSecondary: '#A1A1AA', // muted neutral zinc
-  textMuted: '#85858E',
-  textTertiary: '#85858E',
+  textMuted: '#8E8E98',
+  textTertiary: '#8E8E98',
   mintGreen: '#B8E0C8', // signature mint accent
   mint: '#B8E0C8',
   mintGreenDark: '#65A882',
@@ -151,17 +171,23 @@ export const AmoledColors: ThemeColors = {
   peachSoft: 'rgba(244, 184, 174, 0.14)',
   forestGreen: '#1A2B4C',
   white: '#FFFFFF',
-  border: '#1F1F1F', // crisp dark border defining surfaces against #000000
-  borderSubtle: '#141414',
-  navBarBg: '#050505', // floating bottom bar surface
+  border: '#2A2A30', // crisp dark border defining surfaces against #000000
+  borderSubtle: '#1F1F24',
+  navBarBg: '#0E0E11', // floating bottom bar surface
   navBarIcon: '#A1A1AA',
-  chartTrack: '#1A1A1A',
+  chartTrack: '#2A2A30',
   danger: '#F87171',
   mintText: '#B8E0C8',
   coralText: '#F4B8AE',
+  tintGullak: '#121215', // tiles are plain cards here: same as `card`
+  tintDays: '#121215',
+  tintPurchase: '#121215',
+  inkDays: '#7DB8FF',
+  inkGullak: '#BFA2FF',
+  inkPurchase: '#FFCB66',
   isDark: true,
-  keypadNumberBg: '#141414',
-  keypadNumberBorder: '#262626',
+  keypadNumberBg: '#1C1C20',
+  keypadNumberBorder: '#2F2F36',
   keypadNumberText: '#FFFFFF',
   // Operators and delete are tinted (not solid) so the digits and the Save button lead (2026-11 polish).
   keypadOperatorBg: 'rgba(184, 224, 200, 0.16)',
@@ -234,29 +260,18 @@ export const LineHeight = {
   display: 42,
 } as const;
 
-/**
- * Letter spacing tokens (in pixels)
- * label: every small UPPERCASE label (section labels, form field labels, card captions such as
- * "TOTAL SPENT"). One value so all of them read with the same rhythm. Badges, chart labels and
- * fixed-size tiles keep their own tuned spacing (they are fixed shapes).
- */
-export const LetterSpacing = {
-  label: 0.8,
-} as const;
-
 /** Letter spacing of an amount: numbers of 20px and up sit 2% closer, smaller ones are untouched. */
 export const amountTracking = (fontSize: number): number => (fontSize >= 20 ? fontSize * -0.02 : 0);
 
 /**
  * Font family tokens
- * heading (Quicksand) is only for names and titles of 18px and up. Everything else, amounts included, is Figtree:
- * it reads better at small sizes and has equal-width digits, so money lines up in a column.
+ * One font, Quicksand, for everything (ADR 0026). heading = names and titles of 18px and up; same file as bold.
  */
 export const FontFamily = {
-  regular: 'Figtree_400Regular',
-  medium: 'Figtree_500Medium',
-  semibold: 'Figtree_600SemiBold',
-  bold: 'Figtree_700Bold',
+  regular: 'Quicksand_400Regular',
+  medium: 'Quicksand_500Medium',
+  semibold: 'Quicksand_600SemiBold',
+  bold: 'Quicksand_700Bold',
   heading: 'Quicksand_700Bold',
 } as const;
 
@@ -274,13 +289,15 @@ export const ControlHeight = {
 /**
  * Screen hue tokens: the one hero colour of the Savings tab (Gullak violet) and of Insights (coral).
  * Vivid original hues (owner request 2026-11-21: the softened tints looked dull, so they were restored).
- * Insights text on its card is dark (#2D1E1E).
+ * `insights` colours the ambient glow and the year story; `card` / `cardFill` / `cardOver` are every card that fills with spending
+ * (Insights and Custom date range top card)
+ * (base, filled part, over budget): the same bright coral in every theme with navy text, like the mint card on Home (ADR 0027).
  * `gullak.ink` is the violet used as TEXT on white (Deposit button).
  * Every Gullak card / sheet gradient and the ambient glow (lib/ambientBackground TONES) use these values.
  */
 export const ScreenHue = {
   gullak: { from: '#8B5CF6', to: '#581C87', ink: '#5B21B6' },
-  insights: { from: '#F07167', to: '#FED0A8' },
+  insights: { from: '#F07167', to: '#FED0A8', card: '#F9CFC6', cardFill: '#F2988A', cardOver: '#EE8475' },
 } as const;
 
 /**
@@ -327,7 +344,6 @@ export const Theme = {
   spacing: Spacing,
   fontSize: FontSize,
   lineHeight: LineHeight,
-  letterSpacing: LetterSpacing,
   fonts: FontFamily,
   controls: ControlHeight,
   motion: Motion,

@@ -1,6 +1,6 @@
-# ADR 0026: Two fonts, sentence case, and mint only for actions
+# ADR 0026: One font, sentence case, and mint only for actions
 
-- Status: Active (owner-approved 2026-12-02)
+- Status: Active (owner-approved 2026-12-02; point 1 changed by the owner 2026-12-03, the file name keeps the old title)
 - Code: `src/config/theme.ts`, `src/lib/fontMetrics.ts`; guarded by `tests/uiConsistency.test.ts`, `tests/rollingText.test.ts`
 
 ## Context
@@ -11,8 +11,10 @@ the Light greys were about 3:1 on white.
 
 ## Decision
 
-1. **Fonts**: `FontFamily.heading` (Quicksand Bold) is only for names and titles of 18px and up. All other text,
-   amounts included, is Figtree (`regular` / `medium` / `semibold` / `bold`). Amounts use `tabular-nums`.
+1. **One font**: Quicksand for all text and amounts (`regular` / `medium` / `semibold` / `bold`). `FontFamily.heading`
+   (the same 700 file) marks names and titles of 18px and up. On 2026-12-02 text and amounts moved to Figtree; the owner
+   saw two fonts on one screen and asked for Quicksand everywhere again (2026-12-03). Known cost: Quicksand has no
+   equal-width digits, so `tabular-nums` does nothing and digits in a list do not line up exactly.
 2. **Labels** are sentence case, 14px semibold, no letter spacing. Only the tiny segment badge is uppercase; the fixed
    marks `BETA` and the ring's `SPENT` stay.
 3. **Mint** means something can be tapped, is selected, or money came in (and Gullak badges). Information (shares, lock
@@ -25,11 +27,13 @@ the Light greys were about 3:1 on white.
 7. **Corners**: page cards 24, sheets and popups 28, boxes and inputs inside them 16, buttons pill. No other card radius.
 8. **Big amounts** (20px and up) have −2% letter spacing (`amountTracking` in `theme.ts`).
 9. **One coloured hero per screen**: the year story entry under the coral Insights hero is a normal card.
+   *Amended by [ADR 0027](0027-filling-cards-and-tinted-tiles.md): the Insights hero is a bright coral card that fills
+   as the budget is used.*
 10. **A pill shape means it can be tapped** (buttons, filters, choices). Statuses, dates, shares and notes are plain text,
     coloured only for good news or a warning. Only `BETA`, count badges and the short offline status keep a shape.
 
 ## Consequences
 
 - Ships by OTA: the fonts are TTF assets loaded with `useFonts`; no native code changed.
-- `RollingText` supports only Figtree, because its glyph widths are stored in `fontMetrics.ts`.
+- `RollingText` supports only Quicksand, because its glyph widths are stored in `fontMetrics.ts`.
 - The Save buttons of money back keep their dot ("Save as Income · ₹…"): canonical rule `SPL-005` fixes that text.

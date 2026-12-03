@@ -132,7 +132,7 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       expect(share.percentage).toBe(20);
       expect(share.status).toBe('on_track');
       expect(share.pillText).toBe('On Track');
-      expect(share.subtext).toContain('₹6,000 of ₹30,000 pool');
+      expect(share.subtext).toContain('₹6,000 of ₹30,000 budget');
     });
 
     it('calculates heavy status when spend is > 25% of monthly budget', () => {
@@ -143,7 +143,7 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       // INS-002: status is shown by a coloured dot icon in the pill, not an emoji.
       expect(share.pillIcon).toBe('highBurn');
       expect(computeWeeklyShareOfMonthlyBudget(6000, 30000).pillIcon).toBe('onTrack');
-      expect(share.subtext).toContain('₹10,500 of ₹30,000 pool');
+      expect(share.subtext).toContain('₹10,500 of ₹30,000 budget');
     });
 
     it('INS-002: above 50% of the monthly budget the pill says "Critical Burn"', () => {

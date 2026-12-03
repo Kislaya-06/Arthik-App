@@ -13,7 +13,8 @@ import { formatCurrency, round2 } from './formatters';
  * they never compute money of their own.
  */
 
-export type SavingsRowKind = 'saved' | 'deposit' | 'over' | 'even' | 'unknown';
+/** `drawn` = Gullak money was used (GUL-008). `over` = over budget, but income paid it: nothing saved, nothing taken. */
+export type SavingsRowKind = 'saved' | 'deposit' | 'drawn' | 'over' | 'even' | 'unknown';
 
 interface RecordLike { saved: number; spent: number; budget: number; status: string }
 interface DepositLike { amount: number }
@@ -25,24 +26,28 @@ export interface SavingsHistoryItem {
   dailyRecord?: RecordLike;
   deposit?: DepositLike;
   period?: PeriodLike;
+  /** What overspending took from Gullak on this day / in this period, from the money waterfall. */
+  gullakDrawn?: number;
 }
 
-/** The amount and meaning of one history row (same rules the row has always used). */
-export function savingsRowValue(item: Pick<SavingsHistoryItem, 'dailyRecord' | 'deposit' | 'period'>): {
+/** The amount and meaning of one history row: what went into Gullak, or what was taken from it. */
+export function savingsRowValue(item: Pick<SavingsHistoryItem, 'dailyRecord' | 'deposit' | 'period' | 'gullakDrawn'>): {
   kind: SavingsRowKind;
   amount: number;
 } {
-  const { period, deposit, dailyRecord: rec } = item;
+  const { period, deposit, dailyRecord: rec, gullakDrawn = 0 } = item;
   if (period) {
     if (period.status === 'saved' || period.amountSaved > 0) return { kind: 'saved', amount: period.amountSaved };
-    if (period.status === 'missed') return { kind: 'over', amount: Math.max(0, period.spentAmount - period.budgetAmount) };
+    if (gullakDrawn > 0) return { kind: 'drawn', amount: gullakDrawn };
+    if (period.status === 'missed') return { kind: 'over', amount: 0 };
     if (period.status === 'even') return { kind: 'even', amount: 0 };
     return { kind: 'unknown', amount: 0 };
   }
   if (deposit) return { kind: 'deposit', amount: deposit.amount };
   if (!rec) return { kind: 'unknown', amount: 0 };
   if (rec.saved > 0 && rec.status !== 'unknown') return { kind: 'saved', amount: rec.saved };
-  if (rec.status === 'missed') return { kind: 'over', amount: rec.spent - rec.budget };
+  if (gullakDrawn > 0) return { kind: 'drawn', amount: gullakDrawn };
+  if (rec.status === 'missed') return { kind: 'over', amount: 0 };
   if (rec.status === 'unknown') return { kind: 'unknown', amount: 0 };
   return { kind: 'even', amount: 0 };
 }
@@ -53,8 +58,8 @@ export interface SavingsHistoryGroup<T extends SavingsHistoryItem> {
   items: T[];
   /** Saved days + deposits shown in this group. */
   savedTotal: number;
-  /** Over-budget amounts shown in this group (positive number). */
-  overTotal: number;
+  /** Gullak money used by the rows of this group (positive number). */
+  drawnTotal: number;
 }
 
 const yearSuffix = (d: Date, today: Date) => (d.getFullYear() === today.getFullYear() ? '' : ` ${format(d, 'yyyy')}`);
@@ -99,7 +104,7 @@ export function groupSavingsHistory<T extends SavingsHistoryItem>(
         label: by === 'week' ? weekLabel(anchor, today) : monthLabel(anchor, today),
         items: [],
         savedTotal: 0,
-        overTotal: 0,
+        drawnTotal: 0,
       };
       byKey.set(key, group);
       groups.push(group);
@@ -107,13 +112,13 @@ export function groupSavingsHistory<T extends SavingsHistoryItem>(
     group.items.push(item);
     const { kind, amount } = savingsRowValue(item);
     if (kind === 'saved' || kind === 'deposit') group.savedTotal = round2(group.savedTotal + amount);
-    else if (kind === 'over' && amount > 0) group.overTotal = round2(group.overTotal + amount);
+    else if (kind === 'drawn') group.drawnTotal = round2(group.drawnTotal + amount);
   }
   return groups;
 }
 
 /**
- * "See More" paging by whole groups: shows groups until at least `target` rows are visible, never cutting
+ * Paging by whole groups: shows groups until at least `target` rows are visible, never cutting
  * a group in half (so a group's total always matches the rows under it).
  */
 export function pageSavingsGroups<G extends { items: unknown[] }>(
@@ -134,15 +139,15 @@ export function pageSavingsGroups<G extends { items: unknown[] }>(
 }
 
 /** Header total, written like the History day headers ("−₹X  •  +₹Y"). */
-export function groupTotalText(g: { savedTotal: number; overTotal: number }): {
+export function groupTotalText(g: { savedTotal: number; drawnTotal: number }): {
   text: string;
   tone: 'income' | 'expense' | 'mixed' | 'zero';
 } {
-  if (g.savedTotal > 0 && g.overTotal > 0) {
-    return { text: `−${formatCurrency(g.overTotal)}   +${formatCurrency(g.savedTotal)}`, tone: 'mixed' };
+  if (g.savedTotal > 0 && g.drawnTotal > 0) {
+    return { text: `−${formatCurrency(g.drawnTotal)}   +${formatCurrency(g.savedTotal)}`, tone: 'mixed' };
   }
   if (g.savedTotal > 0) return { text: `+${formatCurrency(g.savedTotal)}`, tone: 'income' };
-  if (g.overTotal > 0) return { text: `−${formatCurrency(g.overTotal)}`, tone: 'expense' };
+  if (g.drawnTotal > 0) return { text: `−${formatCurrency(g.drawnTotal)}`, tone: 'expense' };
   return { text: '₹0', tone: 'zero' };
 }
 

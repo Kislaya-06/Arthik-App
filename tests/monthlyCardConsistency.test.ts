@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculatePeriodSummary, buildHeroSubtextChips, drawnFromGullakText } from '../src/lib/homeCalculations';
+import { calculatePeriodSummary } from '../src/lib/homeCalculations';
 import { computeWaterfallFromState, summarizeScope } from '../src/lib/moneyWaterfall';
 
 /**
@@ -71,7 +71,7 @@ describe('Monthly card: deficit only when budget AND income are both used up', (
     expect(scope.incomeRemaining).toBe(0);
     expect(r.isOverBudgetPeriod).toBe(true);
     expect(r.primaryLabel).toBe('Monthly Budget Exceeded');
-    expect(r.primarySubtext).toMatch(/^Exceeded monthly limit by ₹[\d,]+ \+ ₹0 income$/);
+    expect(r.primarySubtext).toMatch(/^Exceeded monthly budget by ₹[\d,]+ \+ ₹0 income$/);
     expect(r.gullakDrawnAmount).toBe(300 + 100);     // 300 on day 1, 100 on day 2 (income 100 was used first)
   });
 
@@ -87,46 +87,5 @@ describe('Monthly card: deficit only when budget AND income are both used up', (
     const all = summaryFor(story, 'All').r;
     expect(all.isOverBudgetPeriod).toBe(false);
     expect(all.remainingIncome).toBe(70);
-  });
-});
-
-describe('Gullak chip wording and no invented income', () => {
-  it('"drawn", never "using" (the money already came out)', () => {
-    expect(drawnFromGullakText(136)).toBe('drawn ₹136 from Gullak');
-  });
-
-  it('the badge sits on the real income chip', () => {
-    const chips = buildHeroSubtextChips({ effectiveSubtext: 'Budget used up + ₹70 income', isBudgetModeEnabled: true, isSpendingFromGullak: true, gullakDrawnAmount: 300, periodIncome: 120 });
-    const income = chips.find((c) => c.text.includes('income'));
-    expect(income?.text).toBe('+₹70 income');
-    expect(income?.badgeText).toBe('drawn ₹300 from Gullak');
-  });
-
-  it('no income chip: Gullak gets its own chip and NO "₹0 income" is invented', () => {
-    const chips = buildHeroSubtextChips({ effectiveSubtext: 'Exceeded monthly limit by ₹12', isBudgetModeEnabled: true, isSpendingFromGullak: true, gullakDrawnAmount: 136, periodIncome: 0 });
-    expect(chips.map((c) => c.text)).toContain('Drawn ₹136 from Gullak');
-    expect(chips.some((c) => c.text.includes('₹0 income'))).toBe(false);
-  });
-
-  it('exhausted income with Gullak drawn: does NOT invent "+₹0 income" chip, promotes Gullak to standalone chip', () => {
-    const chips = buildHeroSubtextChips({
-      effectiveSubtext: 'Exceeded monthly limit by ₹531.06 + ₹0 income',
-      isBudgetModeEnabled: true,
-      isSpendingFromGullak: true,
-      gullakDrawnAmount: 782.06,
-      periodIncome: 2677,
-    });
-    // Must NOT have any "+₹0 income" chip
-    expect(chips.some((c) => c.text.includes('₹0 income'))).toBe(false);
-    // Must contain standalone Drawn from Gullak chip
-    const gullakChip = chips.find((c) => c.id === 'gullak_only');
-    expect(gullakChip).toBeDefined();
-    expect(gullakChip?.text).toBe('Drawn ₹782.06 from Gullak');
-    expect(gullakChip?.badgeText).toBeNull();
-  });
-
-  it('nothing drawn -> no Gullak chip at all', () => {
-    expect(buildHeroSubtextChips({ effectiveSubtext: '₹300 budget (3 days)', isBudgetModeEnabled: true, isSpendingFromGullak: false, gullakDrawnAmount: 0, periodIncome: 0 })).toHaveLength(1);
-    expect(buildHeroSubtextChips({ effectiveSubtext: null, isBudgetModeEnabled: true, isSpendingFromGullak: false, gullakDrawnAmount: 0, periodIncome: 0 })).toHaveLength(0);
   });
 });

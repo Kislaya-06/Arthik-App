@@ -21,6 +21,7 @@ import {
   calculateNameLength,
   validateProfileName,
   MAX_PROFILE_NAME_LENGTH,
+  NAME_TOO_LONG,
 } from '../../lib/profileUtils';
 import { useScrimColor } from '../../hooks/useScrimColor';
 
@@ -96,7 +97,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const res = clampNameInput(val, editLastName, 'first');
     setEditFirstName(res.text);
     if (res.limitReached) {
-      setLimitError(`Maximum ${MAX_PROFILE_NAME_LENGTH} characters allowed. Cannot write more.`);
+      setLimitError(NAME_TOO_LONG);
     } else {
       setLimitError(null);
     }
@@ -106,7 +107,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const res = clampNameInput(val, editFirstName, 'last');
     setEditLastName(res.text);
     if (res.limitReached) {
-      setLimitError(`Maximum ${MAX_PROFILE_NAME_LENGTH} characters allowed. Cannot write more.`);
+      setLimitError(NAME_TOO_LONG);
     } else {
       setLimitError(null);
     }

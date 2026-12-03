@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeYearlyInflow, compute12MonthCashFlow, computeAnnualBudgetDiscipline } from '../src/lib/yearlyInsightsUtils';
 import { computeMonthlyCashFlowData } from '../src/lib/charts/monthlyCharts';
+import { countedDays } from './helpers/countedDays';
 import { monthlyBudgetAmountOnDate, type AllowanceHistory } from '../src/money/budgetAllowance';
 
 const TODAY = new Date('2026-04-15T12:00:00');
@@ -12,7 +13,7 @@ const plan = (effectiveFrom: string, amount: number, isEnabled = true, cadence: 
   ({ id: effectiveFrom, userId: 'u', effectiveFrom, isEnabled, cadence, amount });
 
 const history = (planChanges: ReturnType<typeof plan>[], isAutoRenew = true): AllowanceHistory => ({
-  planChanges, dailyRecords: {}, todayKey: '2026-04-15', isAutoRenew, fallbackPlan: null,
+  planChanges, dailyRecords: countedDays(planChanges, '2026-01-01', '2026-04-14'), todayKey: '2026-04-15', isAutoRenew, fallbackPlan: null,
 });
 
 const bars = (cfg: any, h: AllowanceHistory) =>

@@ -151,7 +151,7 @@ export const ResetPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
       setLoading(false);
 
       Alert.alert(
-        'Password Reset Successful 🎉',
+        'Password updated',
         'Your password has been updated successfully. You can now continue tracking your expenses.',
         [
           {
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing.section,
+    marginTop: Spacing.gutter,
   },
   submitBtnActive: {
     backgroundColor: '#B8E0C8',

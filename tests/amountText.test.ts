@@ -67,12 +67,11 @@ describe('AmountText Primitive (Seam: src/components/ui/AmountText.tsx)', () => 
     expect(el.props.children).toEqual(['-₹', '1,500']);
   });
 
-  it('renders hero role with decomposed optical alignment elements', () => {
+  it('renders the hero role with ₹ in the same text as the number (one ₹ style)', () => {
     const el = AmountText({ value: 75000, role: 'hero' }) as any;
     expect(el.props.accessibilityLabel).toBe('75,000 rupees');
-    const [symbolEl, numberEl] = el.props.children;
-    expect(symbolEl.props.children).toBe('₹');
-    expect(numberEl.props.children).toBe('75,000');
+    const numberEl = el.props.children;
+    expect(numberEl.props.children).toEqual(['₹', '75,000']);
   });
 
   it('preserves decimals when showDecimals is true', () => {
@@ -82,8 +81,8 @@ describe('AmountText Primitive (Seam: src/components/ui/AmountText.tsx)', () => 
 
   it('shows paise with two digits by default (₹13,834.50, never ₹13,834.5)', () => {
     const el = AmountText({ value: 13834.5, role: 'hero' }) as any;
-    const [, numberEl] = el.props.children;
-    expect(numberEl.props.children).toBe('13,834.50');
+    const numberEl = el.props.children;
+    expect(numberEl.props.children).toEqual(['₹', '13,834.50']);
     expect(el.props.accessibilityLabel).toBe('13,834.50 rupees');
   });
 });

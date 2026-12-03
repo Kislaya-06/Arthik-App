@@ -13,11 +13,12 @@ const walk = (dir: string): string[] =>
 
 describe('UX-05: the profile setup avatar does not promise a photo upload', () => {
   const setup = read('screens/ProfileSetupScreen.tsx');
-  it('is a plain picture: no tap handler, no camera badge', () => {
+  it('has no avatar at all: nothing hints at a photo upload (removed 2026-12-03)', () => {
     expect(setup).not.toContain('handleAvatarPress');
     expect(setup).not.toContain('lucide-react-native/icons/camera');
     expect(setup).not.toContain('cameraBadge');
-    expect(setup).toContain('<View style={styles.avatarWrapper} accessible={false} importantForAccessibility="no-hide-descendants">');
+    expect(setup).not.toContain('avatar');
+    expect(setup).not.toContain('Step 1 of 1');
   });
 });
 
@@ -25,7 +26,6 @@ describe('UX-06: full-screen backdrops are skipped by the screen reader', () => 
   const HIDDEN = 'accessible={false} importantForAccessibility="no"';
   it.each([
     ['components/CadenceSwitchModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
-    ['components/VaultSpendingGuardModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
     ['components/PeriodRenewalModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
     ['components/CustomDatePickerModal.tsx', `<Pressable style={styles.backdrop} onPress={onClose} ${HIDDEN} />`],
     ['components/ui/BottomSheetModal.tsx', `<PressableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} ${HIDDEN} />`],

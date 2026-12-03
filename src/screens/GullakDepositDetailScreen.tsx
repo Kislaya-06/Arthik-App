@@ -23,7 +23,7 @@ import { AppButton } from '../components/ui/AppButton';
 import { alertButtonPalette } from '../lib/alertButtonPalette';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { checkDepositRemoval, depositRemovalMessage } from '../lib/removalCheck';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 
@@ -82,8 +82,8 @@ export const GullakDepositDetailScreen: React.FC<Props> = ({ route, navigation }
 
   const sourceLabel = deposit.source === 'income' ? 'From Income' : 'External Deposit';
   const sourceDescription = deposit.source === 'income'
-    ? 'This amount was moved from your tracked income into your Gullak savings.'
-    : 'This is fresh money added from outside the app into your Gullak savings.';
+    ? 'This amount was moved from your tracked income into your Gullak.'
+    : 'This is fresh money added from outside the app into your Gullak.';
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   detailsCard: {
     borderRadius: BorderRadius.card,
     padding: Spacing.surface,
-    marginBottom: Spacing.block,
+    marginBottom: Spacing.gutter,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
@@ -235,20 +235,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     lineHeight: 20,
     paddingVertical: Spacing.row,
-  },
-  deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.element,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-  },
-  deleteBtnText: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
-    color: '#DC2626',
   },
   notFoundContainer: {
     flex: 1,

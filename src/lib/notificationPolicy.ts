@@ -261,7 +261,7 @@ export function nudgeCopy(ctx: Pick<PlanContext, 'profile' | 'cadence' | 'dailyB
       : { title: 'Still tracking?', body: 'A couple of entries keeps your budget balance accurate.' };
   }
   return n === 0
-    ? { title: 'Nothing logged today', body: "Add today's spends before you forget — it takes a few seconds." }
+    ? { title: 'Nothing logged today', body: "Add today's spends before you forget. It takes a few seconds." }
     : { title: 'Still tracking?', body: 'Log a couple of entries to keep your numbers accurate.' };
 }
 
@@ -289,10 +289,10 @@ export function weeklyRecapCopy(ctx: PlanContext): Copy {
   const { profile, cadence, week, period } = ctx;
   if (profile === 'gullak' && cadence !== 'daily' && period && period.cadence === 'weekly') {
     return period.isOver
-      ? { title: 'Week wrap: over budget', body: `${money(period.spent)} of ${money(period.budget)} — ${money(period.overBy)} over.` }
+      ? { title: 'Week wrap: over budget', body: `${money(period.spent)} of ${money(period.budget)}, ${money(period.overBy)} over.` }
       : {
           title: `Week wrap: ${money(period.spent)} of ${money(period.budget)}`,
-          body: `${money(period.remaining)} left — it moves to your Gullak tonight.`,
+          body: `${money(period.remaining)} left. It moves to your Gullak tonight.`,
         };
   }
   const title = `This week: ${money(week.spent)} spent`;
@@ -308,10 +308,10 @@ export function monthlyRecapCopy(ctx: PlanContext): Copy {
   const { profile, cadence, month, period, monthName } = ctx;
   if (profile === 'gullak' && cadence === 'monthly' && period && period.cadence === 'monthly') {
     return period.isOver
-      ? { title: `${monthName} wrap: over budget`, body: `${money(period.spent)} of ${money(period.budget)} — ${money(period.overBy)} over.` }
+      ? { title: `${monthName} wrap: over budget`, body: `${money(period.spent)} of ${money(period.budget)}, ${money(period.overBy)} over.` }
       : {
           title: `${monthName} wrap: ${money(period.spent)} of ${money(period.budget)}`,
-          body: `${money(period.remaining)} left — it moves to your Gullak tonight.`,
+          body: `${money(period.remaining)} left. It moves to your Gullak tonight.`,
         };
   }
   const parts: string[] = [];
@@ -337,7 +337,7 @@ export interface LimitCopyInput {
   gullakCovered?: number;
 }
 
-const PERIOD_WORD: Record<Cadence, string> = { daily: "today's", weekly: "this week's", monthly: "this month's" };
+export const PERIOD_WORD: Record<Cadence, string> = { daily: "today's", weekly: "this week's", monthly: "this month's" };
 
 const LEGACY_ZERO_OVER: Array<{ title: string; re: RegExp; cadence: Cadence }> = [
   { title: "Over today's limit", re: /^(₹[\d,.]+) spent of (₹[\d,.]+) — ₹0 over\. Today won't add to your Gullak\.$/, cadence: 'daily' },
@@ -380,19 +380,19 @@ export function limitCopy(i: LimitCopyInput): Copy {
     }
     let body = '';
     if (i.incomeCovered && i.incomeCovered > 0 && i.gullakCovered && i.gullakCovered > 0) {
-      body = `${money(over)} over limit: ${money(i.incomeCovered)} covered from Income, ${money(i.gullakCovered)} drawn from Gullak.`;
+      body = `${money(over)} over budget: ${money(i.incomeCovered)} covered from Income, ${money(i.gullakCovered)} drawn from Gullak.`;
     } else if (i.incomeCovered && i.incomeCovered > 0) {
-      body = `${money(over)} over limit: covered from your Income.`;
+      body = `${money(over)} over budget: covered from your Income.`;
     } else if (i.gullakCovered && i.gullakCovered > 0) {
-      body = `${money(over)} over limit: drawn from your Gullak.`;
+      body = `${money(over)} over budget: drawn from your Gullak.`;
     } else {
       body =
         i.cadence === 'daily'
-          ? `${money(i.spent)} spent of ${money(i.budget)} — ${money(over)} over. Today won't add to your Gullak.`
-          : `${money(i.spent)} of ${money(i.budget)} — ${money(over)} over.`;
+          ? `${money(i.spent)} spent of ${money(i.budget)}, ${money(over)} over. Today won't add to your Gullak.`
+          : `${money(i.spent)} of ${money(i.budget)}, ${money(over)} over.`;
     }
     return {
-      title: `Over ${word} ${i.cadence === 'daily' ? 'limit' : 'budget'}`,
+      title: `Over ${word} budget`,
       body,
     };
   }
@@ -453,7 +453,7 @@ export function carryEndCopy(e: CarryCoverEnd): Copy {
 }
 
 export function rolloverCopy(cadence: Cadence, amount: number): Copy {
-  const from = cadence === 'daily' ? "yesterday's unspent allowance" : cadence === 'weekly' ? "last week's unspent budget" : "last month's unspent budget";
+  const from = cadence === 'daily' ? "yesterday's unspent budget" : cadence === 'weekly' ? "last week's unspent budget" : "last month's unspent budget";
   return { title: `${money(amount)} added to your Gullak`, body: `From ${from}.` };
 }
 

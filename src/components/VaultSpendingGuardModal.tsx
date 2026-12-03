@@ -1,644 +1,204 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Modal, Animated, Pressable, ScrollView, ActivityIndicator, useAnimatedValue } from 'react-native';
-import { useReduceMotion } from '../hooks/useReduceMotion';
-import { PressableOpacity } from './ui/PressableOpacity';
-import ShieldAlert from 'lucide-react-native/icons/shield-alert';
-import Plus from 'lucide-react-native/icons/plus';
-import X from 'lucide-react-native/icons/x';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 import { useTheme } from '../store/themeStore';
-import { GradientIconBadge } from './GradientIconBadge';
+import { BottomSheetModal } from './ui/BottomSheetModal';
+import { AppButton } from './ui/AppButton';
 import { KeypadGrid } from './ui/KeypadGrid';
+import { PressableOpacity } from './ui/PressableOpacity';
+import { BouncyPaymentToggle, INCOME_PAYMENT_OPTIONS } from './BouncyPaymentToggle';
 import { applyKeypadPress } from '../lib/amountKeypad';
-import {
-  formatCurrency,
-  formatAmountWithCommas,
-  cleanAmountString,
-  round2,
-} from '../lib/formatters';
-import { VAULT_GUARD_MESSAGE } from '../lib/vaultSpendingGuard';
+import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
+import { formatCurrency, formatAmountWithCommas } from '../lib/formatters';
+import { VAULT_GUARD_MESSAGE, topUpSuggestions } from '../lib/vaultSpendingGuard';
 import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
-import { useScrimColor } from '../hooks/useScrimColor';
-import { runSheetTransition } from '../lib/sheetTransition';
 
 export interface VaultSpendingGuardModalProps {
   visible: boolean;
   onClose: () => void;
-  expenseAmount?: number;
-  onAddMoneyAndSave?: (addedAmount: number, paymentMode: 'cash' | 'upi') => Promise<void> | void;
-  onAddIncomeFirst?: () => void;
-  isBudgetMode: boolean;
-  totalVaultLiquidity?: number;
+  /** What is missing to cover the expense: the amount the sheet opens with, and the least it accepts (SEC-001). */
+  shortfall: number;
+  /** Money in the account. Leave out when the shortfall belongs to an earlier day or an edit: today's total does not explain it. */
+  available?: number;
+  onAddMoneyAndSave: (addedAmount: number, paymentMode: 'cash' | 'upi') => Promise<void> | void;
 }
 
+const toAmountStr = (n: number) => (n <= 0 ? '' : Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/** "Not enough balance": add the missing money and save the typed expense in one step. Same sheet as Deposit. */
 export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = ({
   visible,
   onClose,
-  expenseAmount = 0,
+  shortfall,
+  available,
   onAddMoneyAndSave,
-  onAddIncomeFirst,
-  totalVaultLiquidity,
 }) => {
   const { colors, isDark } = useTheme();
-  const scrim = useScrimColor();
-  const insets = useSafeAreaInsets();
-
-  const [isMounted, setIsMounted] = useState(visible);
   const [amountStr, setAmountStr] = useState('');
   const [paymentMode, setPaymentMode] = useState<'cash' | 'upi'>('upi');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const reduceMotion = useReduceMotion();
-  const slideAnim = useAnimatedValue(400);
-  const fadeAnim = useAnimatedValue(0);
-  const isFirstRender = useRef(true);
-
-  // Sync state on modal open
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      if (!visible) return;
-    }
+    if (!visible) return;
+    setIsSubmitting(false);
+    setPaymentMode('upi');
+    setAmountStr(toAmountStr(shortfall));
+  }, [visible, shortfall]);
 
-    if (visible) {
-      setIsMounted(true);
-      setIsSubmitting(false);
-      setPaymentMode('upi');
-      setAmountStr(expenseAmount > 0 ? String(expenseAmount) : '');
-    }
-    runSheetTransition({ visible, reduceMotion, fadeAnim, slideAnim, offscreen: 400, enterFadeMs: 200, setIsMounted });
-  }, [visible, expenseAmount, slideAnim, fadeAnim, reduceMotion]);
-
-  const presetChips = useMemo(() => {
-    const base = expenseAmount > 0 ? round2(expenseAmount) : 100;
-    const chips: number[] = [base];
-    const niceRoundNumbers = [100, 200, 500, 1000, 2000, 5000, 10000];
-    for (const n of niceRoundNumbers) {
-      if (n > base && !chips.includes(n)) {
-        chips.push(n);
-      }
-      if (chips.length >= 4) break;
-    }
-    if (chips.length < 4) {
-      const nextMultiple = Math.ceil(base / 1000) * 1000 + 1000;
-      if (!chips.includes(nextMultiple)) chips.push(nextMultiple);
-    }
-    return chips.slice(0, 4);
-  }, [expenseAmount]);
-
-  const evaluatedAddAmount = useMemo(() => {
-    const clean = cleanAmountString(amountStr);
-    const parsed = parseFloat(clean);
-    return isNaN(parsed) ? 0 : parsed;
-  }, [amountStr]);
-
-  const minRequired = expenseAmount > 0 ? expenseAmount : 0;
-  const isAmountSufficient = evaluatedAddAmount >= minRequired && evaluatedAddAmount > 0;
-  const canSave = isAmountSufficient && !isSubmitting;
+  const suggestions = useMemo(() => topUpSuggestions(shortfall), [shortfall]);
+  const amount = parseFloat(amountStr) || 0;
+  const isEnough = amount > 0 && amount >= shortfall;
 
   const handleKeyPress = useCallback((val: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setAmountStr((prev) =>
-      applyKeypadPress(prev, val, { maxIntegerDigits: 8, maxDecimals: 2 })
-    );
+    setAmountStr((prev) => applyKeypadPress(prev, val, { maxIntegerDigits: 8, maxDecimals: 2 }));
   }, []);
 
-  const handleSelectChip = useCallback((val: number) => {
+  const handleSuggestion = useCallback((val: number) => {
     Haptics.selectionAsync().catch(() => {});
     setAmountStr(String(val));
   }, []);
 
   const handleConfirm = async () => {
-    if (!canSave) return;
+    if (!isEnough || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      if (onAddMoneyAndSave) {
-        await onAddMoneyAndSave(evaluatedAddAmount, paymentMode);
-      } else if (onAddIncomeFirst) {
-        onClose();
-        onAddIncomeFirst();
-      }
+      await onAddMoneyAndSave(amount, paymentMode);
     } catch {
       setIsSubmitting(false);
     }
   };
 
-  if (!isMounted) return null;
+  const strong = (text: string) => <Text style={[styles.strong, { color: colors.textPrimary }]}>{text}</Text>;
 
   return (
-    <Modal
-      visible={isMounted}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
+    <BottomSheetModal
+      visible={visible}
+      onClose={onClose}
+      title="Not enough balance"
+      colors={colors}
+      isDark={isDark}
+      // Scrolls on short screens; the button stays in view.
+      avoidKeyboard
+      footer={
+        <AppButton
+          // Says what is missing, like Save on Add Transaction. A tap then does nothing (handleConfirm), so a double tap cannot save.
+          label={isEnough ? `Add ${formatCurrency(amount)} and save` : `Add at least ${formatCurrency(shortfall)}`}
+          onPress={handleConfirm}
+          variant={isEnough ? 'primary' : 'secondary'}
+          size="cta"
+          loading={isSubmitting}
+        />
+      }
     >
-      <View style={styles.overlay}>
-        {/* Backdrop */}
-        <Animated.View style={[styles.backdrop, { backgroundColor: scrim, opacity: fadeAnim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
-        </Animated.View>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>
+        {available === undefined ? (
+          <>Add {strong(formatCurrency(shortfall))} to cover this expense.</>
+        ) : available > 0 ? (
+          <>You have {strong(formatCurrency(available))}. Add {strong(formatCurrency(shortfall))} more.</>
+        ) : (
+          VAULT_GUARD_MESSAGE
+        )}
+      </Text>
 
-        {/* Bottom Sheet */}
-        <Animated.View
-          style={[
-            styles.sheetContainer,
-            {
-              backgroundColor: colors.card,
-              maxHeight: '92%',
-              paddingBottom: Math.max(insets.bottom + Spacing.block, Spacing.gutter),
-              transform: [{ translateY: slideAnim }],
-            },
-          ]}
+      <View style={[styles.amountField, { backgroundColor: colors.inputBg, borderColor: colors.borderSubtle }]}>
+        <Text style={[styles.amountText, styles.currencySign, { color: colors.textPrimary }]}>₹</Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.amountText, styles.amountValue, { color: amountStr ? colors.textPrimary : colors.textMuted }]}
         >
-          {/* Drag Handle */}
-          <View style={styles.handleContainer}>
-            <View
-              style={[
-                styles.handleBar,
-                { backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)' },
-              ]}
-            />
-          </View>
-
-          {/* Close Icon */}
-          <PressableOpacity
-            style={[
-              styles.closeButton,
-              { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' },
-            ]}
-            onPress={onClose}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <X size={18} color={colors.textSecondary} />
-          </PressableOpacity>
-
-          <ScrollView
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
-          >
-            {/* Centered Graphic */}
-            <View style={styles.iconWrapper}>
-              <GradientIconBadge size={58} color="#FBBF24" isDark={isDark}>
-                {({ iconColor }) => <ShieldAlert size={28} color={iconColor} />}
-              </GradientIconBadge>
-            </View>
-
-            {/* Typography */}
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {totalVaultLiquidity !== undefined && totalVaultLiquidity > 0
-                ? 'Insufficient Balance'
-                : 'Account Balance Exhausted'}
-            </Text>
-
-            <Text style={[styles.description, { color: colors.textSecondary }]}>
-              {totalVaultLiquidity !== undefined && totalVaultLiquidity > 0
-                ? `You have ${formatCurrency(totalVaultLiquidity)} available. Add ${formatCurrency(expenseAmount)} to save this expense.`
-                : expenseAmount > 0
-                ? `Your vault balance is ₹0. Add money directly to save this ${formatCurrency(expenseAmount)} expense.`
-                : VAULT_GUARD_MESSAGE}
-            </Text>
-
-            {/* Balance vs Pending Expense Pill */}
-            <View
-              style={styles.statusPill}
-            >
-              <Text style={[styles.statusLabel, { color: isDark ? '#FCA5A5' : '#DC2626' }]}>
-                {totalVaultLiquidity !== undefined && totalVaultLiquidity > 0
-                  ? `Available: ${formatCurrency(totalVaultLiquidity)}, need: ${formatCurrency(expenseAmount)}`
-                  : `Available: ₹0, expense: ${formatCurrency(expenseAmount)}`}
-              </Text>
-            </View>
-
-            {/* Quick Preset Chips */}
-            <View style={styles.presetsRow}>
-              {presetChips.map((chipVal, idx) => {
-                const isSelected = evaluatedAddAmount === chipVal;
-                const isExact = idx === 0 && chipVal === expenseAmount;
-                return (
-                  <PressableOpacity
-                    key={`preset_${chipVal}_${idx}`}
-                    style={[
-                      styles.presetChip,
-                      {
-                        backgroundColor: isSelected
-                          ? (isDark ? colors.mintGreen : colors.forestGreen)
-                          : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'),
-                        borderColor: isSelected
-                          ? (isDark ? colors.mintGreen : colors.forestGreen)
-                          : colors.border,
-                      },
-                    ]}
-                    onPress={() => handleSelectChip(chipVal)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.presetChipText,
-                        {
-                          color: isSelected
-                            ? (isDark ? colors.forestGreen : colors.white)
-                            : colors.textPrimary,
-                          fontFamily: isSelected ? FontFamily.semibold : FontFamily.medium,
-                        },
-                      ]}
-                    >
-                      {isExact ? `Exact ₹${formatAmountWithCommas(String(chipVal))}` : `₹${formatAmountWithCommas(String(chipVal))}`}
-                    </Text>
-                  </PressableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Prominent Amount Display */}
-            <View
-              style={[
-                styles.amountDisplayRow,
-                {
-                  backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)',
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.currencySymbol, { color: colors.textPrimary }]}>₹</Text>
-              <Text
-                style={[
-                  styles.amountDisplayText,
-                  {
-                    color: amountStr ? colors.textPrimary : colors.textMuted,
-                  },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {amountStr ? formatAmountWithCommas(amountStr) : '0'}
-              </Text>
-            </View>
-
-            {/* Added Via Mode Selector */}
-            <View style={styles.paymentSection}>
-              <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Add via</Text>
-              <View style={styles.paymentPillGroup}>
-                <PressableOpacity
-                  style={[
-                    styles.paymentPill,
-                    paymentMode === 'upi' && {
-                      backgroundColor: isDark ? colors.mintGreen : colors.forestGreen,
-                      borderColor: isDark ? colors.mintGreen : colors.forestGreen,
-                    },
-                    paymentMode !== 'upi' && {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setPaymentMode('upi');
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.paymentPillText,
-                      {
-                        color: paymentMode === 'upi'
-                          ? (isDark ? colors.forestGreen : colors.white)
-                          : colors.textSecondary,
-                        fontFamily: paymentMode === 'upi' ? FontFamily.semibold : FontFamily.medium,
-                      },
-                    ]}
-                  >
-                    UPI
-                  </Text>
-                </PressableOpacity>
-
-                <PressableOpacity
-                  style={[
-                    styles.paymentPill,
-                    paymentMode === 'cash' && {
-                      backgroundColor: isDark ? colors.mintGreen : colors.forestGreen,
-                      borderColor: isDark ? colors.mintGreen : colors.forestGreen,
-                    },
-                    paymentMode !== 'cash' && {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setPaymentMode('cash');
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.paymentPillText,
-                      {
-                        color: paymentMode === 'cash'
-                          ? (isDark ? colors.forestGreen : colors.white)
-                          : colors.textSecondary,
-                        fontFamily: paymentMode === 'cash' ? FontFamily.semibold : FontFamily.medium,
-                      },
-                    ]}
-                  >
-                    Cash
-                  </Text>
-                </PressableOpacity>
-              </View>
-            </View>
-
-            {/* Compact Keypad Grid */}
-            <KeypadGrid
-              onKeyPress={handleKeyPress}
-              buttonHeight={38}
-              fontSize={18}
-              gap={5}
-              style={{ marginBottom: Spacing.element }}
-            />
-
-            {/* Helper Validation Text */}
-            <View style={styles.helperContainer}>
-              {!isAmountSufficient ? (
-                <Text style={[styles.helperText, { color: isDark ? '#FCA5A5' : '#DC2626' }]}>
-                  Must add at least {formatCurrency(minRequired)} to cover this expense
-                </Text>
-              ) : (
-                <Text style={[styles.helperText, { color: isDark ? colors.mintGreen : colors.forestGreen }]}>
-                  ✓ Covers this expense
-                  {evaluatedAddAmount > minRequired
-                    ? ` (+${formatCurrency(evaluatedAddAmount - minRequired)} left in vault)`
-                    : ''}
-                </Text>
-              )}
-            </View>
-
-            {/* Actions */}
-            <View style={styles.actionsContainer}>
-              <PressableOpacity
-                style={[
-                  styles.primaryButton,
-                  {
-                    backgroundColor: canSave
-                      ? (isDark ? colors.mintGreen : colors.forestGreen)
-                      : (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'),
-                    opacity: canSave ? 1 : 0.6,
-                  },
-                ]}
-                onPress={handleConfirm}
-                disabled={!canSave || isSubmitting}
-                activeOpacity={0.85}
-              >
-                {isSubmitting ? (
-                  <>
-                    <ActivityIndicator size="small" color={isDark ? colors.forestGreen : colors.white} />
-                    <Text
-                      style={[
-                        styles.primaryButtonText,
-                        { color: isDark ? colors.forestGreen : colors.white },
-                      ]}
-                    >
-                      Saving Expense...
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Plus
-                      size={18}
-                      color={canSave ? (isDark ? colors.forestGreen : colors.white) : colors.textMuted}
-                      strokeWidth={2.5}
-                    />
-                    <Text
-                      style={[
-                        styles.primaryButtonText,
-                        { color: canSave ? (isDark ? colors.forestGreen : colors.white) : colors.textMuted },
-                      ]}
-                    >
-                      Add {formatCurrency(evaluatedAddAmount)} & Save Expense
-                    </Text>
-                  </>
-                )}
-              </PressableOpacity>
-
-              <PressableOpacity
-                style={styles.cancelButton}
-                onPress={onClose}
-                disabled={isSubmitting}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.cancelButtonText, { color: colors.textMuted }]}>
-                  Keep Editing / Cancel
-                </Text>
-              </PressableOpacity>
-            </View>
-          </ScrollView>
-
-          {/* Bleed skirt: anchors the bottom of the sheet so spring overshoot never exposes the background underneath */}
-          <View
-            style={[
-              styles.overshootSkirt,
-              {
-                backgroundColor: colors.card,
-              },
-            ]}
-            pointerEvents="none"
-          />
-        </Animated.View>
+          {formatAmountWithCommas(amountStr) || '0'}
+        </Text>
       </View>
-    </Modal>
+
+      <View style={styles.chipsRow}>
+        {suggestions.map((val) => (
+          <PressableOpacity
+            key={val}
+            onPress={() => handleSuggestion(val)}
+            activeOpacity={PRESS_DIM_OPACITY}
+            accessibilityRole="button"
+            style={[styles.chip, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}
+          >
+            <Text style={[styles.chipText, { color: colors.textPrimary }]}>{formatCurrency(val)}</Text>
+          </PressableOpacity>
+        ))}
+      </View>
+
+      <BouncyPaymentToggle
+        value={paymentMode}
+        onChange={(mode) => setPaymentMode(mode === 'cash' ? 'cash' : 'upi')}
+        options={INCOME_PAYMENT_OPTIONS}
+        style={styles.payment}
+      />
+
+      <KeypadGrid
+        onKeyPress={handleKeyPress}
+        buttonHeight={ControlHeight.standard}
+        fontSize={20}
+        gap={6}
+        style={styles.keypad}
+      />
+    </BottomSheetModal>
   );
 };
 
+// Same field, chips and gaps as step 2 of the Deposit sheet.
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  sheetContainer: {
-    borderTopLeftRadius: BorderRadius.cardLarge,
-    borderTopRightRadius: BorderRadius.cardLarge,
-    paddingTop: Spacing.group,
-    paddingHorizontal: Spacing.gutter,
-    overflow: 'visible',
-  },
-  overshootSkirt: {
-    position: 'absolute',
-    bottom: -300,
-    left: 0,
-    right: 0,
-    height: 300,
-  },
-  scrollContent: {
-    alignItems: 'center',
-    paddingBottom: Spacing.element,
-  },
-  handleContainer: {
-    width: '100%',
-    alignItems: 'center',
-    paddingVertical: Spacing.nano,
-    marginBottom: Spacing.micro,
-  },
-  handleBar: {
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: Spacing.block,
-    right: Spacing.gutter,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-  iconWrapper: {
-    marginTop: Spacing.nano,
-    marginBottom: Spacing.element,
-  },
-  title: {
-    fontFamily: FontFamily.heading,
-    fontSize: FontSize.titleMedium,
-    lineHeight: LineHeight.titleMedium,
-    textAlign: 'center',
-    marginBottom: Spacing.micro,
-  },
-  description: {
-    fontFamily: FontFamily.medium,
+  message: {
     fontSize: FontSize.bodySmall,
     lineHeight: LineHeight.bodySmall,
-    textAlign: 'center',
-    paddingHorizontal: Spacing.element,
-    marginBottom: Spacing.element,
-  },
-  statusPill: {
-    marginBottom: Spacing.element,
-  },
-  statusLabel: {
-    fontFamily: FontFamily.semibold,
-    fontSize: FontSize.caption,
-    lineHeight: LineHeight.caption,
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.element,
-    justifyContent: 'center',
-    marginBottom: Spacing.element,
-    width: '100%',
-  },
-  presetChip: {
-    paddingHorizontal: Spacing.block,
-    paddingVertical: Spacing.nano + 2,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  presetChipText: {
-    fontSize: FontSize.caption,
-    lineHeight: LineHeight.caption,
-  },
-  amountDisplayRow: {
-    width: '100%',
-    height: 48,
-    borderRadius: BorderRadius.input,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.block,
-    marginBottom: Spacing.element,
-  },
-  currencySymbol: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.titleMedium,
-    marginRight: Spacing.micro,
-  },
-  amountDisplayText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.titleMedium,
-    letterSpacing: amountTracking(FontSize.titleMedium),
-  },
-  paymentSection: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.element,
-    paddingHorizontal: Spacing.micro,
-  },
-  sectionLabel: {
-    fontFamily: FontFamily.semibold,
-    fontSize: FontSize.caption,
-  },
-  paymentPillGroup: {
-    flexDirection: 'row',
-    gap: Spacing.element,
-  },
-  paymentPill: {
-    paddingHorizontal: Spacing.block,
-    paddingVertical: Spacing.nano + 1,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    minWidth: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  paymentPillText: {
-    fontSize: FontSize.caption,
-  },
-  helperContainer: {
-    minHeight: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.element,
-  },
-  helperText: {
-    fontFamily: FontFamily.semibold,
-    fontSize: FontSize.caption,
-    textAlign: 'center',
-  },
-  actionsContainer: {
-    width: '100%',
-    gap: Spacing.element,
-  },
-  primaryButton: {
-    width: '100%',
-    height: ControlHeight.cta, // bottom sheet: same height as every sheet / page button
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.element,
-  },
-  primaryButtonText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.body,
-    lineHeight: LineHeight.body,
-  },
-  cancelButton: {
-    width: '100%',
-    height: ControlHeight.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButtonText: {
     fontFamily: FontFamily.medium,
+    textAlign: 'center',
+    marginBottom: Spacing.block,
+  },
+  strong: {
+    fontFamily: FontFamily.semibold,
+  },
+  amountField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: ControlHeight.row,
+    borderWidth: 1,
+    borderRadius: BorderRadius.input,
+    paddingHorizontal: Spacing.block,
+    marginBottom: Spacing.group,
+  },
+  amountText: {
+    fontSize: 28,
+    letterSpacing: amountTracking(28),
+    fontFamily: FontFamily.bold,
+  },
+  currencySign: {
+    marginRight: Spacing.nano,
+  },
+  amountValue: {
+    flex: 1,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: Spacing.element,
+    marginBottom: Spacing.group,
+  },
+  chip: {
+    flex: 1,
+    height: ControlHeight.compact,
+    borderWidth: 1,
+    borderRadius: BorderRadius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: {
     fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+  },
+  payment: {
+    marginBottom: Spacing.group,
+  },
+  // The last row's own 8dp gap: the footer already has its space.
+  keypad: {
+    marginBottom: -Spacing.element,
   },
 });

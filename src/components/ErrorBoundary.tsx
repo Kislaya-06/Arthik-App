@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     color: '#666C80',
-    fontFamily: 'Figtree_500Medium',
+    fontFamily: 'Quicksand_500Medium',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -164,6 +164,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
-    fontFamily: 'Figtree_700Bold',
+    fontFamily: 'Quicksand_700Bold',
   },
 });

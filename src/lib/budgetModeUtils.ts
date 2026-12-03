@@ -10,7 +10,6 @@ import {
   getPeriodBounds,
   getDateOwner,
   resolvePlanForDate,
-  PeriodSummaryInfo,
 } from './budgetPeriods';
 
 export type TabName = 'Home' | 'History' | 'Savings' | 'Insights';
@@ -64,7 +63,7 @@ export function formatCadenceBudgetSubtitle(
   amount: number
 ): string {
   if (!isBudgetModeEnabled) {
-    return 'Track expenses with no limits';
+    return 'Track expenses without a budget';
   }
   const cadenceLabel = cadence.charAt(0).toUpperCase() + cadence.slice(1);
   if (!amount || amount <= 0) {
@@ -177,32 +176,6 @@ export function formatCadenceStreakLabel(streak: number, cadence: BudgetCadence)
     return `${streak} ${streak === 1 ? 'month' : 'months'}`;
   }
   return `${streak} ${streak === 1 ? 'day' : 'days'}`;
-}
-
-/**
- * Formats the rollover strip text for the Hero Card in weekly/monthly budget mode.
- * e.g. "₹2,300 rolls over to Gullak on Sunday" or "Over by ₹400 this week"
- */
-export function formatCadenceRolloverStrip(
-  summary: PeriodSummaryInfo | null,
-  cadence: BudgetCadence
-): string {
-  if (!summary || cadence === 'daily') {
-    return '';
-  }
-  if (cadence === 'weekly') {
-    if (summary.isOver) {
-      return `Over by ${formatCurrency(summary.overBy)} this week`;
-    }
-    return `${formatCurrency(summary.remaining)} rolls over to Gullak on Sunday`;
-  }
-  if (cadence === 'monthly') {
-    if (summary.isOver) {
-      return `Over by ${formatCurrency(summary.overBy)} this month`;
-    }
-    return `${formatCurrency(summary.remaining)} rolls over to Gullak at month end`;
-  }
-  return '';
 }
 
 /**

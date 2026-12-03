@@ -112,25 +112,33 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
  */
 export function dustyColor(hex: string): string {
   const [h, s, l] = hexToHsl((hex || '#ADEBB3').trim());
-  const [r, g, b] = hslToRgb(h, Math.min(0.55, s * 0.6), Math.max(0.5, Math.min(0.7, l)));
+  const [r, g, b] = hslToRgb(h, s < 0.05 ? s : Math.max(0.35, Math.min(0.55, s * 0.6)), Math.max(0.5, Math.min(0.7, l)));
   return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
 
+/** Solid pastel of a category for its Insights pill; the navy text on it reads in every theme. Same hue as its donut slice. */
+export function pastelColor(hex: string, isDark = false): string {
+  const [h, s] = hexToHsl((hex || '#ADEBB3').trim());
+  const [r, g, b] = hslToRgb(h, s < 0.05 ? s : Math.max(isDark ? 0.38 : 0.45, Math.min(0.6, s * 0.75)), isDark ? 0.74 : 0.82);
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/** Navy icon on every badge, like the text on the mint Home card. */
+const BADGE_ICON_COLOR = '#1A2B4C';
+
 /**
- * Quiet icon badge (owner request 2026-12-02, twice: glossy gradient discs, then neon icons, looked machine-made).
- * The colour keeps its hue (so categories stay tell-apart-able) but is dusty, never neon:
- * saturation is cut to 40% (max 0.45) and lightness is fixed, so every badge has the same weight.
- * Dark / AMOLED: icon at lightness 0.74 on a 14% wash. Light: icon at lightness 0.30 on a 14% wash.
+ * Icon badge (owner-approved 2026-12-03): a soft solid pastel of the colour with a navy icon, the same look as the
+ * Home card and the Insights category pills. Coloured icons on a dark see-through wash looked muddy on black.
+ * The hue is kept and the lightness is fixed, so every badge has the same weight; a faded colour gets enough
+ * saturation to be told apart and a true grey stays grey.
  */
-export function getSubtleBadgeColors(baseHex: string, isDark = false): { backgroundColor: string; iconColor: string } {
+export function getBadgeColors(baseHex: string, isDark = false): { backgroundColor: string; iconColor: string } {
   const [h, s] = hexToHsl((baseHex || '#ADEBB3').trim());
-  const sat = Math.min(0.45, s * 0.4);
-  const [ir, ig, ib] = hslToRgb(h, sat, isDark ? 0.74 : 0.3);
-  const [wr, wg, wb] = hslToRgb(h, sat, isDark ? 0.6 : 0.5);
-  const hex2 = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  const sat = s < 0.05 ? s : isDark ? Math.max(0.38, Math.min(0.6, s * 0.75)) : Math.max(0.45, Math.min(0.7, s * 0.75));
+  const [r, g, b] = hslToRgb(h, sat, isDark ? 0.75 : 0.86);
   return {
-    backgroundColor: `rgba(${wr}, ${wg}, ${wb}, 0.14)`,
-    iconColor: `#${hex2(ir)}${hex2(ig)}${hex2(ib)}`,
+    backgroundColor: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`,
+    iconColor: BADGE_ICON_COLOR,
   };
 }
 

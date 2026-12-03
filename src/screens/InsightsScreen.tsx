@@ -1,10 +1,8 @@
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
-  useWindowDimensions,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
@@ -19,16 +17,8 @@ import { useNavBarContentInset } from '../hooks/useNavBarMetrics';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
-import TrendingUp from 'lucide-react-native/icons/trending-up';
-import TrendingDown from 'lucide-react-native/icons/trending-down';
-import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import ChevronDown from 'lucide-react-native/icons/chevron-down';
-import ChevronUp from 'lucide-react-native/icons/chevron-up';
-import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import Check from 'lucide-react-native/icons/check';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
-import Flame from 'lucide-react-native/icons/flame';
 import ChartPie from 'lucide-react-native/icons/chart-pie';
 import CalendarRange from 'lucide-react-native/icons/calendar-range';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -48,6 +38,9 @@ import { useInsightsData } from './insights/useInsightsData';
 import { useInsightsExtras } from './insights/useInsightsExtras';
 import { TourTarget } from '../components/tour/TourTarget';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
+import { categoryChangeTile, weekRhythmTile, yearGullakTiles } from './insights/highlightTiles';
+import { SpendCalendarCard } from './insights/SpendCalendarCard';
+import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { YearStoryBanner, YearStoryModal } from './insights/YearStory';
 
 import { useExpenseStore } from '../store/expenseStore';
@@ -57,24 +50,21 @@ import { useAuthStore } from '../store/authStore';
 import { TabParamList, RootStackParamList } from '../types';
 import { useScrollDirection } from '../hooks/useScrollDirection';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontFamily, ControlHeight, ScreenHue } from '../config/theme';
+import { ScreenHue, Spacing, FontFamily, ControlHeight } from '../config/theme';
 import { formatCurrency, formatAmountWithCommas } from '../lib/formatters';
-import { AnimatedCategoryDonut } from '../components/AnimatedCategoryDonut';
 import { SpendingFlowChart } from '../components/SpendingFlowChart';
 import { CashFlowChart } from '../components/CashFlowChart';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { AmountText } from '../components/ui/AmountText';
-import { YearlySavingsMilestoneCard } from '../components/YearlySavingsMilestoneCard';
+import { FillSurface } from '../components/ui/FillSurface';
+import { InsightGridItem, InsightTile } from '../components/InsightTile';
 import { WeeklyBreathingStrip } from '../components/WeeklyBreathingStrip';
 import { MonthlyBreathingStrip } from '../components/MonthlyBreathingStrip';
 import { YearlyBreathingStrip } from '../components/YearlyBreathingStrip';
 import { YearlyCashFlowChart } from '../components/YearlyCashFlowChart';
-import { BehavioralInsightRow } from '../components/BehavioralInsightRow';
-import { InsightList } from '../components/InsightList';
-import { getCategoryIcon } from '../lib/iconUtils';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
-import { dustyColor } from '../lib/colorUtils';
+import { toDateKey } from '../money/dateKeys';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Insights'>,
@@ -122,22 +112,14 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
   const [offset, setOffset] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [focusTime, setFocusTime] = useState<number>(Date.now());
-  const [showAllCategories, setShowAllCategories] = useState(false);
-  const [heroSize, setHeroSize] = useState({ w: 0, h: 0 });
   const lastFetchTime = useRef<number>(0);
   const lastDayRef = useRef<string>(format(new Date(), 'yyyy-MM-dd'));
-
-  // Reset category expansion whenever period or offset changes
-  useEffect(() => {
-    setShowAllCategories(false);
-  }, [period, offset]);
 
   // Reset to current period when the user switches period type (Weekly/Monthly/Yearly)
   const handlePeriodChange = useCallback((p: Period) => {
     setPeriod(p);
     setOffset(0);
     setSelectedCategoryId(null);
-    setShowAllCategories(false);
   }, []);
 
   const loadData = useCallback(async (force = false) => {
@@ -182,20 +164,17 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     activeDotIndex,
     currentTotal,
     sortedCategories,
-    topCategory,
-    weeklyData,
+    weeklyFlowData,
     maxWeekDay,
     monthlyCashFlowData,
     yearlyGullakMetrics,
-    sideCategories,
-    bottomCategories,
     yearlyDailyBurn,
     heroTrend,
     budgetHealth,
     elapsedDaysInWeek,
     monthlyRemainingDays,
     monthlyBudgetHealth,
-    currentPeriodIncome,
+    overWithinIncome,
     activeBudgetPool,
     safeDailyPace,
     monthlySafeDailyPace,
@@ -225,6 +204,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     gullakDepositsInYearCount,
     hasPrevData,
     allowanceHistory,
+    spentTotalsByDate,
   } = useInsightsData({
     period,
     offset,
@@ -310,32 +290,48 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     [onSwipeEnd, touchStart]
   );
 
-  const { width: windowWidth } = useWindowDimensions();
+  const openHistoryDay = useCallback((dateKey: string) => navigation.navigate('History', { targetDate: dateKey }), [navigation]);
 
-  // Responsively scale donut size to guarantee zero-clipping on all viewport widths (320dp - 430dp+)
-  const donutSize = useMemo(() => {
-    const availableContentWidth = windowWidth - Spacing.gutter * 2;
-    // Allocate ~42-44% of available row space to the donut, safely clamped between 126dp and 156dp
-    const computed = Math.round((availableContentWidth - 14) * 0.44);
-    return Math.min(156, Math.max(126, computed));
-  }, [windowWidth]);
+  const startKey = format(currentInterval.start, 'yyyy-MM-dd');
+  const endKey = format(currentInterval.end, 'yyyy-MM-dd');
 
-  const donutStroke = useMemo(() => {
-    return Math.min(22, Math.max(18, Math.round(donutSize * 0.14)));
-  }, [donutSize]);
+  // The top card fills with the share of the budget that is used. No budget (Pure Mode, Yearly) = nothing to fill.
+  const heroPool = activeBudgetPool && activeBudgetPool.baseBudget > 0 ? activeBudgetPool : null;
+  const usedPercent = heroPool ? Math.round((currentTotal / heroPool.totalPool) * 100) : 0;
 
-  const handleCategoryPress = useCallback((catId: string) => {
-    if (selectedCategoryId === catId) {
-      navigation.navigate('CategoryDetail', {
-        categoryId: catId,
-        startDate: format(currentInterval.start, 'yyyy-MM-dd'),
-        endDate: format(currentInterval.end, 'yyyy-MM-dd'),
-        dateRangeLabel: dateLabel,
-      });
-    } else {
-      setSelectedCategoryId(catId);
-    }
-  }, [selectedCategoryId, navigation, currentInterval, dateLabel]);
+  const openSavings = () => navigation.navigate('Savings');
+  const largest = period === 'Weekly' ? largestOutflow : period === 'Monthly' ? monthlyLargestOutflow : yearlyCapitalOutlier;
+  const largestDay = largest ? parseISO(largest.expense.expense_date.split('T')[0]) : null;
+  const largestName = largest ? largest.expense.note || largest.categoryName : '';
+  const expenseCount = period === 'Weekly' ? weekTransactionCount : period === 'Monthly' ? monthTransactionCount : yearTransactionCount;
+  const extraTiles = currentTotal > 0 ? (
+    <>
+      {largest && largestDay && (
+        <InsightTile
+          value={formatCurrency(largest.expense.amount)}
+          label="Largest purchase"
+          tint={colors.tintPurchase}
+          valueColor={colors.inkPurchase}
+          onPress={() => navigation.navigate('ExpenseDetail', { expenseId: largest.expense.id })}
+          accessibilityLabel={`Largest purchase: ${formatCurrency(largest.expense.amount)} for ${largestName} on ${format(largestDay, 'EEEE, d MMM')}, ${largest.outflowPercent}% of spending.`}
+          note={`${largestName}, ${format(largestDay, 'd MMM')}`}
+        />
+      )}
+      <InsightTile
+        value={String(expenseCount)}
+        label={expenseCount === 1 ? 'Expense logged' : 'Expenses logged'}
+        onPress={() => navigation.navigate('History', { targetDate: endKey, startDate: startKey, endDate: endKey })}
+        accessibilityLabel={`${expenseCount} ${expenseCount === 1 ? 'expense' : 'expenses'} logged. Opens History.`}
+        note="See in History"
+      />
+    </>
+  ) : null;
+
+  // One amount all week: say it. A budget changed during the week has a line with a step, so only its name.
+  const dayBudgets = new Set(weeklyFlowData.flatMap((d) => (d.line ? [d.line] : [])));
+  const dailyBudgetLineLabel = dayBudgets.size === 0
+    ? null
+    : dayBudgets.size === 1 ? `${formatCurrency([...dayBudgets][0])} daily budget` : 'Daily budget';
 
   const extraSectionProps = {
     extras,
@@ -350,6 +346,27 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
       }),
     onOpenLedger: () => navigation.navigate('Ledger'),
   };
+
+  // First in Highlights: what only this screen knows. The shared tiles follow (InsightsExtraSections).
+  const dailyAverage = Math.round(currentTotal / Math.max(1, elapsedDaysInWeek));
+  const openWholeCategory = (categoryId: string) => navigation.navigate('CategoryDetail', { categoryId });
+  const highlights: InsightGridItem[] = [];
+  if (period === 'Weekly' && weekdayWeekendDynamics) highlights.push(weekRhythmTile(weekdayWeekendDynamics, dailyAverage));
+  if (period === 'Monthly' && monthlyCategoryShift) {
+    highlights.push(categoryChangeTile(
+      monthlyCategoryShift, { versus: offset === 0 ? 'same days last month' : 'last month', period: 'month' }, { colors, isDark }, openWholeCategory
+    ));
+  }
+  if (period === 'Yearly') {
+    if (yearlyCategoryTrajectory) {
+      highlights.push(categoryChangeTile(
+        yearlyCategoryTrajectory, { versus: '1st half', period: 'year' }, { colors, isDark }, openWholeCategory
+      ));
+    }
+    if (yearlyGullakMetrics && (yearlyGullakMetrics.totalSavedInYear > 0 || gullakDepositsInYearCount > 0)) {
+      highlights.push(...yearGullakTiles(yearlyGullakMetrics, gullakDepositsInYearCount, isBudgetModeEnabled, openSavings));
+    }
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -395,33 +412,17 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         {/* ── Total Spend Hero Card (swipeable) ── */}
+        <TourTarget id="insights.hero" scrollRef={scrollRef}>
         <GestureDetector gesture={swipeGesture}>
-          <View
-            onLayout={(e) => setHeroSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-            style={[
-              styles.heroCard,
-              {
-                borderWidth: 1,
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(60, 35, 35, 0.10)',
-              },
-            ]}
+          <View>
+          <FillSurface
+            ratio={heroPool ? (heroPool.isOver ? 1 : heroPool.progressRatio) : null}
+            baseColor={ScreenHue.insights.card}
+            fillColor={heroPool?.isOver ? ScreenHue.insights.cardOver : ScreenHue.insights.cardFill}
+            style={styles.heroCard}
           >
-            {/* Gradient Background */}
-            <View style={[StyleSheet.absoluteFill, { borderRadius: BorderRadius.card, overflow: 'hidden' }]}>
-              {/* Pixel size from onLayout: "100%" kept the first height when the card grew on Android. */}
-              <Svg width={heroSize.w || '100%'} height={heroSize.h || '100%'}>
-                <Defs>
-                  <LinearGradient id="heroGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <Stop offset="0%" stopColor={ScreenHue.insights.from} />
-                    <Stop offset="100%" stopColor={ScreenHue.insights.to} />
-                  </LinearGradient>
-                </Defs>
-                <Rect width="100%" height="100%" fill="url(#heroGradient)" />
-              </Svg>
-            </View>
-
             <Text
-              style={styles.heroLabel}
+              style={[styles.heroLabel, { color: colors.forestGreen }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
@@ -433,45 +434,34 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
               <AmountText
                 role="hero"
                 value={currentTotal}
-                color="#2D1E1E"
+                color={colors.forestGreen}
                 showDecimals={currentTotal % 1 !== 0}
                 rolling
               />
             </View>
 
-            {/* Integrated Budget Progress & Pool Context (Weekly & Monthly in Budget Mode) */}
-            {isBudgetModeEnabled && activeBudgetPool && activeBudgetPool.baseBudget > 0 && (
-              <View style={styles.heroProgressSection}>
-                <View style={styles.heroProgressTrack}>
-                  <View
-                    style={[
-                      styles.heroProgressFill,
-                      {
-                        width: `${Math.round(activeBudgetPool.progressRatio * 100)}%`,
-                        backgroundColor: activeBudgetPool.isOver ? '#D32F2F' : '#3E2723',
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Text style={[styles.heroProgressText, { fontFamily: FontFamily.medium }]} numberOfLines={2}>
-                  {activeBudgetPool.statusText}
+            {/* The numbers behind the fill (Weekly & Monthly in Budget Mode) */}
+            {heroPool && (
+              <View style={styles.heroLineRow}>
+                <Text style={[styles.heroLineText, styles.heroLineStrong, { color: colors.forestGreen }]}>
+                  {`${usedPercent}% used`}
+                </Text>
+                <Text style={[styles.heroLineText, styles.heroLineStrong, { color: colors.forestGreen }]}>
+                  {heroPool.statusText}
                 </Text>
               </View>
             )}
 
-            {/* How it compares on the left, the daily average on the right (no dot-joined strings) */}
-            <View style={styles.heroCompareRow}>
-              <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]} numberOfLines={2}>
-                {heroTrend.trendLabel}
-              </Text>
-              {period === 'Monthly' && monthlyDailyBurnPace > 0 && (
-                <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]}>
+            {/* How it compares on the left, the daily average on the right (not when the tile below shows the same average) */}
+            <View style={styles.heroLineRow}>
+              <Text style={[styles.heroLineText, { color: colors.forestGreen }]}>{heroTrend.trendLabel}</Text>
+              {period === 'Monthly' && isBudgetModeEnabled && offset === 0 && monthlyDailyBurnPace > 0 && (
+                <Text style={[styles.heroLineText, { color: colors.forestGreen }]}>
                   {`₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}/day`}
                 </Text>
               )}
               {period === 'Yearly' && yearlyDailyBurn > 0 && (
-                <Text style={[styles.heroProgressText, styles.heroCompareText, { fontFamily: FontFamily.semibold }]}>
+                <Text style={[styles.heroLineText, { color: colors.forestGreen }]}>
                   {`₹${formatAmountWithCommas(String(yearlyDailyBurn))}/day`}
                 </Text>
               )}
@@ -496,82 +486,81 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
                 setOffset((o) => Math.min(o + 1, 0));
               }}
             />
+          </FillSurface>
           </View>
         </GestureDetector>
+        </TourTarget>
 
         {period === 'Yearly' && extras.yearStory && (
           <YearStoryBanner year={storyYear} onPress={() => setStoryOpen(true)} />
         )}
 
+        <TourTarget id="insights.tiles" scrollRef={scrollRef} style={{ marginTop: Spacing.surface }}>
         {/* ── Weekly Breathing Strip (Dual Clean Tiles) ── */}
         {period === 'Weekly' && (
-          <View style={{ marginTop: Spacing.surface }}>
-            <WeeklyBreathingStrip
-              takeaway={smartTakeaway}
-              isBudgetMode={isBudgetModeEnabled}
-              safeDailyPace={safeDailyPace}
-              isCurrentWeek={offset === 0}
-              remainingDays={offset === 0 ? Math.max(1, 7 - elapsedDaysInWeek + 1) : 0}
-              transactionCount={weekTransactionCount}
-              totalWeekSavings={weeklyGullak.totalSaved}
-              savedDaysCount={weeklyGullak.savedDaysCount}
-              addedIncome={currentPeriodIncome}
-              isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : budgetHealth.isOverBudget}
-              weeklyDailyBurnPace={Math.round(currentTotal / Math.max(1, elapsedDaysInWeek))}
-              budgetCadence={budgetCadence}
-              savedPillLabel={weeklyGullak.pillLabel}
-              monthlyBudgetShare={weeklyMonthlyBudgetShare}
-              onPressSavings={() => {
-                navigation.navigate('Savings');
-              }}
-            />
-          </View>
+          <WeeklyBreathingStrip
+            takeaway={smartTakeaway}
+            isBudgetMode={isBudgetModeEnabled}
+            safeDailyPace={safeDailyPace}
+            isCurrentWeek={offset === 0}
+            remainingDays={offset === 0 ? Math.max(1, 7 - elapsedDaysInWeek + 1) : 0}
+            transactionCount={weekTransactionCount}
+            totalWeekSavings={weeklyGullak.totalSaved}
+            savedDaysCount={weeklyGullak.savedDaysCount}
+            overWithinIncome={overWithinIncome}
+            isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : budgetHealth.isOverBudget}
+            weeklyDailyBurnPace={dailyAverage}
+            budgetCadence={budgetCadence}
+            savedPillLabel={weeklyGullak.pillLabel}
+            monthlyBudgetShare={weeklyMonthlyBudgetShare}
+            onPressSavings={openSavings}
+          >
+            {extraTiles}
+          </WeeklyBreathingStrip>
         )}
 
         {/* ── Monthly Financial Breathing Strip (Dual Clean Tiles) ── */}
         {period === 'Monthly' && (
-          <View style={{ marginTop: Spacing.surface }}>
-            <MonthlyBreathingStrip
-              takeaway={smartMonthlyTakeaway}
-              isBudgetMode={isBudgetModeEnabled}
-              safeDailyPace={monthlySafeDailyPace}
-              isCurrentMonth={offset === 0}
-              remainingDays={monthlyRemainingDays}
-              transactionCount={monthTransactionCount}
-              totalMonthSavings={monthlyGullakSavings.totalSaved}
-              savedDaysCount={monthlyGullakSavings.savedDaysCount}
-              savedPillLabel={monthlyGullakSavings.pillLabel}
-              addedIncome={currentPeriodIncome}
-              isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : monthlyBudgetHealth.isOverBudget}
-              monthlyDailyBurnPace={monthlyDailyBurnPace}
-              onPressSavings={() => {
-                navigation.navigate('Savings');
-              }}
-            />
-          </View>
+          <MonthlyBreathingStrip
+            takeaway={smartMonthlyTakeaway}
+            isBudgetMode={isBudgetModeEnabled}
+            safeDailyPace={monthlySafeDailyPace}
+            isCurrentMonth={offset === 0}
+            remainingDays={monthlyRemainingDays}
+            totalDays={currentInterval.end.getDate()}
+            transactionCount={monthTransactionCount}
+            totalMonthSavings={monthlyGullakSavings.totalSaved}
+            savedDaysCount={monthlyGullakSavings.savedDaysCount}
+            savedPillLabel={monthlyGullakSavings.pillLabel}
+            overWithinIncome={overWithinIncome}
+            isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : monthlyBudgetHealth.isOverBudget}
+            monthlyDailyBurnPace={monthlyDailyBurnPace}
+            onPressSavings={openSavings}
+          >
+            {extraTiles}
+          </MonthlyBreathingStrip>
         )}
 
         {/* ── Yearly Financial Breathing Strip (Dual Clean Tiles) ── */}
         {period === 'Yearly' && (
-          <View style={{ marginTop: Spacing.surface }}>
-            <YearlyBreathingStrip
-              takeaway={smartYearlyTakeaway}
-              netCashFlow={yearlyNetCashFlow.netCashFlow}
-              isSurplus={yearlyNetCashFlow.isSurplus}
-              totalInflow={yearlyInflow}
-              totalOutflow={currentTotal}
-              totalYearSavings={yearlyGullakMetrics?.totalSavedInYear || 0}
-              savingsRate={yearlySavingsRate}
-              savedDaysCount={yearlyGullakMetrics?.savedDaysCount || 0}
-              isCurrentYear={offset === 0}
-              transactionCount={yearTransactionCount}
-              isBudgetMode={isBudgetModeEnabled}
-              onPressSavings={() => {
-                navigation.navigate('Savings');
-              }}
-            />
-          </View>
+          <YearlyBreathingStrip
+            takeaway={smartYearlyTakeaway}
+            netCashFlow={yearlyNetCashFlow.netCashFlow}
+            isSurplus={yearlyNetCashFlow.isSurplus}
+            totalInflow={yearlyInflow}
+            totalOutflow={currentTotal}
+            totalYearSavings={yearlyGullakMetrics?.totalSavedInYear || 0}
+            savingsRate={yearlySavingsRate}
+            savedDaysCount={yearlyGullakMetrics?.savedDaysCount || 0}
+            isCurrentYear={offset === 0}
+            transactionCount={yearTransactionCount}
+            isBudgetMode={isBudgetModeEnabled}
+            onPressSavings={openSavings}
+          >
+            {extraTiles}
+          </YearlyBreathingStrip>
         )}
+        </TourTarget>
 
         {/* ── Where You're Heading: the most actionable cards, right under the summary ── */}
         {currentTotal > 0 && (
@@ -585,7 +574,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
           <View>
             <SpendingFlowChart
               title="Spending Flow"
-              data={weeklyData}
+              data={weeklyFlowData}
+              lineLabel={dailyBudgetLineLabel}
               maxDay={maxWeekDay}
               isDark={isDark}
               colors={colors}
@@ -596,6 +586,23 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
               triggerKey={`${period}_${offset}_${refreshKey}`}
             />
           </View>
+        )}
+
+        {/* ── Monthly calendar: which days cost the most ── */}
+        {period === 'Monthly' && currentTotal > 0 && (
+          <>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
+              Daily Spending
+            </Text>
+            <SpendCalendarCard
+              spentByDate={spentTotalsByDate}
+              monthStart={startKey}
+              monthEnd={endKey}
+              todayKey={toDateKey(new Date())}
+              userCreatedKey={user?.created_at ? toDateKey(new Date(user.created_at)) : null}
+              onDayPress={openHistoryDay}
+            />
+          </>
         )}
 
         {/* ── Monthly Dual-Bar Cash Flow Section (Money In vs Money Out) ── */}
@@ -650,7 +657,10 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             {/* Annual Budget Discipline (Completed Months Only) */}
             {annualBudgetDiscipline.canDisplay && (
               <View style={styles.disciplineContainer}>
-                <Check size={14} color={colors.mintText} />
+                {/* The green tick is praise: at least half of the finished months */}
+                {annualBudgetDiscipline.consistencyRatio >= 50
+                  ? <Check size={14} color={colors.mintText} />
+                  : <CalendarDays size={14} color={colors.textSecondary} />}
                 <Text style={[styles.disciplineText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                   {annualBudgetDiscipline.disciplineText}
                 </Text>
@@ -666,314 +676,19 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
         {currentTotal > 0 ? (
           <>
-            {/* Top row: Donut on Left, up to 4 categories stacked on Right */}
-            <View style={styles.byCategoryRow}>
-              {/* Donut chart on left */}
-              <View style={[styles.donutLeftContainer, { width: donutSize, height: donutSize }]}>
-                <AnimatedCategoryDonut
-                  categories={sortedCategories}
-                  totalAmount={currentTotal}
-                  topCategory={topCategory}
-                  palette={CHART_COLORS}
-                  size={donutSize}
-                  strokeWidth={donutStroke}
-                  isDark={isDark}
-                  textColorPrimary={colors.textPrimary}
-                  textColorSecondary={colors.textSecondary}
-                  triggerKey={`${period}_${offset}`}
-                  isFocused={isFocused}
-                  selectedId={selectedCategoryId}
-                  onSelectCategory={setSelectedCategoryId}
-                />
-              </View>
+            <TourTarget id="insights.category" scrollRef={scrollRef}>
+              <CategoryBreakdownCard
+                items={sortedCategories}
+                total={currentTotal}
+                selectedId={selectedCategoryId}
+                onSelect={setSelectedCategoryId}
+                onOpen={extraSectionProps.onOpenCategory}
+                periodKey={`${period}_${offset}`}
+                isFocused={isFocused}
+              />
+            </TourTarget>
 
-              {/* Stacked Categories on the Right */}
-              <View style={styles.categoryStackRight}>
-                {sideCategories.map((seg) => {
-                  const isSelected = selectedCategoryId === seg.id;
-                  const isAnySelected = selectedCategoryId !== null;
-                  const rowOpacity = isSelected ? 1 : isAnySelected ? 0.35 : 1;
-
-                  return (
-                    <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                      key={seg.id}
-                      style={[
-                        styles.categoryStackItem,
-                        { opacity: rowOpacity },
-                        isSelected && {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                          borderRadius: 8,
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                          marginHorizontal: -8,
-                        },
-                      ]}
-                      onPress={() => handleCategoryPress(seg.id)}
-                    >
-                      <View style={[styles.legendDot, { backgroundColor: dustyColor(seg.color) }]} />
-                      <View style={styles.categoryStackTextWrapper}>
-                        <Text
-                          style={[styles.categoryStackName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
-                          numberOfLines={2}
-                        >
-                          {seg.name}
-                        </Text>
-                        <Text
-                          style={[styles.categoryStackSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
-                          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                        >
-                          {formatCurrency(seg.amount)}  {seg.percentage}%
-                        </Text>
-                      </View>
-                      {isSelected && (
-                        <ChevronRight size={14} color={colors.textSecondary} style={{ marginLeft: 4 }} />
-                      )}
-                    </PressableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Overflow Categories: Progressive Disclosure for Weekly & Monthly */}
-            {(period === 'Weekly' || period === 'Monthly') && bottomCategories.length > 0 && (
-              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                style={styles.expandCategoriesBtn}
-                onPress={() => setShowAllCategories((prev) => !prev)}
-                hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  showAllCategories
-                    ? 'Show less categories'
-                    : `View ${bottomCategories.length} more ${bottomCategories.length === 1 ? 'category' : 'categories'}`
-                }
-              >
-                <Text style={[styles.expandCategoriesText, { color: colors.mintText, fontFamily: FontFamily.semibold }]}>
-                  {showAllCategories
-                    ? 'Show less'
-                    : `View ${bottomCategories.length} more ${bottomCategories.length === 1 ? 'category' : 'categories'}`}
-                </Text>
-                {showAllCategories ? (
-                  <ChevronUp size={14} color={colors.mintText} />
-                ) : (
-                  <ChevronDown size={14} color={colors.mintText} />
-                )}
-              </PressableOpacity>
-            )}
-
-            {/* Expanded categories (when showAllCategories is true and bottomCategories exist) */}
-            {showAllCategories && bottomCategories.length > 0 && (
-              <View style={styles.legendGrid}>
-                {bottomCategories.map((seg) => {
-                  const isSelected = selectedCategoryId === seg.id;
-                  const isAnySelected = selectedCategoryId !== null;
-                  const rowOpacity = isSelected ? 1 : isAnySelected ? 0.35 : 1;
-
-                  return (
-                    <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                      key={seg.id}
-                      style={[
-                        styles.legendItem,
-                        { opacity: rowOpacity },
-                        isSelected && {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                          borderRadius: 8,
-                          paddingHorizontal: 6,
-                          paddingVertical: 4,
-                        },
-                      ]}
-                      onPress={() => handleCategoryPress(seg.id)}
-                    >
-                      <View style={[styles.legendDot, { backgroundColor: dustyColor(seg.color) }]} />
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[styles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
-                          numberOfLines={2}
-                        >
-                          {seg.name}
-                        </Text>
-                        <Text
-                          style={[styles.legendSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
-                          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                        >
-                          {formatCurrency(seg.amount)}  {seg.percentage}%
-                        </Text>
-                      </View>
-                      {isSelected && (
-                        <ChevronRight size={14} color={colors.textSecondary} style={{ marginLeft: 2 }} />
-                      )}
-                    </PressableOpacity>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* ── Behavioral Insights (Weekly, Monthly & Yearly) ── */}
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
-              Highlights
-            </Text>
-
-            {period === 'Weekly' ? (
-              <InsightList>
-                {largestOutflow && (
-                  <BehavioralInsightRow
-                    icon={largestOutflow.categoryIcon ? getCategoryIcon(largestOutflow.categoryIcon) : ShoppingBag}
-                    badgeColor={largestOutflow.categoryColor}
-                    title="Largest purchase"
-                    headline={largestOutflow.expense.notes || largestOutflow.categoryName}
-                    value={formatCurrency(largestOutflow.expense.amount)}
-                    detail={
-                      largestOutflow.expense.notes && largestOutflow.expense.notes.trim() !== largestOutflow.categoryName
-                        ? `${largestOutflow.categoryName}, ${format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'd MMM')}`
-                        : format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')
-                    }
-                    pillText={largestOutflow.shouldShowPill ? `${largestOutflow.outflowPercent}% of week` : null}
-                    onPress={() => {
-                      navigation.navigate('ExpenseDetail', { expenseId: largestOutflow.expense.id });
-                    }}
-                    accessibilityLabel={`Largest single purchase: ${formatCurrency(largestOutflow.expense.amount)} for ${largestOutflow.expense.notes || largestOutflow.categoryName} on ${format(parseISO(largestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')}. ${largestOutflow.shouldShowPill ? `Represents ${largestOutflow.outflowPercent}% of weekly spend.` : ''}`}
-                  />
-                )}
-
-                {weekdayWeekendDynamics && (
-                  <BehavioralInsightRow
-                    icon={weekdayWeekendDynamics.mode === 'weekend_split' ? CalendarDays : Flame}
-                    badgeColor={weekdayWeekendDynamics.mode === 'weekend_split' ? '#84DCC6' : '#FED9B7'}
-                    title={weekdayWeekendDynamics.title}
-                    headline={weekdayWeekendDynamics.headline}
-                    detail={weekdayWeekendDynamics.detail}
-                    pillText={weekdayWeekendDynamics.pillText}
-                    accessibilityLabel={`${weekdayWeekendDynamics.title}: ${weekdayWeekendDynamics.headline}. ${weekdayWeekendDynamics.detail}. ${weekdayWeekendDynamics.pillText}`}
-                  />
-                )}
-              </InsightList>
-            ) : period === 'Monthly' ? (
-              <InsightList>
-                {monthlyLargestOutflow && (
-                  <BehavioralInsightRow
-                    icon={monthlyLargestOutflow.categoryIcon ? getCategoryIcon(monthlyLargestOutflow.categoryIcon) : ShoppingBag}
-                    badgeColor={monthlyLargestOutflow.categoryColor}
-                    title="Largest purchase"
-                    headline={monthlyLargestOutflow.expense.notes || monthlyLargestOutflow.categoryName}
-                    value={formatCurrency(monthlyLargestOutflow.expense.amount)}
-                    detail={
-                      monthlyLargestOutflow.expense.notes && monthlyLargestOutflow.expense.notes.trim() !== monthlyLargestOutflow.categoryName
-                        ? `${monthlyLargestOutflow.categoryName}, ${format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'd MMM')}`
-                        : format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')
-                    }
-                    pillText={monthlyLargestOutflow.shouldShowPill ? `${monthlyLargestOutflow.outflowPercent}% of month` : null}
-                    onPress={() => {
-                      navigation.navigate('ExpenseDetail', { expenseId: monthlyLargestOutflow.expense.id });
-                    }}
-                    accessibilityLabel={`Largest single purchase: ${formatCurrency(monthlyLargestOutflow.expense.amount)} for ${monthlyLargestOutflow.expense.notes || monthlyLargestOutflow.categoryName} on ${format(parseISO(monthlyLargestOutflow.expense.expense_date.split('T')[0]), 'EEEE, d MMM')}. ${monthlyLargestOutflow.shouldShowPill ? `Represents ${monthlyLargestOutflow.outflowPercent}% of monthly spend.` : ''}`}
-                  />
-                )}
-
-                {monthlyCategoryShift && (
-                  monthlyCategoryShift.mode === 'category_shift' ? (
-                    <BehavioralInsightRow
-                      icon={monthlyCategoryShift.isIncrease ? TrendingUp : TrendingDown}
-                      badgeColor={monthlyCategoryShift.isIncrease ? (isDark ? '#F59682' : '#E06D53') : (isDark ? '#7CD49A' : '#3DA862')}
-                      title={monthlyCategoryShift.isIncrease ? 'Biggest increase' : 'Biggest drop'}
-                      headline={`${monthlyCategoryShift.isIncrease ? '+' : '−'}${formatCurrency(monthlyCategoryShift.absDelta)} in ${monthlyCategoryShift.categoryName}`}
-                      value={formatCurrency(monthlyCategoryShift.currentAmount)}
-                      detail={`vs ${offset === 0 ? 'same days last month' : 'last month'}`}
-                      pillText={`${monthlyCategoryShift.isIncrease ? '+' : '−'}${monthlyCategoryShift.shiftPercent}%`}
-                      pillColor={monthlyCategoryShift.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintText}
-                      onPress={() => {
-                        navigation.navigate('CategoryDetail', { categoryId: monthlyCategoryShift.categoryId });
-                      }}
-                      accessibilityLabel={`Category shift: ${monthlyCategoryShift.categoryName} ${monthlyCategoryShift.isIncrease ? 'increased' : 'decreased'} by ${formatCurrency(monthlyCategoryShift.absDelta)}, ${monthlyCategoryShift.shiftPercent}% vs ${offset === 0 ? 'same days last month' : 'last month'}.`}
-                    />
-                  ) : (
-                    <BehavioralInsightRow
-                      icon={monthlyCategoryShift.categoryIcon ? getCategoryIcon(monthlyCategoryShift.categoryIcon) : ShoppingBag}
-                      badgeColor={monthlyCategoryShift.categoryColor}
-                      title="Top category"
-                      headline={monthlyCategoryShift.categoryName}
-                      value={formatCurrency(monthlyCategoryShift.currentAmount)}
-                      detail={`${monthlyCategoryShift.txnCount} ${monthlyCategoryShift.txnCount === 1 ? 'transaction' : 'transactions'}`}
-                      pillText={`${monthlyCategoryShift.percentageOfTotal}% of month`}
-                      onPress={() => {
-                        navigation.navigate('CategoryDetail', { categoryId: monthlyCategoryShift.categoryId });
-                      }}
-                      accessibilityLabel={`Primary expense driver: ${monthlyCategoryShift.categoryName}, ${formatCurrency(monthlyCategoryShift.currentAmount)}, representing ${monthlyCategoryShift.percentageOfTotal}% of monthly spend across ${monthlyCategoryShift.txnCount} transactions.`}
-                    />
-                  )
-                )}
-              </InsightList>
-            ) : (
-              <InsightList>
-                {yearlyCapitalOutlier && (
-                  <BehavioralInsightRow
-                    icon={yearlyCapitalOutlier.categoryIcon ? getCategoryIcon(yearlyCapitalOutlier.categoryIcon) : ShoppingBag}
-                    badgeColor={yearlyCapitalOutlier.categoryColor}
-                    title="Largest purchase"
-                    headline={yearlyCapitalOutlier.expense.notes || yearlyCapitalOutlier.categoryName}
-                    value={formatCurrency(yearlyCapitalOutlier.expense.amount)}
-                    detail={
-                      yearlyCapitalOutlier.expense.notes && yearlyCapitalOutlier.expense.notes.trim() !== yearlyCapitalOutlier.categoryName
-                        ? `${yearlyCapitalOutlier.categoryName}, ${format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'd MMM')}`
-                        : format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'EEEE, d MMM yyyy')
-                    }
-                    pillText={`${yearlyCapitalOutlier.outflowPercent}% of year`}
-                    onPress={() => {
-                      navigation.navigate('ExpenseDetail', { expenseId: yearlyCapitalOutlier.expense.id });
-                    }}
-                    accessibilityLabel={`Largest single purchase of the year: ${formatCurrency(yearlyCapitalOutlier.expense.amount)} for ${yearlyCapitalOutlier.expense.notes || yearlyCapitalOutlier.categoryName} on ${format(parseISO(yearlyCapitalOutlier.expense.expense_date.split('T')[0]), 'EEEE, d MMM yyyy')}. Represents ${yearlyCapitalOutlier.outflowPercent}% of annual spend.`}
-                  />
-                )}
-
-                {yearlyCategoryTrajectory && (
-                  yearlyCategoryTrajectory.mode === 'category_shift' ? (
-                    <BehavioralInsightRow
-                      icon={yearlyCategoryTrajectory.isIncrease ? TrendingUp : TrendingDown}
-                      badgeColor={yearlyCategoryTrajectory.isIncrease ? (isDark ? '#F59682' : '#E06D53') : (isDark ? '#7CD49A' : '#3DA862')}
-                      title={yearlyCategoryTrajectory.isIncrease ? 'Biggest increase' : 'Biggest drop'}
-                      headline={`${yearlyCategoryTrajectory.isIncrease ? '+' : '−'}${formatCurrency(yearlyCategoryTrajectory.absDelta)} in ${yearlyCategoryTrajectory.categoryName}`}
-                      value={formatCurrency(yearlyCategoryTrajectory.annualAmount)}
-                      detail="vs 1st half"
-                      pillText={`${yearlyCategoryTrajectory.isIncrease ? '+' : '−'}${yearlyCategoryTrajectory.shiftPercent}%`}
-                      pillColor={yearlyCategoryTrajectory.isIncrease ? (isDark ? '#F5A97F' : '#E06D53') : colors.mintText}
-                      onPress={() => {
-                        navigation.navigate('CategoryDetail', { categoryId: yearlyCategoryTrajectory.categoryId });
-                      }}
-                      accessibilityLabel={`Annual category shift: ${yearlyCategoryTrajectory.categoryName} ${yearlyCategoryTrajectory.isIncrease ? 'accelerated' : 'dropped'} by ${formatCurrency(yearlyCategoryTrajectory.absDelta)} in H2, ${yearlyCategoryTrajectory.shiftPercent}% shift vs H1.`}
-                    />
-                  ) : (
-                    <BehavioralInsightRow
-                      icon={yearlyCategoryTrajectory.categoryIcon ? getCategoryIcon(yearlyCategoryTrajectory.categoryIcon) : ShoppingBag}
-                      badgeColor={yearlyCategoryTrajectory.categoryColor}
-                      title="Top category"
-                      headline={yearlyCategoryTrajectory.categoryName}
-                      value={formatCurrency(yearlyCategoryTrajectory.annualAmount)}
-                      detail={`${yearlyCategoryTrajectory.txnCount} ${yearlyCategoryTrajectory.txnCount === 1 ? 'transaction' : 'transactions'}`}
-                      pillText={`${yearlyCategoryTrajectory.percentageOfTotal}% of year`}
-                      onPress={() => {
-                        navigation.navigate('CategoryDetail', { categoryId: yearlyCategoryTrajectory.categoryId });
-                      }}
-                      accessibilityLabel={`Primary expense driver: ${yearlyCategoryTrajectory.categoryName}, ${formatCurrency(yearlyCategoryTrajectory.annualAmount)}, representing ${yearlyCategoryTrajectory.percentageOfTotal}% of annual spend across ${yearlyCategoryTrajectory.txnCount} transactions.`}
-                    />
-                  )
-                )}
-              </InsightList>
-            )}
-
-            {/* ── Yearly Savings & Gullak Milestones Section (Climax) ── */}
-            {period === 'Yearly' && yearlyGullakMetrics && (yearlyGullakMetrics.totalSavedInYear > 0 || gullakDepositsInYearCount > 0) && (
-              <View>
-                <YearlySavingsMilestoneCard
-                  metrics={yearlyGullakMetrics}
-                  yearLabel={format(currentInterval.start, 'yyyy')}
-                  isDark={isDark}
-                  colors={colors}
-                  isBudgetMode={isBudgetModeEnabled}
-                  depositCount={gullakDepositsInYearCount}
-                  onOpenSavings={() => navigation.navigate('Savings')}
-                />
-              </View>
-            )}
-
-            <InsightsExtraSections part="rest" {...extraSectionProps} />
+            <InsightsExtraSections part="rest" lead={highlights} {...extraSectionProps} />
           </>
         ) : (
           <EmptyState

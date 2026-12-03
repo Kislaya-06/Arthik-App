@@ -33,7 +33,7 @@ describe('calculateExpenseFunding', () => {
     expect(result.coveredByGullak).toBe(0);
     expect(result.isOverBudget).toBe(false);
     expect(result.primarySource).toBe('budget');
-    expect(result.summaryLabel).toBe('Daily Allowance');
+    expect(result.summaryLabel).toBe('Daily budget');
   });
 
   it('correctly splits expense between daily allowance and available income', () => {
@@ -70,7 +70,7 @@ describe('calculateExpenseFunding', () => {
     expect(result.coveredByGullak).toBe(0);
     expect(result.isOverBudget).toBe(true);
     expect(result.primarySource).toBe('split');
-    expect(result.summaryLabel).toContain('Allowance');
+    expect(result.summaryLabel).toContain('Budget');
     expect(result.summaryLabel).toContain('Income');
   });
 
@@ -110,7 +110,7 @@ describe('calculateExpenseFunding', () => {
     expect(result.coveredByGullak).toBe(150);
     expect(result.isOverBudget).toBe(true);
     expect(result.primarySource).toBe('split');
-    expect(result.summaryLabel).toContain('Allowance');
+    expect(result.summaryLabel).toContain('Budget');
     expect(result.summaryLabel).toContain('Income');
     expect(result.summaryLabel).toContain('Gullak');
   });

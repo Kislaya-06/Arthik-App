@@ -36,7 +36,7 @@ const formatterDec2 = new Intl.NumberFormat('en-IN', {
 /**
  * Standardized AmountText primitive for Arthik.
  * Enforces the Real-Money Invariant: every rupee has clear visual emphasis,
- * Indian grouping, optical symbol alignment, and screen-reader accessibility.
+ * Indian grouping, one ₹ style, and screen-reader accessibility.
  */
 export const AmountText: React.FC<AmountTextProps> = ({
   value,
@@ -103,18 +103,9 @@ export const AmountText: React.FC<AmountTextProps> = ({
         accessibilityLabel={resolvedA11yLabel}
         testID={testID}
       >
-        <Text
-          style={[
-            styles.heroSymbol,
-            { color: resolvedColor },
-            style,
-          ]}
-        >
-          {prefix}
-        </Text>
         {rolling ? (
           <RollingText
-            text={formattedNumber}
+            text={`${prefix}${formattedNumber}`}
             style={StyleSheet.flatten([styles.heroNumber, { color: resolvedColor }, style])}
             containerStyle={styles.heroRolling}
             minScale={0.65}
@@ -132,7 +123,7 @@ export const AmountText: React.FC<AmountTextProps> = ({
               tight(styles.heroNumber),
             ]}
           >
-            {formattedNumber}
+            {prefix}{formattedNumber}
           </Text>
         )}
       </View>
@@ -229,13 +220,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
-  },
-  heroSymbol: {
-    fontFamily: FontFamily.bold,
-    fontVariant: ['tabular-nums'],
-    fontSize: 24,
-    lineHeight: 32,
-    marginRight: 2,
   },
   heroNumber: {
     fontFamily: FontFamily.bold,

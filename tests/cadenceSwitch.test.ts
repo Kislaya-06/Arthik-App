@@ -95,7 +95,7 @@ describe('Cadence Switching Engine (cadenceSwitch.ts)', () => {
 
       expect(val.isExceeding).toBe(true);
       expect(val.maxSafeWeeklyAmount).toBe(10500); // 18000 / (12/7) = 10500
-      expect(val.warningMessage).toContain('exceeds your available allowance');
+      expect(val.warningMessage).toContain('exceeds your available budget');
     });
 
     it('Allows sustainable weekly budget when within monthly remaining capacity', () => {

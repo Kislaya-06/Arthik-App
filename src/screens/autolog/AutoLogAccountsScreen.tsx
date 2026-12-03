@@ -132,7 +132,7 @@ export const AutoLogAccountsScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             ))}
             {list.some((a) => a.tracked && !a.lastSeen) ? (
-              <View style={{ marginTop: Spacing.element }}>
+              <View style={{ marginTop: Spacing.element, gap: Spacing.element }}>
                 {list.filter((a) => a.tracked && !a.lastSeen).map((a) => (
                   <AppButton key={a.key} label={`Remove ••••${a.last4}`} variant="outline" size="compact" onPress={() => remove(a)} />
                 ))}

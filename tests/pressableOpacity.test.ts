@@ -40,8 +40,8 @@ describe('OPT-17: Same press feel everywhere (TouchableOpacity -> PressableOpaci
       'src/components/BudgetEditModal.tsx',
       'src/components/SavingsRecordRow.tsx',
       // WelcomeBackGapModal: its last hand-made touchable ("Skip for now") is now an AppButton (button size ladder).
-      'src/components/savings/SavingsHistorySection.tsx',
-      'src/components/savings/BudgetHubSection.tsx',
+      'src/components/savings/SavingsBudgetRow.tsx',
+      'src/components/savings/ScheduledBudgetNotices.tsx',
       'src/components/savings/SavingsHeader.tsx',
       'src/components/savings/SavingsHeroCard.tsx',
       'src/components/VaultSpendingGuardModal.tsx',

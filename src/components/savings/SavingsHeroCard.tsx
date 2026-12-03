@@ -4,22 +4,23 @@ import { PressableOpacity } from '../ui/PressableOpacity';
 import Plus from 'lucide-react-native/icons/plus';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { PiggyBankCoinIcon } from '../PiggyBankCoinIcon';
-import { MoneyHelpBadge } from '../MoneyExplainerModal';
 import { AmountText } from '../ui/AmountText';
-import { Spacing, Motion, ScreenHue } from '../../config/theme';
+import { Motion, ScreenHue } from '../../config/theme';
 import { styles } from '../../screens/SavingsScreen.styles';
+import { formatCurrency } from '../../lib/formatters';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 
 export interface SavingsHeroCardProps {
   heroCardSize: { width: number; height: number };
   setHeroCardSize: (size: { width: number; height: number }) => void;
-  budgetCadence: string;
-  onOpenExplainer: () => void;
   triggerPiggyBounce: () => void;
   heroPiggyScale: Animated.Value;
   totalAccumulatedSavings: number;
-  effectiveBestStreak: number;
-  savedDaysCount: number;
+  /** "Dec": the month of the two columns. */
+  monthName: string;
+  /** Unspent budget and deposits that went into Gullak this month (INS-002, the Insights numbers). */
+  savedThisMonth: number;
+  depositedThisMonth: number;
   onOpenDepositModal: () => void;
   isDark: boolean;
 }
@@ -27,13 +28,12 @@ export interface SavingsHeroCardProps {
 export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
   heroCardSize,
   setHeroCardSize,
-  budgetCadence,
-  onOpenExplainer,
   triggerPiggyBounce,
   heroPiggyScale,
   totalAccumulatedSavings,
-  effectiveBestStreak,
-  savedDaysCount,
+  monthName,
+  savedThisMonth,
+  depositedThisMonth,
   onOpenDepositModal,
   isDark,
 }) => {
@@ -102,81 +102,36 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
         </Svg>
       </View>
 
-      {/* Header Row: Title on Left, Piggy Icon Badge on Right */}
+      {/* Same anatomy as the Home card: label, big number, two columns, and a round piece at the top right. */}
       <View style={styles.heroTopRow}>
-        <View style={styles.heroTitleWrap}>
-          <Text style={[styles.heroSub, { color: 'rgba(255, 255, 255, 0.8)' }]}>
+        <View style={styles.heroAmountBlock}>
+          <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             Total saved
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
-            <Text
-              style={[styles.heroTitle, { color: '#FFFFFF' }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
-              {budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily'} Gullak
-            </Text>
-            <MoneyHelpBadge
-              color="rgba(255, 255, 255, 0.8)"
-              size={18}
-              style={{ marginLeft: Spacing.element }}
-              onPress={onOpenExplainer}
-            />
-          </View>
+          <AmountText role="hero" value={totalAccumulatedSavings} color="#FFFFFF" rolling style={styles.heroAmount} />
         </View>
-        <PressableOpacity
-          activeOpacity={0.75}
-          onPress={triggerPiggyBounce}
-          style={[styles.heroIconWrap, { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]}
-        >
+        <PressableOpacity activeOpacity={0.75} onPress={triggerPiggyBounce} style={styles.heroIconWrap}>
           <Animated.View style={{ transform: [{ scale: heroPiggyScale }] }}>
-            <PiggyBankCoinIcon size={28} color="#FFFFFF" />
+            <PiggyBankCoinIcon size={44} color="#FFFFFF" />
           </Animated.View>
         </PressableOpacity>
       </View>
 
-      {/* Large currency amount using canonical AmountText */}
-      <View style={styles.heroAmountBlock}>
-        <AmountText
-          role="hero"
-          value={totalAccumulatedSavings}
-          color="#FFFFFF"
-          rolling
-        />
-        <Text style={[styles.heroHelperText, { color: 'rgba(255, 255, 255, 0.8)' }]}>
-          {`Auto-saved from unspent ${budgetCadence === 'weekly' ? 'weekly budget' : budgetCadence === 'monthly' ? 'monthly budget' : 'daily allowance'}`}
-        </Text>
-      </View>
-
-      {/* Unboxed Minimal Stat Row */}
-      <View style={[styles.heroStatsRow, { marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 10 }]}>
-        {/* Best Streak */}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
-          <View style={styles.heroStatTextWrap}>
-            <Text style={[styles.heroStatLabel, { color: 'rgba(255, 255, 255, 0.7)' }]}>
-              Best streak
+      {/* Money that went in this month, by source. Overspending that used Gullak is in the history below. */}
+      <View style={styles.heroColumns}>
+        {[
+          { label: `Saved in ${monthName}`, amount: savedThisMonth },
+          { label: `Deposited in ${monthName}`, amount: depositedThisMonth },
+        ].map((col) => (
+          <View key={col.label} style={styles.heroColumn}>
+            <Text style={styles.heroColumnLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {col.label}
             </Text>
-            <Text style={[styles.heroStatValue, { color: '#FFFFFF' }]}>
-              {effectiveBestStreak} {budgetCadence === 'weekly' ? (effectiveBestStreak === 1 ? 'week' : 'weeks') : budgetCadence === 'monthly' ? (effectiveBestStreak === 1 ? 'month' : 'months') : (effectiveBestStreak === 1 ? 'day' : 'days')}
+            <Text style={styles.heroColumnAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {formatCurrency(col.amount)}
             </Text>
           </View>
-        </View>
-
-        {/* Vertical Divider */}
-        <View style={{ width: 1, height: '80%', backgroundColor: 'rgba(255,255,255,0.15)', alignSelf: 'center' }} />
-
-        {/* Saved Days */}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.block }}>
-          <View style={styles.heroStatTextWrap}>
-            <Text style={[styles.heroStatLabel, { color: 'rgba(255, 255, 255, 0.7)' }]}>
-              {budgetCadence === 'weekly' ? 'Weeks saved' : budgetCadence === 'monthly' ? 'Months saved' : 'Days saved'}
-            </Text>
-            <Text style={[styles.heroStatValue, { color: '#FFFFFF' }]}>
-              {savedDaysCount}
-            </Text>
-          </View>
-        </View>
+        ))}
       </View>
 
       {/* Action: Deposit into Gullak */}
@@ -194,7 +149,6 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
             {
               backgroundColor: '#FFFFFF',
               borderColor: '#FFFFFF',
-              marginTop: 12,
               transform: [{ scale: ctaScale }],
             },
           ]}

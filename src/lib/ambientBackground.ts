@@ -74,7 +74,7 @@ export const TONES: Record<ToneKey, Tone> = {
   // Home hero card mint (#C4EBD4 / #B8E0C8 / #A8DCBE)
   home: { deep: '#0E2A24', mid: '#2F6B57', light: '#B8E0C8', core: '#CEF0DE' },
   // Gullak card violet (ScreenHue.gullak: #8B5CF6 -> #581C87)
-  savings: { deep: '#1E1040', mid: '#5B2FB5', light: '#8B5CF6', core: '#C4B0FF' },
+  savings: { deep: '#241042', mid: '#6D2FB0', light: '#8B5CF6', core: '#C4B0FF' },
   // Insights hero card (ScreenHue.insights: #F07167 -> #FED0A8)
   insights: { deep: '#3A140F', mid: '#B5402F', light: '#F07167', core: '#FED0A8' },
 };
@@ -159,8 +159,14 @@ export function getGrainGrid(width: number, height: number): { cols: number; row
 
 // ─── The wind ────────────────────────────────────────────────────────────────
 
-/** How many gusts can be in the air at once (each one is a separate, independent timeline). */
-export const GUST_SLOTS = 3;
+/** How many gusts cross the screen on each visit (each one is a separate, independent timeline). */
+export const GUST_SLOTS = 2;
+
+/** The wind is completely still this long after a screen opens: an idle screen must not keep drawing frames (battery). */
+export const WIND_REST_MS = 6000;
+
+/** How long the last of the wind takes to fade away, inside WIND_REST_MS. */
+export const WIND_FADE_MS = 1400;
 
 export interface GustPlan {
   side: 'left' | 'right';
@@ -206,17 +212,11 @@ export function planGust(rand: () => number, screenWidth: number): GustPlan {
   };
 }
 
-/** Random pause before a slot starts its next gust. */
-export function nextGustDelayMs(rand: () => number): number {
-  return Math.round(between(rand, 1200, 5200));
-}
-
-/** Pause before a slot's FIRST gust: the first one arrives within a second, the others follow at staggered times. */
+/** Pause before a slot's gust: the first one arrives at once, the other follows a moment later. */
 export function firstGustDelayMs(slot: number, rand: () => number): number {
   const windows: Array<[number, number]> = [
-    [300, 900],
-    [1800, 3600],
-    [4200, 7000],
+    [100, 400],
+    [900, 1600],
   ];
   const [lo, hi] = windows[Math.min(slot, windows.length - 1)];
   return Math.round(between(rand, lo, hi));

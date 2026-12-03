@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { tintColor, shadeColor, getBadgeGradientColors, getCategoryChipGradient, getSubtleBadgeColors, dustyColor } from '../src/lib/colorUtils';
+import { CATEGORY_PALETTE } from '../src/config/theme';
+import { tintColor, shadeColor, getBadgeGradientColors, getCategoryChipGradient, getBadgeColors, dustyColor, pastelColor } from '../src/lib/colorUtils';
 
 describe('colorUtils', () => {
   describe('tintColor', () => {
@@ -67,32 +68,30 @@ describe('colorUtils', () => {
     });
   });
 
-  describe('getSubtleBadgeColors', () => {
-    const sat = (hex: string) => {
+  describe('getBadgeColors', () => {
+    const rgb = (hex: string) => {
       const n = parseInt(hex.slice(1), 16);
-      const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-      return Math.max(r, g, b) - Math.min(r, g, b);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const spread = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
+    const lum = (hex: string) => {
+      const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
 
-    it('is dusty, not neon: the icon is far less saturated than the source colour', () => {
-      const dark = getSubtleBadgeColors('#FF857A', true);
-      expect(sat(dark.iconColor)).toBeLessThan(sat('#FF857A') * 0.6);
-      expect(dark.backgroundColor).toMatch(/^rgba\(\d+, \d+, \d+, 0\.14\)$/);
-    });
-
-    it('is light on dark themes and deep on Light, whatever the source lightness', () => {
-      const lum = (hex: string) => {
-        const n = parseInt(hex.slice(1), 16);
-        return (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3;
-      };
-      for (const c of ['#FF857A', '#ADEBB3', '#1A2B4C']) {
-        expect(lum(getSubtleBadgeColors(c, true).iconColor)).toBeGreaterThan(150);
-        expect(lum(getSubtleBadgeColors(c, false).iconColor)).toBeLessThan(110);
+    it('the navy icon is readable on every colour a user can pick, in every theme', () => {
+      for (const c of [...CATEGORY_PALETTE, '#ADEBB3', '#3B82F6', '#FBBF24', '#1A2B4C', '#888888', '']) {
+        for (const isDark of [true, false]) {
+          const b = getBadgeColors(c, isDark);
+          expect((lum(b.backgroundColor) + 0.05) / (lum(b.iconColor) + 0.05), `${c} ${isDark}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     });
 
-    it('falls back to a mint family when empty', () => {
-      expect(getSubtleBadgeColors('', true).iconColor).toMatch(/^#[0-9A-F]{6}$/);
+    it('is a soft solid colour: not neon, a faded colour still has a hue, a true grey stays grey', () => {
+      expect(spread(getBadgeColors('#FF0000', true).backgroundColor)).toBeLessThan(90);
+      expect(spread(getBadgeColors('#9988A1', true).backgroundColor)).toBeGreaterThan(40);
+      expect(spread(getBadgeColors('#888888', true).backgroundColor)).toBe(0);
     });
   });
 
@@ -106,6 +105,14 @@ describe('colorUtils', () => {
       expect(spread(dustyColor('#4A90E2'))).toBeLessThan(spread('#4A90E2'));
       expect(dustyColor('#4A90E2')).toMatch(/^#[0-9A-F]{6}$/);
       expect(dustyColor('')).toMatch(/^#[0-9A-F]{6}$/);
+    });
+
+    it('a faded category (Entertainment) keeps its purple on Insights, a true grey stays grey', () => {
+      for (const c of [dustyColor('#9988A1'), pastelColor('#9988A1', true), pastelColor('#9988A1')]) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+        expect(Math.min(r, b) - g, c).toBeGreaterThan(20);
+      }
+      expect(dustyColor('#888888')).toBe('#888888');
     });
   });
 

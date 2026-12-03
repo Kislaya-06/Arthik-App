@@ -7,7 +7,6 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { parseISO } from 'date-fns/parseISO';
 import { format } from 'date-fns/format';
 import ChartPie from 'lucide-react-native/icons/chart-pie';
@@ -19,12 +18,12 @@ import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AppButton } from '../components/ui/AppButton';
+import { FillSurface } from '../components/ui/FillSurface';
 import { AmountText } from '../components/ui/AmountText';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { CustomDatePickerModal } from '../components/CustomDatePickerModal';
-import { AnimatedCategoryDonut } from '../components/AnimatedCategoryDonut';
-import { BehavioralInsightRow } from '../components/BehavioralInsightRow';
-import { InsightList } from '../components/InsightList';
+import { InsightGrid, InsightGridItem, InsightTile } from '../components/InsightTile';
+import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { styles as insightStyles } from './insights/InsightsScreen.styles';
 import { buildAllowanceHistory } from './insights/useInsightsData';
@@ -37,19 +36,19 @@ import { useCategoryStore } from '../store/categoryStore';
 import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { useAuthStore } from '../store/authStore';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, ScreenHue, CATEGORY_PALETTE } from '../config/theme';
+import { ScreenHue, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, CATEGORY_PALETTE } from '../config/theme';
 import { formatCurrency, round2 } from '../lib/formatters';
 import { getCategoryIcon } from '../lib/iconUtils';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { toDateKey } from '../money/dateKeys';
 import { allowanceForActiveDays } from '../money/budgetAllowance';
 import { buildLedgerEntries, spendingTotalsByDateKey, sumKindBetweenDateKeys } from '../money/ledger';
+import { UNCATEGORISED_NAME } from '../lib/insightsCommon';
 import { summarizeScope } from '../lib/moneyWaterfall';
 import { computeLargestSingleOutflow } from '../lib/weeklyInsightsUtils';
 import { computeMonthlyGullakSavings } from '../lib/monthlyInsightsUtils';
 import { computeNoSpendDays, computeSmallLeaks, computeTimeOfDay, computeTopPlaces } from '../lib/insights/habits';
 import { computeSplitSummary, computeGullakSources } from '../lib/insights/moneyFlows';
-import { dustyColor } from '../lib/colorUtils';
 import {
   RANGE_PRESETS, RangePreset, historyStartKey, presetRange, computeRangeSummary,
 } from '../lib/insights/dateRange';
@@ -105,7 +104,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
         const cat = categories.find((x) => x.id === c.id);
         return {
           id: c.id,
-          name: cat?.name || (c.id === 'others' ? 'Others' : 'Unknown'),
+          name: cat?.name || (c.id === 'others' ? UNCATEGORISED_NAME : 'Unknown'),
           amount: c.amount,
           percentage: summary.total > 0 ? Math.round((c.amount / summary.total) * 100) : 0,
           color: cat?.color || CHART_COLORS[index % CHART_COLORS.length],
@@ -149,7 +148,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
         )
       : null;
     return {
-      heading: { projection: null, runway: null, gullakEta: null, isPureMode: !isBudgetModeEnabled },
+      heading: { projection: null, runway: null, gullakEta: null, gullak: 0, isPureMode: !isBudgetModeEnabled },
       habits: {
         noSpend: hasSpending
           ? computeNoSpendDays(spendingTotalsByDateKey(buildLedgerEntries(expenses)), range, todayKey, historyStart)
@@ -178,6 +177,50 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
       : prev.percentChange === 0
         ? `About the same as the ${plural(summary.days, 'day', 'days')} before (${formatCurrency(prev.total)})`
         : `${Math.abs(prev.percentChange)}% ${prev.percentChange > 0 ? 'more' : 'less'} than the ${plural(summary.days, 'day', 'days')} before (${formatCurrency(prev.total)})`;
+
+  const facts: InsightGridItem[] = [];
+  if (budget > 0) {
+    facts.push({
+      key: 'budget',
+      node: <InsightTile value={formatCurrency(budget)} label="Budget for these days" icon={Wallet} badgeColor={colors.mintGreen} detail="Daily share of each budget" />,
+    });
+  }
+  if (income > 0) {
+    facts.push({
+      key: 'income',
+      node: <InsightTile value={formatCurrency(income)} label="Income" icon={IndianRupee} badgeColor={CATEGORY_PALETTE[2]} detail="Added in this range" />,
+    });
+  }
+  if (summary.topDay && summary.days > 1) {
+    facts.push({
+      key: 'topDay',
+      node: (
+        <InsightTile
+          value={formatCurrency(summary.topDay.amount)}
+          label="Highest day"
+          icon={Flame}
+          badgeColor={CATEGORY_PALETTE[3]}
+          detail={format(parseISO(summary.topDay.dateKey), 'EEEE, d MMM yyyy')}
+        />
+      ),
+    });
+  }
+  if (largest) {
+    facts.push({
+      key: 'largest',
+      node: (
+        <InsightTile
+          value={formatCurrency(largest.expense.amount)}
+          label="Largest purchase"
+          icon={largest.categoryIcon ? getCategoryIcon(largest.categoryIcon) : ShoppingBag}
+          badgeColor={largest.categoryColor}
+          note={largest.expense.note || largest.categoryName}
+          detail={`${largest.categoryName}, ${format(parseISO(largest.expense.expense_date.split('T')[0]), 'd MMM yyyy')}${largest.shouldShowPill ? `, ${largest.outflowPercent}% of range` : ''}`}
+          onPress={() => navigation.navigate('ExpenseDetail', { expenseId: largest.expense.id! })}
+        />
+      ),
+    });
+  }
 
   const dateField = (which: 'from' | 'to', label: string, value: string) => (
     <View style={styles.field}>
@@ -231,118 +274,36 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
           <ActivityIndicator style={styles.loading} color={colors.mintGreen} accessibilityLabel="Loading your entries" />
         ) : (
           <>
-            <View style={[insightStyles.heroCard, styles.hero]}>
-              <View style={StyleSheet.absoluteFill}>
-                <Svg width="100%" height="100%">
-                  <Defs>
-                    <LinearGradient id="rangeGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <Stop offset="0%" stopColor={ScreenHue.insights.from} />
-                      <Stop offset="100%" stopColor={ScreenHue.insights.to} />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect width="100%" height="100%" fill="url(#rangeGradient)" />
-                </Svg>
-              </View>
-              <Text style={insightStyles.heroLabel}>Total Spent</Text>
+            <FillSurface ratio={null} baseColor={ScreenHue.insights.card} fillColor={ScreenHue.insights.cardFill} style={[insightStyles.heroCard, styles.hero]}>
+              <Text style={[insightStyles.heroLabel, { color: colors.forestGreen }]}>Total Spent</Text>
               <View style={insightStyles.heroAmountRow}>
-                <AmountText role="hero" value={summary.total} color="#2D1E1E" showDecimals={summary.total % 1 !== 0} rolling />
+                <AmountText role="hero" value={summary.total} color={colors.forestGreen} showDecimals={summary.total % 1 !== 0} rolling />
               </View>
-              <Text style={[insightStyles.heroProgressText, styles.heroLine]}>
+              <Text style={[insightStyles.heroLineText, styles.heroLine, { color: colors.forestGreen }]}>
                 {`${plural(summary.days, 'day', 'days')}, ${plural(summary.count, 'entry', 'entries')}, ${formatCurrency(Math.round(summary.dailyAverage))}/day`}
               </Text>
-              {comparison && <Text style={[insightStyles.heroProgressText, styles.heroLine]}>{comparison}</Text>}
-            </View>
+              {comparison && <Text style={[insightStyles.heroLineText, styles.heroLine, { color: colors.forestGreen }]}>{comparison}</Text>}
+            </FillSurface>
 
-            <View style={styles.cards}><InsightList>
-              {budget > 0 && (
-                <BehavioralInsightRow
-                  icon={Wallet}
-                  badgeColor={colors.mintGreen}
-                  title="Budget for these days"
-                  headline={formatCurrency(budget)}
-                  detail="Daily share of each budget"
-                />
-              )}
-              {income > 0 && (
-                <BehavioralInsightRow
-                  icon={IndianRupee}
-                  badgeColor={CATEGORY_PALETTE[2]}
-                  title="Income"
-                  headline={formatCurrency(income)}
-                  detail="Added in this range"
-                />
-              )}
-              {summary.topDay && summary.days > 1 && (
-                <BehavioralInsightRow
-                  icon={Flame}
-                  badgeColor={CATEGORY_PALETTE[3]}
-                  title="Highest day"
-                  headline={formatCurrency(summary.topDay.amount)}
-                  detail={format(parseISO(summary.topDay.dateKey), 'EEEE, d MMM yyyy')}
-                />
-              )}
-              {largest && (
-                <BehavioralInsightRow
-                  icon={largest.categoryIcon ? getCategoryIcon(largest.categoryIcon) : ShoppingBag}
-                  badgeColor={largest.categoryColor}
-                  title="Largest purchase"
-                  headline={largest.expense.notes || largest.categoryName}
-                  value={formatCurrency(largest.expense.amount)}
-                  detail={`${largest.categoryName}, ${format(parseISO(largest.expense.expense_date.split('T')[0]), 'd MMM yyyy')}`}
-                  pillText={largest.shouldShowPill ? `${largest.outflowPercent}% of range` : null}
-                  onPress={() => navigation.navigate('ExpenseDetail', { expenseId: largest.expense.id! })}
-                />
-              )}
-            </InsightList></View>
+            <View style={styles.cards}>
+              <InsightGrid items={facts} />
+            </View>
 
             {summary.total > 0 ? (
               <>
                 <Text accessibilityRole="header" style={[insightStyles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
                   By Category
                 </Text>
-                <View style={styles.donut}>
-                  <AnimatedCategoryDonut
-                    categories={slices}
-                    totalAmount={summary.total}
-                    topCategory={slices[0] ?? null}
-                    palette={CHART_COLORS}
-                    size={156}
-                    strokeWidth={22}
-                    isDark={isDark}
-                    textColorPrimary={colors.textPrimary}
-                    textColorSecondary={colors.textSecondary}
-                    triggerKey={`${start}_${end}`}
-                    isFocused
-                    selectedId={selectedCategoryId}
-                    onSelectCategory={setSelectedCategoryId}
-                  />
-                </View>
-                <View style={insightStyles.legendGrid}>
-                  {slices.map((s) => (
-                    <PressableOpacity
-                      activeOpacity={PRESS_DIM_OPACITY}
-                      key={s.id}
-                      disabled={!s.canOpen}
-                      onPress={() => openCategory(s.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${s.name}, ${formatCurrency(s.amount)}, ${s.percentage}%`}
-                      style={[insightStyles.legendItem, { opacity: !selectedCategoryId || selectedCategoryId === s.id ? 1 : 0.35 }]}
-                    >
-                      <View style={[insightStyles.legendDot, { backgroundColor: dustyColor(s.color) }]} />
-                      <View style={styles.legendText}>
-                        <Text style={[insightStyles.legendName, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]} numberOfLines={2}>
-                          {s.name}
-                        </Text>
-                        <Text
-                          style={[insightStyles.legendSubtext, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}
-                          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                        >
-                          {formatCurrency(s.amount)}  {s.percentage}%
-                        </Text>
-                      </View>
-                    </PressableOpacity>
-                  ))}
-                </View>
+                <CategoryBreakdownCard
+                  items={slices}
+                  total={summary.total}
+                  selectedId={selectedCategoryId}
+                  onSelect={setSelectedCategoryId}
+                  onOpen={(id) => {
+                    if (slices.find((s) => s.id === id)?.canOpen) openCategory(id);
+                  }}
+                  periodKey={`${start}_${end}`}
+                />
               </>
             ) : (
               <EmptyState
@@ -404,6 +365,4 @@ const styles = StyleSheet.create({
   hero: { marginTop: Spacing.surface },
   heroLine: { marginTop: Spacing.element, fontFamily: FontFamily.medium },
   cards: { marginTop: Spacing.surface },
-  donut: { alignItems: 'center' },
-  legendText: { flex: 1 },
 });

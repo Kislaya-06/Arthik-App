@@ -99,7 +99,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
       <ScrollView contentContainerStyle={styles.content}>
         {phase === 'choose' ? (
           <>
-            <Heading style={styles.big}>{reason === 'pause' ? 'Resume Automatic Logging' : 'Welcome back 👋'}</Heading>
+            <Heading style={styles.big}>{reason === 'pause' ? 'Resume Automatic Logging' : 'Welcome back'}</Heading>
             <Body>
               {reason === 'pause' ? 'Automatic Logging was paused for ' : 'You were signed out for '}
               <Text style={{ fontFamily: FontFamily.semibold }}>{formatGap(gap)}</Text>.
@@ -115,7 +115,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
               <History size={20} color={colors.textPrimary} />,
               'Recover missed transactions',
               "We'll check bank messages from this period. Potential transactions will go through the normal detection and review process.",
-              recoveryAllowed ? undefined : `Recovery is available for gaps up to ${MAX_RECOVERY_DAYS} days. For a longer gap, Arthik can only learn from it.`
+              recoveryAllowed ? undefined : `Catching up works for gaps up to ${MAX_RECOVERY_DAYS} days. For a longer gap, Arthik can only learn from it.`
             )}
             {option(
               'learn',
@@ -142,14 +142,14 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
         ) : (
           <>
             <View style={styles.hero}><CheckCircle2 size={44} color={colors.mintGreenDark} /></View>
-            <Heading style={[styles.big, { textAlign: 'center' }]}>Recovery complete</Heading>
+            <Heading style={[styles.big, { textAlign: 'center' }]}>All caught up</Heading>
             <Body muted style={{ textAlign: 'center' }}>{dateTime(from)} → {dateTime(to)}</Body>
             <Card style={{ marginTop: Spacing.block }}>
               <Bullet tone="ok">{result?.found ?? 0} transaction{result?.found === 1 ? '' : 's'} found</Bullet>
               <Bullet tone="ok">{result?.logged ?? 0} automatically logged</Bullet>
               <Bullet tone={result?.needsReview ? 'dot' : 'ok'}>{result?.needsReview ?? 0} need{result?.needsReview === 1 ? 's' : ''} review</Bullet>
             </Card>
-            <Reassurance>⚡ Automatic Logging is active again.</Reassurance>
+            <Reassurance>Automatic Logging is active again.</Reassurance>
           </>
         )}
       </ScrollView>
@@ -165,7 +165,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
               label="Done"
               size="cta"
               variant={result?.needsReview ? 'ghost' : 'primary'}
-              style={result?.needsReview ? { marginTop: Spacing.element } : undefined}
+              style={result?.needsReview ? { marginTop: Spacing.group } : undefined}
               onPress={() => navigation.goBack()}
             />
           </>

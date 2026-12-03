@@ -16,10 +16,14 @@ import { useTheme } from '../store/themeStore';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { formatCurrency } from '../lib/formatters';
+import { UNCATEGORISED_NAME } from '../lib/insightsCommon';
+import { historyRowTimeLabel } from '../lib/historyRows';
 import { getDateOwner } from '../lib/budgetPeriods';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import SquarePen from 'lucide-react-native/icons/square-pen';
 import Trash2 from 'lucide-react-native/icons/trash';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import Clock from 'lucide-react-native/icons/clock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCategoryIcon } from '../lib/iconUtils';
 import { getPaymentIcon, getPaymentLabel } from '../lib/paymentUtils';
@@ -36,7 +40,7 @@ import { WhyLoggedCard } from '../components/autolog/WhyLoggedCard';
 import { TransferDetailCard } from '../components/transfer/TransferDetailCard';
 import { ExpenseFundingCard } from '../components/ExpenseFundingCard';
 import { calculateExpenseFunding } from '../lib/transactionFunding';
-import { Spacing, BorderRadius, FontSize, FontFamily } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 
@@ -177,7 +181,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
       const restoreMessage =
         dateOwner === 'daily'
-          ? `Delete this past expense? ${formatCurrency(expense.amount)} will return to that day's budget and Gullak savings.`
+          ? `Delete this past expense? ${formatCurrency(expense.amount)} will return to that day's budget and Gullak.`
           : `Delete this past expense? ${formatCurrency(expense.amount)} will return to your spending balance.`;
 
       Alert.alert(
@@ -254,6 +258,17 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     ? format(parseISO(expense.expense_date), 'd MMM yyyy')
     : '';
   const categoryColor = category?.color || (isIncome ? '#ADEBB3' : '#FF857A');
+  const categoryName = category?.name || (isRecoveryClass(expense) ? 'Money back' : isIncome ? 'Money Added' : UNCATEGORISED_NAME);
+  // The name people know the entry by, the same one History shows: the note, or the category without a note.
+  const note = expense.note?.trim();
+  const timeLabel = historyRowTimeLabel(expense.expense_date, expense.created_at);
+  const facts = [
+    { label: 'Date', value: formattedDate, icon: CalendarDays },
+    ...(timeLabel ? [{ label: 'Time', value: timeLabel, icon: Clock }] : []),
+    { label: isIncome ? 'Added via' : 'Paid via', value: paymentLabel, icon: PaymentIcon },
+  ];
+  // In Budget Mode the funding card says where an expense was paid from, so the row is only for the other cases.
+  const showSource = !!fundingInfo && !isRecoveryClass(expense) && !(isBudgetModeEnabled && !fundingInfo.isIncome && !fundingInfo.isTransfer);
 
   return (
     <View style={[styles.safeArea, { paddingTop: insets.top, backgroundColor: colors.background }]}>
@@ -275,14 +290,13 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           ]}
         >
 
-          {/* Category Icon Badge */}
+          {/* What it was, then how much */}
           <View style={styles.badgeContainer}>
             <GradientIconBadge size={56} color={categoryColor} isDark={isDark}>
               {({ iconColor }) => <CategoryIcon size={26} color={iconColor} strokeWidth={2.2} />}
             </GradientIconBadge>
-            <Text style={[styles.badgeText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-              {category?.name || (isIncome ? 'Money Added' : 'Unknown')}
-            </Text>
+            <Text style={[styles.name, { color: colors.textPrimary }]}>{note || categoryName}</Text>
+            <Text style={[styles.underName, { color: colors.textSecondary }]}>{note ? categoryName : 'No note added'}</Text>
           </View>
 
           {/* Amount Display */}
@@ -319,29 +333,23 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               borderColor: colors.borderSubtle,
             }
           ]}>
-            {/* Date Row */}
-            <View style={[styles.cardRow, { borderBottomColor: colors.borderSubtle }]}>
-              <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Date</Text>
-              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>{formattedDate}</Text>
+            <View style={styles.facts}>
+              {facts.map(({ label, value, icon: Icon }, i) => (
+                <React.Fragment key={label}>
+                  {i > 0 && <View style={[styles.factDivider, { backgroundColor: colors.borderSubtle }]} />}
+                  <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.fact}>
+                    <Icon size={18} color={colors.textSecondary} />
+                    <Text style={[styles.factValue, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                      {value}
+                    </Text>
+                    <Text style={[styles.factLabel, { color: colors.textSecondary }]}>{label}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
             </View>
 
-            {/* Paid Via Row */}
-            <View style={[styles.cardRow, { borderBottomColor: colors.borderSubtle }]}>
-              <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                {isIncome ? 'Added via' : 'Paid via'}
-              </Text>
-              <View style={styles.paidViaContainer}>
-                <PaymentIcon size={14} color={colors.textPrimary} />
-                <Text style={[styles.cardValue, { color: colors.textPrimary, marginLeft: 6, fontFamily: FontFamily.semibold }]}>
-                  {paymentLabel}
-                </Text>
-              </View>
-            </View>
-
-            {/* Deducted From / Destination Row. In Budget Mode the Funding Source card below says the same, so the row
-                shows only where that card is not drawn (Pure Mode, income). */}
-            {fundingInfo && !isRecoveryClass(expense) && !(isBudgetModeEnabled && !fundingInfo.isIncome && !fundingInfo.isTransfer) && (
-              <View style={[styles.cardRow, { borderBottomColor: colors.borderSubtle }]}>
+            {showSource && fundingInfo && (
+              <View style={[styles.cardRow, { borderTopColor: colors.borderSubtle }]}>
                 <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                   {isIncome ? 'Destination' : 'Deducted from'}
                 </Text>
@@ -366,22 +374,6 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                 </Text>
               </View>
             )}
-
-            {/* Note Row */}
-            <View style={[styles.cardRow, styles.cardRowLast, styles.noteRow]}>
-              <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Note</Text>
-              {expense.note ? (
-                <Text
-                  style={[styles.noteValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}
-                >
-                  {expense.note}
-                </Text>
-              ) : (
-                <Text style={[styles.notePlaceholder, { color: colors.textTertiary, fontFamily: FontFamily.medium, fontStyle: 'italic' }]}>
-                  No note added
-                </Text>
-              )}
-            </View>
           </View>
 
           {/* Funding Breakdown Card */}
@@ -400,7 +392,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           {/* Income that may really be money coming back (SPL-005) */}
           {moneyBackHint ? (
             <View style={[styles.hintCard, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}>
-              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
+              <Text style={[styles.cardValue, { color: colors.textPrimary, fontFamily: FontFamily.semibold, textAlign: 'left' }]}>
                 {moneyBackHint.match
                   ? `${moneyBackHint.match.person.name} owes you ${formatCurrency(moneyBackHint.match.person.owed)}. Is this their payment?`
                   : 'Was this money coming back?'}
@@ -412,21 +404,10 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                 label={moneyBackHint.match ? 'Yes, settle it' : 'Mark as money back'}
                 onPress={() => setShowMoneyBack(true)}
                 variant="secondary"
-                size="cta"
+                size="standard"
                 style={{ marginTop: Spacing.group }}
               />
             </View>
-          ) : null}
-
-          {/* Split an expense that is already logged (for example by Automatic Logging) */}
-          {expense.type !== 'income' && !isRecoveryClass(expense) && expense.transaction_class !== 'self_transfer' && !expense.split_person ? (
-            <AppButton
-              label="Split this expense"
-              onPress={() => navigation.navigate('EditExpense', { expenseId: expense.id, splitOn: true })}
-              variant="outline"
-              size="cta"
-              style={{ marginTop: Spacing.block }}
-            />
           ) : null}
 
           {/* Automatic Logging: source + "Why was this logged?" (renders nothing for manual entries) */}
@@ -439,7 +420,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           {/* Bottom Actions */}
           <View style={styles.actionsContainer}>
             {isRecoveryClass(expense) ? (
-              <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium, marginBottom: Spacing.block }]}>
+              <Text style={[styles.cardLabel, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                 To change this, delete it and add it again.
               </Text>
             ) : (
@@ -452,6 +433,15 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                 accessibilityLabel="Edit transaction"
               />
             )}
+            {/* Split an expense that is already logged (for example by Automatic Logging) */}
+            {expense.type !== 'income' && !isRecoveryClass(expense) && expense.transaction_class !== 'self_transfer' && !expense.split_person ? (
+              <AppButton
+                label="Split this expense"
+                onPress={() => navigation.navigate('EditExpense', { expenseId: expense.id, splitOn: true })}
+                variant="outline"
+                size="cta"
+              />
+            ) : null}
             {/* Destructive, so quieter than the main action; the confirm dialog guards it. */}
             <AppButton
               label={isRecoveryClass(expense) ? 'Delete Money Back' : isIncome ? 'Delete Transaction' : 'Delete Expense'}
@@ -461,7 +451,6 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               icon={<Trash2 size={18} color={colors.coralText} />}
               textStyle={{ color: colors.coralText }}
               accessibilityLabel="Delete transaction"
-              style={{ marginTop: isRecoveryClass(expense) ? 0 : Spacing.element }}
             />
           </View>
 
@@ -515,70 +504,59 @@ const styles = StyleSheet.create({
     fontSize: FontSize.body,
   },
   scrollContent: {
+    flexGrow: 1,
   },
   badgeContainer: {
     alignItems: 'center',
-    marginTop: Spacing.gutter,
-  },
-  badgeOuter: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: {
     marginTop: Spacing.block,
-    fontSize: FontSize.body,
+  },
+  name: {
+    marginTop: Spacing.group,
+    fontSize: FontSize.titleMedium,
+    lineHeight: LineHeight.titleMedium,
+    fontFamily: FontFamily.heading,
+    textAlign: 'center',
+  },
+  underName: {
+    marginTop: Spacing.nano,
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
+    textAlign: 'center',
   },
   amountContainer: {
     alignItems: 'center',
-    marginTop: Spacing.block,
-  },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  currencySymbol: {
-    fontSize: FontSize.display,
-    marginRight: Spacing.micro,
-  },
-  amountValue: {
-    fontSize: 60,
+    marginTop: Spacing.element,
   },
   typeBadgeContainer: {
     alignItems: 'center',
-    marginTop: Spacing.block,
+    marginTop: Spacing.element,
   },
   // StatusBadge sits at flex-start by default; centred here under the centred amount.
   typeBadgeCentered: { alignSelf: 'center' },
-  typeBadgeText: {
-    fontSize: FontSize.caption,
-    color: '#E8956A',
-    letterSpacing: 1,
-  },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: BorderRadius.card,
-    marginTop: Spacing.section,
-    paddingHorizontal: Spacing.surface,
-    paddingVertical: Spacing.element,
+    marginTop: Spacing.gutter,
+    paddingHorizontal: Spacing.group,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
   },
+  facts: { flexDirection: 'row', paddingVertical: Spacing.block },
+  fact: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: Spacing.micro },
+  factDivider: { width: StyleSheet.hairlineWidth, marginVertical: Spacing.micro },
+  factValue: { marginTop: Spacing.element, fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
+  factLabel: { marginTop: Spacing.nano, fontSize: FontSize.caption, fontFamily: FontFamily.medium },
   cardRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: Spacing.block,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F1F4',
-  },
-  cardRowLast: {
-    borderBottomWidth: 0,
+    paddingHorizontal: Spacing.element,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   cardLabel: {
     fontSize: FontSize.bodySmall,
@@ -591,38 +569,10 @@ const styles = StyleSheet.create({
     color: '#1A2B4C',
     textAlign: 'right',
   },
-  paidViaContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  noteRow: {
-    alignItems: 'flex-start',
-  },
-  noteValue: {
-    fontSize: FontSize.bodySmall,
-    color: '#1A2B4C',
-    textAlign: 'right',
-    marginLeft: Spacing.block,
-    flex: 1,
-  },
-  notePlaceholder: {
-    fontSize: FontSize.bodySmall,
-    color: '#B0B4C0',
-    textAlign: 'right',
-    marginLeft: Spacing.block,
-    flex: 1,
-  },
+  // Sits at the bottom of a short page (thumb reach); a long page scrolls to it.
   actionsContainer: {
-    marginTop: Spacing.section,
-  },
-  editButton: {
-    borderRadius: BorderRadius.pill,
-    backgroundColor: '#B8E0C8',
-    paddingVertical: Spacing.surface,
-    alignItems: 'center',
-  },
-  editButtonText: {
-    fontSize: FontSize.cta,
-    color: '#1A2B4C',
+    marginTop: 'auto',
+    paddingTop: Spacing.gutter,
+    gap: Spacing.group,
   },
 });

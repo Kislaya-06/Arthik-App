@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import path from 'path';
-import { LightColors, DarkColors, AmoledColors, FontSize, BorderRadius, ControlHeight, Spacing, LetterSpacing } from '../src/config/theme';
+import { LightColors, DarkColors, AmoledColors, FontSize, BorderRadius, ControlHeight, Spacing } from '../src/config/theme';
 import { alertButtonPalette, contrastRatio } from '../src/lib/alertButtonPalette';
 import { scrimColor, SCRIM_LIGHT, SCRIM_DARK, SCRIM_AMOLED } from '../src/lib/scrim';
 import { PRESS_DIM_OPACITY } from '../src/lib/pressFeedback';
@@ -144,8 +144,8 @@ describe('Button heights: 48 in centered dialogs, 60 in bottom sheets and screen
   });
 
   it('bottom-sheet footers use ControlHeight.cta', () => {
-    expect(read('src/components/BudgetEditModal.tsx')).toMatch(/modalSaveBtn: \{\s*flex: 1,\s*height: ControlHeight\.cta/);
-    expect(read('src/components/CadenceSwitchModal.tsx')).toMatch(/confirmBtn: \{\s*flex: 1,\s*height: ControlHeight\.cta/);
+    expect(read('src/components/BudgetEditModal.tsx')).toMatch(/footer=\{<AppButton label="Save Budget"[^>]*size="cta"/);
+    expect(read('src/components/ui/SlideToConfirm.tsx')).toMatch(/track: \{\s*height: ControlHeight\.cta/);
     expect(read('src/components/DepositGullakModal.styles.ts')).not.toMatch(/height: 52/);
     expect(ControlHeight.cta).toBe(60);
   });
@@ -219,10 +219,6 @@ describe('Empty states: one design everywhere', () => {
 });
 
 describe('Labels: sentence case everywhere', () => {
-  it('the token is 0.8', () => {
-    expect(LetterSpacing.label).toBe(0.8);
-  });
-
   it('labels are sentence case: only the tiny segment badge is uppercase (owner decision 2026-12-02)', () => {
     const uppercase = walk(SRC)
       .filter((file) => /textTransform:\s*'uppercase'/.test(readFileSync(file, 'utf8')))
@@ -233,9 +229,6 @@ describe('Labels: sentence case everywhere', () => {
 
 describe('docs/design-system.md matches src/config/theme.ts', () => {
   const doc = read('docs/design-system.md');
-  it('LetterSpacing.label', () => {
-    expect(doc).toContain(`\`LetterSpacing.label\` | \`${LetterSpacing.label}px\``);
-  });
   it.each(Object.entries(FontSize))('FontSize.%s = %ipx', (name, value) => {
     expect(doc).toContain(`\`FontSize.${name}\` | \`${value}px\``);
   });
@@ -318,8 +311,15 @@ describe('Add Transaction details are one inset grouped card (FormGroup / FormRo
     const screen = read('src/screens/ExpenseFormScreen.tsx');
     expect(screen.match(/<FormGroup\b/g)).toHaveLength(1);
     expect(screen).toContain('title="Date"');
-    expect(screen).toContain('icon={PenLine}');
-    expect(screen).toContain("{isIncome ? 'Added via' : 'Paid via'}");
+    // The note is the last row of the card again (owner, 2026-12-03, evening).
+    expect(screen.indexOf('icon={PenLine}')).toBeGreaterThan(screen.indexOf('<TransferExtras'));
+    expect(screen.indexOf('icon={PenLine}')).toBeLessThan(screen.indexOf('</FormGroup>'));
+    // Cash / UPI / Card carry no heading; only income says "Added via".
+    expect(screen).toContain('>Added via</Text>');
+    expect(screen).not.toContain("'Paid via'");
+    // A payment tap keeps the keypad, and the grey button brings it back.
+    expect(screen).toContain('onChange={setPaymentMode}');
+    expect(screen).toContain('handleAmountPress(); // "Enter an amount" brings the keypad back');
     // What is this money? comes before the category (it decides whether a category is needed).
     expect(screen.indexOf('<MoneyBackExtras')).toBeLessThan(screen.indexOf('Category Selector'));
     // Rows use a plain line icon, no tile per row.

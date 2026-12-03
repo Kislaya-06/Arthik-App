@@ -48,6 +48,8 @@ interface NotificationState {
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   removeNotification: (id: string) => void;
+  /** Clear all: only the ones on screen at the tap, so a message that arrives during Undo stays. */
+  removeNotifications: (ids: string[]) => void;
   clearNotifications: () => void;
   getUnreadCount: () => number;
 }
@@ -101,6 +103,10 @@ export const useNotificationStore = create<NotificationState>()(
         set((state) => ({
           notifications: state.notifications.filter((n) => n.id !== id),
         }));
+      },
+
+      removeNotifications: (ids) => {
+        set((state) => ({ notifications: state.notifications.filter((n) => !ids.includes(n.id)) }));
       },
 
       clearNotifications: () => {

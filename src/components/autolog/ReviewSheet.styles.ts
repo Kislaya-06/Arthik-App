@@ -165,7 +165,7 @@ export const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   actionPillsGroup: {
-    gap: Spacing.element,
+    gap: Spacing.group,
     marginBottom: Spacing.group,
   },
   owingRow: {

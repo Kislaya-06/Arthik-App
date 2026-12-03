@@ -1,3 +1,4 @@
+import { navLabelScale } from '../src/lib/navBarLayout';
 import { describe, it, expect } from 'vitest';
 import {
   getNavBarMetrics,
@@ -102,5 +103,14 @@ describe('navBarLayout — responsive spacing (original look and animation kept)
     expect(NAV_PILL_BORDER + NAV_PURE_PAD_X).toBe(inset);
     expect(NAV_PURE_FAB_SIZE).toBe(NAV_PURE_BAR_HEIGHT);
     expect((NAV_PURE_FAB_SIZE - NAV_PURE_FAB_INNER) / 2).toBe(inset);
+  });
+});
+
+describe('tab names never show cut', () => {
+  it('keeps full size on a normal phone, shrinks a little near the limit, and shows icons only at 320dp', () => {
+    expect(navLabelScale(getNavBarMetrics(390, 0).budgetLabelMax)).toBe(1);
+    const at360 = navLabelScale(getNavBarMetrics(360, 0).budgetLabelMax);
+    expect(at360).toBeGreaterThanOrEqual(0.85);
+    expect(navLabelScale(getNavBarMetrics(320, 0).budgetLabelMax)).toBe(0);
   });
 });

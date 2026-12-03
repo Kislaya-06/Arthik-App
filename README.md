@@ -56,7 +56,7 @@ Log expenses and income without typing them.
 - **You choose the accounts.** Arthik finds your bank accounts (last 4 digits); only the ones you select are tracked.
 - **Never guesses.** Unclear payments (money from a person, an unreadable message, a payment that looks like one you already added) wait in **Pending Review**.
 - **One payment = one entry.** The bank SMS and the bank email for the same payment are matched into one transaction; two genuine ₹20 payments stay two.
-- **Discovery, not backfill.** Old messages are used only to learn your banks and formats — they are never added to your history.
+- **Discovery, not backfill** (shown as "Learning" in the app). Old messages are used only to learn your banks and formats — they are never added to your history.
 - **Transparent.** Every automatic transaction shows its sources and *"Why was this logged?"*, with **Report a problem**.
 - **Learns from you.** "Remember Zomato → Food", categories from your own history, "Ignore similar messages" (exact format only, never "every ₹20"). Pick a category or **Undo** right from the notification.
 - **Bank emails too (v2.1, optional).** For banks and cards that email instead of sending an SMS: alert emails from Gmail, Outlook and other email apps are read from their notifications, on your phone. The SMS and the email for the same payment become **one** transaction — even when the email arrives hours later. Unclear matches wait in review.
@@ -95,7 +95,7 @@ Log expenses and income without typing them.
 | Native (Android) | Local Expo module `modules/arthik-autolog` (Kotlin): SMS receiver, notification listener, headless task |
 | Background | `expo-task-manager`, `expo-background-task` |
 | Updates | EAS Build (APK), EAS Update (OTA), in-app APK updater (`expo-file-system`, `expo-intent-launcher`) |
-| UI | `lucide-react-native`, Figtree + Quicksand, `react-native-svg`, Reanimated, Gesture Handler |
+| UI | `lucide-react-native`, Quicksand, `react-native-svg`, Reanimated, Gesture Handler |
 | Dates | `date-fns`, Indian number formatting (₹) |
 | Tests | Vitest (`npm test`), Kotlin JUnit (`npm run test:native`) |
 

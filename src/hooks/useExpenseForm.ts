@@ -32,7 +32,7 @@ import { formatCurrency } from '../lib/formatters';
 import { applyRecoveries } from '../lib/splitLedger';
 import { round2 } from '../lib/formatters';
 import { UseExpenseFormParams, UseExpenseFormReturn, SplitMemberState, SplitFormState, MoneyBackMode, MoneyBackFormState } from './expenseForm/types';
-import { suggestCategoryForNow } from '../lib/quickAdd';
+import { lastPaymentFor, suggestCategoryForNow } from '../lib/quickAdd';
 export { UseExpenseFormParams, UseExpenseFormReturn, SplitMemberState, SplitFormState, MoneyBackMode, MoneyBackFormState } from './expenseForm/types';
 
 let memberIdCounter = 0;
@@ -75,7 +75,13 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
   }, [route.params]);
   const [selectedDate, setSelectedDate] = useState<Date>(initialDefaultDate);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'card'>('upi');
+  // Until you tap one, a new entry follows the way you last paid for the picked category.
+  const [paymentChoice, setPaymentMode] = useState<'cash' | 'upi' | 'card' | null>(null);
+  const usualPayment = paymentChoice ?? lastPaymentFor(expenses, selectedCategoryId) ?? 'upi';
+  // Cards only pay (UX-002).
+  const paymentMode = transactionType === 'income' && usualPayment === 'card' ? 'upi' : usualPayment;
+  /** The category the form opened with: shown first, and it stays there while you tap others. */
+  const [pinnedCategoryId, setPinnedCategoryId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showVaultGuard, setShowVaultGuard] = useState(false);
   /** Income an EDIT needs first (rule 12). 0 for a new expense. */
@@ -219,10 +225,13 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
       if (source) {
         setAmount(grossAmountOf(source).toString());
         setSelectedCategoryId(source.category_id || null);
+        setPinnedCategoryId(source.category_id || null);
         setNote(source.note || '');
         setPaymentMode(source.payment_mode);
       } else {
-        setSelectedCategoryId(suggestCategoryForNow(expenses, new Date()));
+        const suggested = suggestCategoryForNow(expenses, new Date());
+        setSelectedCategoryId(suggested);
+        setPinnedCategoryId(suggested);
       }
       hasPrefilled.current = true;
       return;
@@ -255,6 +264,7 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
       }
       if ((route.params as { splitOn?: boolean } | undefined)?.splitOn) setSplitOn(true);
       setSelectedCategoryId(currentExpense.category_id || null);
+      setPinnedCategoryId(currentExpense.category_id || null);
       setNote(currentExpense.note || '');
       setSelectedDate(parseISO(currentExpense.expense_date));
       setPaymentMode(currentExpense.payment_mode);
@@ -281,11 +291,11 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
         setSelectedCategoryId(null);
       }
       // Auto-fallback: Card is excluded in Add Money mode
-      if (type === 'income' && paymentMode === 'card') {
+      if (type === 'income' && paymentChoice === 'card') {
         setPaymentMode('upi');
       }
     },
-    [isEdit, expenseId, transactionType, expenses, paymentMode]
+    [isEdit, expenseId, transactionType, expenses, paymentChoice]
   );
 
   // ─── Calculator / Expression evaluation ────────────────────────────────────
@@ -583,22 +593,28 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
   }, []);
 
   // ─── Save / Update ────────────────────────────────────────────────────────
+  const selfTransferNow = !isEdit && isSelfTransfer;
+  // Income needs a category too (TXN-002 / CAT-004), except money that came back (it has no category, SPL-003),
+  // a self transfer, and an edited row that is not a normal income (money back / transfer keep no category).
+  const editedRow = isEdit && expenseId ? expenses.find((e) => e.id === expenseId) : undefined;
+  const editedClass = editedRow?.transaction_class ?? 'normal';
+  const incomeNeedsCategory =
+    transactionType === 'income' &&
+    !selfTransferNow &&
+    !(moneyBackVisible && moneyBackMode !== 'income') &&
+    (!isEdit || editedClass === 'normal');
+  /** The same rule `handleSave` stops on, so the Save button can say it first. */
+  const missingCategory =
+    transactionType === 'income'
+      ? incomeNeedsCategory && !isSelectedCategoryValid
+      : !selfTransferNow && !selectedCategoryId;
+
   const handleSave = async (onSuccess?: () => Promise<void> | void) => {
     if (isSubmitting || isDivisionByZero) return;
 
     const numAmount = evaluatedAmount;
     if (numAmount <= 0) return;
 
-    const selfTransferNow = !isEdit && isSelfTransfer;
-    // Income needs a category too (TXN-002 / CAT-004), except money that came back (it has no category, SPL-003),
-    // a self transfer, and an edited row that is not a normal income (money back / transfer keep no category).
-    const editedRow = isEdit && expenseId ? expenses.find((e) => e.id === expenseId) : undefined;
-    const editedClass = editedRow?.transaction_class ?? 'normal';
-    const incomeNeedsCategory =
-      transactionType === 'income' &&
-      !selfTransferNow &&
-      !(moneyBackVisible && moneyBackMode !== 'income') &&
-      (!isEdit || editedClass === 'normal');
     let categoryIdToSave =
       transactionType === 'income'
         ? incomeNeedsCategory && isSelectedCategoryValid
@@ -994,6 +1010,7 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
     isEdit,
     isSubmitting,
     isSaveEnabled,
+    missingCategory,
     showDatePicker,
     showVaultGuard,
     setShowVaultGuard,
@@ -1006,6 +1023,7 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
     handleTypeChange,
     handleKeyPress,
     handleCategorySelect,
+    pinnedCategoryId,
     handleNoteChange,
     handleDateConfirm,
     setShowDatePicker,

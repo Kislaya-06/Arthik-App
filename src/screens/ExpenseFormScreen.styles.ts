@@ -15,7 +15,7 @@ export const styles = StyleSheet.create({
   },
   amountContainer: {
     alignItems: 'center',
-    marginTop: Spacing.block,
+    marginTop: Spacing.element,
   },
   expressionText: {
     fontSize: FontSize.body,
@@ -41,7 +41,7 @@ export const styles = StyleSheet.create({
   },
   scrollSection: {
     flex: 1,
-    marginTop: Spacing.surface,
+    marginTop: Spacing.group,
   },
   scrollContent: {
     paddingBottom: Spacing.section,
@@ -68,13 +68,14 @@ export const styles = StyleSheet.create({
   categoryScrollContainer: {
     position: 'relative',
     minHeight: 44,
-    marginBottom: Spacing.gutter,
+    marginBottom: Spacing.block,
   },
   categoryList: {
-    flexDirection: 'row',
-    gap: Spacing.group,
+    flexDirection: 'column',
+    gap: Spacing.element,
     paddingHorizontal: Spacing.gutter,
   },
+  categoryRow: { flexDirection: 'row', gap: Spacing.element },
   categoryFadeLeft: {
     position: 'absolute',
     left: 0,
@@ -228,7 +229,7 @@ export const styles = StyleSheet.create({
   },
   keypadGrid: {
     flexDirection: 'column',
-    gap: 10,
+    gap: Spacing.element,
   },
   keypadRow: {
     flexDirection: 'row',

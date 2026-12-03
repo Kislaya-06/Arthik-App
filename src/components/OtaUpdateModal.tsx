@@ -52,8 +52,8 @@ export const OtaUpdateModal: React.FC<OtaUpdateModalProps> = ({
 
   const isUpToDate = status === 'upToDate';
   const title = isUpToDate
-    ? "You're Up to Date 🎉"
-    : (updateInfo?.title || 'New Update Available 🎉');
+    ? "You're up to date"
+    : (updateInfo?.title || 'New update available');
   const subtitle = isUpToDate
     ? 'Arthik is running the latest version with all recent improvements.'
     : 'A fresh update is ready to install for the best experience.';
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   // Same shape as the 60px CTA it replaces while the update downloads.
   downloadingRow: {
     width: '100%',
-    height: ControlHeight.cta,
+    height: ControlHeight.standard,
     borderRadius: BorderRadius.pill,
     flexDirection: 'row',
     alignItems: 'center',
@@ -253,6 +253,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   laterBtn: {
-    marginTop: Spacing.element,
+    marginTop: Spacing.group,
   },
 });

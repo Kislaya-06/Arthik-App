@@ -13,8 +13,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // Same height as Home's greeting row, so the period pill sits at the same y on both tabs (no jump).
-    minHeight: 57,
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     marginBottom: Spacing.block,
   },
   periodSwitch: { marginBottom: Spacing.block },
@@ -53,48 +53,13 @@ export const styles = StyleSheet.create({
   heroLabel: {
     fontSize: FontSize.body,
     fontFamily: FontFamily.semibold,
-    color: 'rgba(45, 30, 30, 0.85)',
     letterSpacing: 0.15,
     marginBottom: 3,
   },
   heroAmountRow: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing.micro },
-  heroCurrency: { fontSize: FontSize.titleLarge, color: '#2D1E1E', marginRight: 6 },
-  heroAmount: { fontSize: 32, color: '#2D1E1E' },
-  heroProgressSection: {
-    marginTop: Spacing.element,
-    marginBottom: Spacing.micro,
-  },
-  heroProgressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'rgba(60, 35, 35, 0.14)',
-    overflow: 'hidden',
-  },
-  heroProgressFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  heroProgressText: {
-    fontSize: 12.5,
-    lineHeight: 17,
-    color: '#3E2723',
-    marginTop: 6,
-  },
-  heroCompareRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: Spacing.group, marginTop: Spacing.element },
-  heroCompareText: { marginTop: 0, flexShrink: 1 },
-  heroComparisonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: Spacing.element,
-  },
-  trendText: {
-    fontSize: 12,
-    fontFamily: FontFamily.semibold,
-    includeFontPadding: false,
-  },
+  heroLineRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing.group, marginTop: Spacing.element },
+  heroLineText: { fontSize: 13, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium, flexShrink: 1 },
+  heroLineStrong: { fontFamily: FontFamily.semibold },
 
   sectionTitle: {
     fontSize: FontSize.titleMedium,
@@ -113,56 +78,16 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  categoryStackRight: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-    gap: 8,
-  },
-  categoryStackItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 2,
-  },
-  categoryStackTextWrapper: {
-    flex: 1,
-  },
-  categoryStackName: {
-    fontSize: FontSize.body,
-    includeFontPadding: false,
-  },
-  categoryStackSubtext: {
-    fontSize: FontSize.bodySmall,
-    marginTop: 1,
-    includeFontPadding: false,
-  },
+  categoryCard: { borderRadius: BorderRadius.card, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.block },
+  shownCategory: { flex: 1, minWidth: 0 },
+  shownCategoryLabel: { fontSize: 13, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
+  shownCategoryName: { fontSize: FontSize.titleMedium, lineHeight: LineHeight.titleMedium, fontFamily: FontFamily.heading },
+  shownCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.micro, marginTop: Spacing.micro },
+  shownCategoryShare: { fontSize: 13, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold, flexShrink: 1 },
   chartContainer: { alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  legendGrid: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: Spacing.surface,
-  },
-  legendItem: {
-    width: '48%', flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.surface,
-  },
-  legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: Spacing.group },
-  legendName: { fontSize: FontSize.body },
-  legendSubtext: { fontSize: FontSize.bodySmall, marginTop: Spacing.nano },
   emptyState: {
     paddingVertical: Spacing.section,
     paddingHorizontal: Spacing.gutter,
-  },
-  expandCategoriesBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    marginTop: Spacing.group,
-  },
-  expandCategoriesText: {
-    fontSize: FontSize.bodySmall,
-  },
-  behavioralInsightsList: {
-    marginTop: Spacing.micro,
   },
   disciplineContainer: {
     flexDirection: 'row',

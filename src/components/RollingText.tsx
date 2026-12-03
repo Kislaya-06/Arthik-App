@@ -55,7 +55,7 @@ function useSafeIsFocused(): boolean {
  * adjustsFontSizeToFit did. If `fitWidth` is omitted but `minScale` is set, the component measures its own
  * container, which then MUST have a width that does not depend on its content (flex: 1 / stretch).
  *
- * Only Figtree (FontFamily regular / medium / semibold / bold) is supported: widths come from lib/fontMetrics.ts.
+ * Only Quicksand (FontFamily regular / medium / semibold / bold) is supported: widths come from lib/fontMetrics.ts.
  */
 
 export interface RollingTextProps {
@@ -217,7 +217,7 @@ export const RollingText: React.FC<RollingTextProps> = React.memo(({
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const available = fitWidth ?? measuredWidth;
 
-  // Fit to width (replaces adjustsFontSizeToFit): scale from the exact Figtree glyph widths.
+  // Fit to width (replaces adjustsFontSizeToFit): scale from the exact Quicksand glyph widths.
   const scale = useMemo(() => {
     if (!minScale || !(available > 0)) return 1;
     const natural = measureTextWidth(text, family, baseSize * fontScale, trackingEm);

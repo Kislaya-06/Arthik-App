@@ -5,11 +5,13 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  SharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../store/themeStore';
+import { useRestKey } from '../hooks/useRestKey';
 import {
   DEFAULT_COLOR_DURATION_MS,
   DEFAULT_PRESS_SCALE,
@@ -18,7 +20,68 @@ import {
   thumbLayout,
   toggleGeometry,
   toggleThumbOnColor,
+  ToggleGeometry,
 } from '../lib/toggleMotion';
+
+/** Just after the slide and the colour fade have landed (longer than `colorDuration`'s default). */
+const REST_AFTER_MS = 500;
+
+interface ToggleLayersProps {
+  progress: SharedValue<number>;
+  colorP: SharedValue<number>;
+  geometry: ToggleGeometry;
+  height: number;
+  onColor: string;
+  thumbOff: string;
+  thumbOn: string;
+}
+
+/** The parts that look different ON and OFF. Remounted at rest, so their first-render style is the real state (useRestKey). */
+const ToggleLayers: React.FC<ToggleLayersProps> = ({ progress, colorP, geometry, height, onColor, thumbOff, thumbOn }) => {
+  const { padding, thumbSize } = geometry;
+  const thumbStyle = useAnimatedStyle(() => {
+    const l = thumbLayout(progress.value, 0, geometry);
+    return {
+      left: l.left,
+      width: l.width,
+      transform: [{ scaleY: l.scaleY }],
+    };
+  });
+  const onLayerStyle = useAnimatedStyle(() => ({ opacity: colorP.value }));
+  const fillLayerStyle = useAnimatedStyle(() => ({ opacity: colorP.value }));
+
+  return (
+    <>
+      {/* ON fill: the whole track takes the on-colour */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.fillLayer, { backgroundColor: onColor, borderRadius: height / 2 }, fillLayerStyle]}
+      />
+
+      {/* Squish thumb: off-colour base + on-colour layer fading in on top */}
+      <Animated.View
+        style={[
+          styles.thumb,
+          { top: padding, height: thumbSize, borderRadius: thumbSize / 2 },
+          thumbStyle,
+        ]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.thumbLayer, { backgroundColor: thumbOff, borderRadius: thumbSize / 2 }]}
+        />
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.thumbLayer,
+            { backgroundColor: thumbOn, borderRadius: thumbSize / 2 },
+            onLayerStyle,
+          ]}
+        />
+      </Animated.View>
+    </>
+  );
+};
 
 interface AnimatedToggleProps {
   value: boolean;
@@ -94,6 +157,14 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
     colorP.value = withTiming(target, { duration: colorDuration, easing: Easing.bezier(0.25, 0.1, 0.25, 1) });
   }, [value, reduceMotion, colorDuration, progress, colorP]);
 
+  const [restKey, restAfter] = useRestKey();
+  useEffect(() => {
+    restAfter(Math.max(REST_AFTER_MS, colorDuration + 100), () => {
+      progress.value = value ? 1 : 0;
+      colorP.value = value ? 1 : 0;
+    });
+  }, [value, colorDuration, progress, colorP, restAfter]);
+
   const toggle = () => {
     if (haptics) Haptics.selectionAsync().catch(() => {});
     onValueChange(!value);
@@ -111,7 +182,6 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
 
   const borderWidth = 1;
   const geometry = useMemo(() => toggleGeometry(width, height, stretch), [width, height, stretch]);
-  const { padding, thumbSize } = geometry;
 
   // OFF track: neutral, dark enough in Light that the white thumb still stands out.
   const trackBg = trackColor || (isDark ? 'rgba(255, 255, 255, 0.16)' : '#E2E8F0');
@@ -128,18 +198,6 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
   const trackStyle = useAnimatedStyle(() => ({
     transform: [{ scale: trackScale.value }],
   }));
-
-  const thumbStyle = useAnimatedStyle(() => {
-    const l = thumbLayout(progress.value, 0, geometry);
-    return {
-      left: l.left,
-      width: l.width,
-      transform: [{ scaleY: l.scaleY }],
-    };
-  });
-
-  const onLayerStyle = useAnimatedStyle(() => ({ opacity: colorP.value }));
-  const fillLayerStyle = useAnimatedStyle(() => ({ opacity: colorP.value }));
 
   return (
     <Pressable
@@ -166,33 +224,16 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
           trackStyle,
         ]}
       >
-        {/* ON fill: the whole track takes the on-colour */}
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.fillLayer, { backgroundColor: actualOnColor, borderRadius: height / 2 }, fillLayerStyle]}
+        <ToggleLayers
+          key={restKey}
+          progress={progress}
+          colorP={colorP}
+          geometry={geometry}
+          height={height}
+          onColor={actualOnColor}
+          thumbOff={thumbOff}
+          thumbOn={thumbOn}
         />
-
-        {/* Squish thumb: off-colour base + on-colour layer fading in on top */}
-        <Animated.View
-          style={[
-            styles.thumb,
-            { top: padding, height: thumbSize, borderRadius: thumbSize / 2 },
-            thumbStyle,
-          ]}
-        >
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.thumbLayer, { backgroundColor: thumbOff, borderRadius: thumbSize / 2 }]}
-          />
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.thumbLayer,
-              { backgroundColor: thumbOn, borderRadius: thumbSize / 2 },
-              onLayerStyle,
-            ]}
-          />
-        </Animated.View>
       </Animated.View>
     </Pressable>
   );

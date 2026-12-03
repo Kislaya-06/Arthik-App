@@ -52,16 +52,17 @@ describe('Finding 05 Invariant: Zero Loose Underdamped Spring Drift in Modals', 
     expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
   });
 
-  it('VaultSpendingGuardModal uses Motion.springs.sheet without hardcoded tension: 70', () => {
+  it('VaultSpendingGuardModal uses the shared BottomSheetModal, so it has no motion of its own', () => {
     const src = readComponent('src/components/VaultSpendingGuardModal.tsx');
-    expect(src).not.toContain('tension: 70');
-    expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
+    expect(src).toContain('<BottomSheetModal');
+    expect(src).not.toContain('Animated');
   });
 
-  it('BudgetEditModal uses Motion.springs.sheet without hardcoded tension: 70', () => {
+  it('BudgetEditModal gets the shared sheet motion from BottomSheetModal, with no spring of its own', () => {
     const src = readComponent('src/components/BudgetEditModal.tsx');
     expect(src).not.toContain('tension: 70');
-    expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
+    expect(src).toContain('<BottomSheetModal');
+    expect(readComponent('src/components/ui/BottomSheetModal.tsx')).toContain('stiffness: Motion.springs.sheet.stiffness');
   });
 
   it('DepositGullakModal uses Motion.springs.sheet and Motion.springs.settle', () => {
@@ -175,10 +176,9 @@ describe('Finding 07 Invariant: Comprehensive Reduced Motion Guards Across Core 
     expect(src).toMatch(/if\s*\(reduceMotion\)\s*\{\s*tooltipAnim\.setValue\(1\);/);
   });
 
-  it('BudgetEditModal sheetAnim bypasses spring when reduceMotion is active', () => {
-    const src = readComponent('src/components/BudgetEditModal.tsx');
-    expect(src).toContain('useReduceMotion()');
-    expect(src).toMatch(/if\s*\(reduceMotion\)\s*\{\s*sheetAnim\.setValue\(1\);/);
+  it('BudgetEditModal has no motion of its own; the sheet respects reduceMotion', () => {
+    expect(readComponent('src/components/BudgetEditModal.tsx')).not.toContain('Animated');
+    expect(readComponent('src/components/ui/BottomSheetModal.tsx')).toContain('useReduceMotion()');
   });
 
   it('MoneyExplainerModal and MoneyHelpBadge respect reduceMotion', () => {

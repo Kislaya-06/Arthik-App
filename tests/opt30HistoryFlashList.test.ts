@@ -86,8 +86,8 @@ describe('OPT-31: CategoryDetailScreen uses FlashList', () => {
     expect(src).toMatch(/maintainVisibleContentPosition=\{\{ disabled: true \}\}/);
   });
 
-  it('keeps the empty state outside the list and re-renders rows on theme/category change', () => {
-    expect(src).toMatch(/categoryExpenses\.length === 0 \?/);
+  it('shows the empty state under the card and the chart, and re-renders rows on theme/category change', () => {
+    expect(src).toMatch(/ListHeaderComponent=\{header\}\s*ListEmptyComponent=\{\s*<EmptyState/);
     expect(src).toMatch(/extraData=\{listExtraData\}/);
   });
 });

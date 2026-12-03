@@ -33,8 +33,6 @@ interface ScreenHeaderProps {
   backDisabled?: boolean;
   /** Actions on the right (icon buttons, a pill, step dots). */
   right?: React.ReactNode;
-  /** Small element drawn before the title, inside the centred layer (e.g. a category badge). */
-  titleAccessory?: React.ReactNode;
   /** Apply the screen gutter (default true). Pass false when the parent already pads the screen. */
   inset?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -46,7 +44,6 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   onBack,
   backDisabled,
   right,
-  titleAccessory,
   inset = true,
   style,
 }) => {
@@ -71,7 +68,6 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         pointerEvents="none"
         style={[styles.titleLayer, { left: (inset ? Spacing.gutter : 0) + side, right: (inset ? Spacing.gutter : 0) + side }]}
       >
-        {titleAccessory}
         <Text
           accessibilityRole="header"
           numberOfLines={1}

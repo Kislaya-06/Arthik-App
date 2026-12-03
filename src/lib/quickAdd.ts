@@ -88,3 +88,20 @@ export function suggestCategoryForNow(rows: readonly QuickAddRow[], now: Date): 
   const [best, n] = [...counts].sort((a, b) => b[1] - a[1])[0];
   return n / total > 0.5 ? best : null;
 }
+
+/** The way you paid (or got) money the last time you used this category. null when you never did. */
+export function lastPaymentFor(rows: readonly QuickAddRow[], categoryId: string | null): 'cash' | 'upi' | 'card' | null {
+  if (!categoryId) return null;
+  let best: QuickAddRow | null = null;
+  for (const r of rows) {
+    if (r.category_id === categoryId && r.payment_mode && (!best || loggedAt(r) > loggedAt(best))) best = r;
+  }
+  return best?.payment_mode ?? null;
+}
+
+/** The same list with one item moved to the front; unchanged when the id is not in it. */
+export function pinnedFirst<T extends { id: string }>(items: T[], id: string | null): T[] {
+  const hit = id ? items.find((i) => i.id === id) : undefined;
+  return hit ? [hit, ...items.filter((i) => i !== hit)] : items;
+}
+

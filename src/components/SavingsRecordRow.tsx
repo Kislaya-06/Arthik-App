@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { PressableOpacity } from './ui/PressableOpacity';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { savingsRowDateLabel, savingsRowValue } from '../lib/savingsHistoryGroups';
@@ -18,6 +19,7 @@ export interface SavingsRecordRowProps {
   rec?: DailyRecord;
   deposit?: GullakDeposit;
   period?: BudgetPeriodRecord;
+  gullakDrawn?: number;
   onPress?: () => void;
   onDeleteDeposit?: () => void;
   colors: ReturnType<typeof useTheme>['colors'];
@@ -30,6 +32,7 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
   rec,
   deposit,
   period,
+  gullakDrawn,
   onPress,
   onDeleteDeposit,
   colors,
@@ -38,15 +41,7 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
 }) => {
   const isPeriod = !!period;
   const isDeposit = !isPeriod && !!deposit;
-  const isSaved = isPeriod
-    ? (period.status === 'saved' || period.amountSaved > 0)
-    : !isDeposit && !!rec && rec.saved > 0 && rec.status !== 'unknown';
-  const isMissed = isPeriod
-    ? period.status === 'missed'
-    : !isDeposit && !!rec && rec.status === 'missed';
-  const isUnknown = isPeriod
-    ? period.status === 'unknown'
-    : !isDeposit && !!rec && rec.status === 'unknown';
+  const isUnknown = !isPeriod && !isDeposit && rec?.status === 'unknown';
 
   const dateLabel = useMemo(() => {
     if (isPeriod && period) {
@@ -91,73 +86,16 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
     return `Spent ${formatCurrency(rec!.spent)} of ${formatCurrency(rec!.budget)}`;
   }, [isPeriod, period, isDeposit, dateLabel, isUnknown, rec]);
 
-  // Money text: readable deep mint / coral on Light, the brand mint / coral on Dark and AMOLED (ADR 0021).
-  const incomeGreen = colors.mintText;
-  const warningRed = colors.coralText;
-
-  const { amountColor, statusText, statusColor } = useMemo(() => {
-    if (isPeriod && period) {
-      if (isSaved) {
-        return {
-          amountColor: incomeGreen,
-          statusText: 'Saved',
-          statusColor: incomeGreen,
-        };
-      }
-      if (isMissed) {
-        return {
-          amountColor: warningRed,
-          statusText: 'Over budget',
-          statusColor: warningRed,
-        };
-      }
-      if (period.status === 'even') {
-        return {
-          amountColor: colors.textSecondary,
-          statusText: 'Budget met',
-          statusColor: colors.textMuted,
-        };
-      }
-      return {
-        amountColor: colors.textMuted,
-        statusText: 'Untracked',
-        statusColor: colors.textMuted,
-      };
-    }
-    if (isDeposit) {
-      return {
-        amountColor: incomeGreen,
-        statusText: 'Manual',
-        statusColor: colors.textMuted,
-      };
-    }
-    if (isSaved) {
-      return {
-        amountColor: incomeGreen,
-        statusText: 'Saved',
-        statusColor: incomeGreen,
-      };
-    }
-    if (isMissed) {
-      return {
-        amountColor: warningRed,
-        statusText: 'Over budget',
-        statusColor: warningRed,
-      };
-    }
-    if (isUnknown) {
-      return {
-        amountColor: colors.textMuted,
-        statusText: 'Untracked',
-        statusColor: colors.textMuted,
-      };
-    }
-    return {
-      amountColor: colors.textSecondary,
-      statusText: 'Exact budget',
-      statusColor: colors.textMuted,
-    };
-  }, [isPeriod, period, isDeposit, isSaved, isMissed, isUnknown, incomeGreen, warningRed, colors.textMuted, colors.textSecondary]);
+  const { kind, amount } = savingsRowValue({ dailyRecord: rec, deposit, period, gullakDrawn });
+  const isIn = kind === 'saved' || kind === 'deposit';
+  // Red is only for money that left Gullak (GUL-008). Money text: readable deep mint / coral on Light (ADR 0021).
+  const amountColor = isIn ? colors.mintText : kind === 'drawn' ? colors.coralText : colors.textSecondary;
+  const statusText =
+    kind === 'drawn' ? 'From Gullak'
+    : kind === 'saved' || kind === 'over' ? 'Saved'
+    : kind === 'even' ? (isPeriod ? 'Budget met' : 'Exact budget')
+    : kind === 'unknown' ? 'Untracked'
+    : null; // a deposit is already named in its subtitle
 
   const isInteractive = Boolean(onPress || onDeleteDeposit);
   const ContainerComponent = isInteractive ? PressableOpacity : View;
@@ -175,14 +113,14 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
       onPress={onPress}
       onLongPress={onDeleteDeposit}
     >
-      {/* Only a deposit gets an icon: a day's result is already said by its amount colour and status word. */}
-      {isDeposit && (
-        <GradientIconBadge size={44} color="#ADEBB3" isDark={isDark}>
-          {({ iconColor }) => <PiggyBankCoinIcon size={22} color={iconColor} />}
-        </GradientIconBadge>
-      )}
+      {/* Every row has an icon, so the text starts at one line: piggy = deposit, quiet calendar = a day's result. */}
+      <GradientIconBadge size={44} color="#ADEBB3" isDark={isDark} style={!isDeposit && { backgroundColor: colors.cardSubtle }}>
+        {({ iconColor }) =>
+          isDeposit ? <PiggyBankCoinIcon size={22} color={iconColor} /> : <CalendarDays size={20} color={colors.textSecondary} strokeWidth={2} />
+        }
+      </GradientIconBadge>
 
-      <View style={[styles.recordDetails, isDeposit && styles.recordDetailsWithIcon]}>
+      <View style={styles.recordDetails}>
         <Text
           style={[styles.recordTitleText, { color: colors.textPrimary }]}
           numberOfLines={1}
@@ -203,20 +141,22 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
 
       <View style={styles.recordRightRow}>
         <View style={styles.recordAmountCol}>
-          {isUnknown ? (
+          {kind === 'unknown' ? (
             <Text style={[styles.recordAmount, { color: colors.textMuted }]}>—</Text>
           ) : (
             <AmountText
               role="row"
-              value={savingsRowValue({ dailyRecord: rec, deposit, period }).amount}
-              direction={isSaved || isDeposit ? 'income' : isMissed ? 'expense' : 'neutral'}
-              signed={isSaved || isDeposit || isMissed}
+              value={amount}
+              direction={isIn ? 'income' : kind === 'drawn' ? 'expense' : 'neutral'}
+              signed={isIn || kind === 'drawn'}
               color={amountColor}
             />
           )}
-          <Text style={[styles.recordStatusText, { color: statusColor }]}>
-            {statusText}
-          </Text>
+          {statusText && (
+            <Text style={[styles.recordStatusText, { color: isIn || kind === 'drawn' ? amountColor : colors.textMuted }]}>
+              {statusText}
+            </Text>
+          )}
         </View>
         {isDeposit && (
           <ChevronRight
@@ -243,8 +183,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     justifyContent: 'center',
-  },
-  recordDetailsWithIcon: {
     marginLeft: 14,
   },
   recordTitleText: {

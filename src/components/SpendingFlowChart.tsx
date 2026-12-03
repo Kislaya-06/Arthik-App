@@ -6,25 +6,23 @@ import {
   Animated,
   useAnimatedValue,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
-import TrendingUp from 'lucide-react-native/icons/trending-up';
-import TrendingDown from 'lucide-react-native/icons/trending-down';
+import Svg, { Defs, Line, LinearGradient, Stop, Rect } from 'react-native-svg';
 import {
   ThemeColors,
   FontFamily,
   FontSize,
   LineHeight,
   Spacing,
-  BorderRadius,
 } from '../config/theme';
 import { formatCurrency } from '../lib/formatters';
-import { calculatePillFillHeight } from '../lib/chartUtils';
+import { lineChartHeight } from '../lib/chartUtils';
 
 export interface SpendingDayData {
   day: string;
   dateStr: string;
   amount: number;
-  subLabel?: string;
+  /** The reference amount of this bar (the day's budget, the average month). Drawn as a dashed line; 0 = none. */
+  line?: number;
   startDate?: string;
   endDate?: string;
 }
@@ -33,19 +31,20 @@ export interface SpendingFlowChartProps {
   title?: string;
   data: SpendingDayData[];
   maxDay: SpendingDayData | null;
-  percentageChange?: number;
-  isIncrease?: boolean;
   isDark: boolean;
   colors: ThemeColors;
   subTitle?: string;
-  trackWidth?: number;
+  /** What the dashed line is, with its amount ("₹250 daily budget"). */
+  lineLabel?: string | null;
   onDayPress?: (item: SpendingDayData) => void;
   triggerKey?: string | number;
 }
 
-const DEFAULT_TRACK_HEIGHT = 130;
-const DEFAULT_TRACK_WIDTH = 32;
-const MIN_FILL_HEIGHT = 28;
+const PLOT_HEIGHT = 130;
+const BAR_WIDTH = 32;
+const BAR_RADIUS = 10;
+/** A bar that stays within its line is quieter than one that crosses it. */
+const WITHIN_OPACITY = 0.5;
 
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
@@ -56,7 +55,6 @@ interface FlowBarColumnProps {
   index: number;
   totalBars?: number;
   targetHeight: number;
-  trackWidth: number;
   isPeak: boolean;
   isDark: boolean;
   colors: ThemeColors;
@@ -72,7 +70,6 @@ const FlowBarColumn: React.FC<FlowBarColumnProps> = React.memo(({
   index,
   totalBars,
   targetHeight,
-  trackWidth,
   isPeak,
   isDark,
   colors,
@@ -104,10 +101,14 @@ const FlowBarColumn: React.FC<FlowBarColumnProps> = React.memo(({
     ]).start();
   }, [triggerKey, index, totalBars, reduceMotion]);
 
+  const line = item.line ?? 0;
+  const isOver = line > 0 && item.amount > line;
+
   const animatedTranslateY = animValue.interpolate({
     inputRange: [0, 1],
-    outputRange: [DEFAULT_TRACK_HEIGHT, DEFAULT_TRACK_HEIGHT - targetHeight],
-    extrapolateLeft: 'clamp',
+    outputRange: [targetHeight, 0],
+    // No overshoot: a bar must never cross its line for a moment.
+    extrapolate: 'clamp',
   });
 
   return (
@@ -116,50 +117,28 @@ const FlowBarColumn: React.FC<FlowBarColumnProps> = React.memo(({
       onPress={onPress}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       accessibilityRole="button"
-      accessibilityLabel={`${item.day}: ${formatCurrency(item.amount)}`}
+      accessibilityLabel={`${item.day}: ${formatCurrency(item.amount)}${line > 0 ? `, ${isOver ? 'above' : 'within'} ${formatCurrency(line)}` : ''}`}
     >
-      {/* Outer vertical capsule track */}
-      <View
-        style={[
-          styles.track,
-          {
-            width: trackWidth,
-            // Faint on purpose: an empty day must not read as a bar.
-            backgroundColor: isDark
-              ? 'rgba(255, 255, 255, 0.03)'
-              : colors.cardSubtle,
-          },
-        ]}
-      >
-        {/* Inner animated fill pill with SVG gradient mask */}
+      <View style={styles.plot}>
         {item.amount > 0 ? (
-          <Animated.View
-            style={[
-              styles.fillBar,
-              {
-                width: trackWidth,
-                height: DEFAULT_TRACK_HEIGHT,
-                transform: [{ translateY: animatedTranslateY }],
-              },
-            ]}
-          >
-            <Svg width={trackWidth} height={DEFAULT_TRACK_HEIGHT}>
-              <Defs>
-                <LinearGradient id={`grad_${item.day}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor={gradStart} />
-                  <Stop offset="100%" stopColor={gradEnd} />
-                </LinearGradient>
-              </Defs>
-              <Rect
-                width={trackWidth}
-                height={DEFAULT_TRACK_HEIGHT}
-                rx={trackWidth / 2}
-                ry={trackWidth / 2}
-                fill={`url(#grad_${item.day})`}
-              />
-            </Svg>
-          </Animated.View>
-        ) : null}
+          <View style={[styles.bar, { height: targetHeight }]}>
+            <Animated.View
+              style={{ opacity: line > 0 && !isOver ? WITHIN_OPACITY : 1, transform: [{ translateY: animatedTranslateY }] }}
+            >
+              <Svg width={BAR_WIDTH} height={targetHeight}>
+                <Defs>
+                  <LinearGradient id={`grad_${item.day}`} x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0%" stopColor={gradStart} />
+                    <Stop offset="100%" stopColor={gradEnd} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width={BAR_WIDTH} height={targetHeight} rx={Math.min(BAR_RADIUS, targetHeight / 2)} fill={`url(#grad_${item.day})`} />
+              </Svg>
+            </Animated.View>
+          </View>
+        ) : (
+          <View style={[styles.emptyBar, { backgroundColor: colors.chartTrack }]} />
+        )}
       </View>
 
       {/* Day / Week Label */}
@@ -176,22 +155,6 @@ const FlowBarColumn: React.FC<FlowBarColumnProps> = React.memo(({
       >
         {item.day}
       </Text>
-
-      {/* Optional sub-label */}
-      {item.subLabel ? (
-        <Text
-          style={[
-            styles.subDateLabel,
-            {
-              color: isDark ? colors.textMuted : colors.textSecondary,
-              fontFamily: FontFamily.regular,
-            },
-          ]}
-          numberOfLines={1}
-        >
-          {item.subLabel}
-        </Text>
-      ) : null}
     </PressableOpacity>
   );
 });
@@ -200,12 +163,10 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
   title = 'Spending Flow',
   data,
   maxDay,
-  percentageChange,
-  isIncrease = false,
   isDark,
   colors,
   subTitle,
-  trackWidth = DEFAULT_TRACK_WIDTH,
+  lineLabel,
   onDayPress,
   triggerKey,
 }) => {
@@ -214,6 +175,17 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
   const maxAmount = useMemo(() => {
     return Math.max(...data.map((d) => d.amount), 0);
   }, [data]);
+
+  const maxLine = Math.max(...data.map((d) => d.line ?? 0), 0);
+  // Neighbours with the same amount share one line, so its dashes run on without a break.
+  const lines: { from: number; to: number; value: number }[] = [];
+  data.forEach((d, i) => {
+    if (!d.line) return;
+    const last = lines[lines.length - 1];
+    if (last && last.to === i && last.value === d.line) last.to = i + 1;
+    else lines.push({ from: i, to: i + 1, value: d.line });
+  });
+  const pct = (i: number) => `${(i / data.length) * 100}%`;
 
   // Spending is drawn in the app's expense coral (green means "good" everywhere else in Arthik).
   const gradStart = isDark ? '#F6C4BB' : '#F0A193';
@@ -233,44 +205,21 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
             </Text>
           ) : null}
         </View>
-
-        {/* Trend badge */}
-        {percentageChange !== undefined && (
-          <View
-            style={styles.trendBadge}
-          >
-            {isIncrease ? (
-              <TrendingUp size={14} color={colors.coral} />
-            ) : (
-              <TrendingDown size={14} color={isDark ? colors.mintGreen : colors.mintGreenDark} />
-            )}
-            <Text
-              style={[
-                styles.trendText,
-                {
-                  color: isIncrease
-                    ? colors.coral
-                    : (isDark ? colors.mintGreen : colors.mintGreenDark),
-                  fontFamily: FontFamily.semibold,
-                },
-              ]}
-            >
-              {Math.abs(percentageChange)}% {isIncrease ? 'more' : 'less'}
-            </Text>
+        {lineLabel ? (
+          <View style={styles.lineKey}>
+            <Svg width={16} height={2}>
+              <Line x1={0} y1={1} x2={16} y2={1} stroke={colors.textPrimary} strokeWidth={2} strokeDasharray="4 2" />
+            </Svg>
+            <Text style={[styles.lineKeyText, { color: colors.textSecondary }]}>{lineLabel}</Text>
           </View>
-        )}
+        ) : null}
       </View>
 
-      {/* ── Capsule Columns ── */}
+      {/* ── Bars ── */}
       <View style={styles.chartContainer}>
         {data.map((d, idx) => {
           const isPeak = maxDay?.day === d.day && d.amount > 0;
-          const targetHeight = calculatePillFillHeight(
-            d.amount,
-            maxAmount,
-            DEFAULT_TRACK_HEIGHT,
-            MIN_FILL_HEIGHT
-          );
+          const targetHeight = lineChartHeight(d.amount, maxLine, maxAmount, PLOT_HEIGHT);
 
           return (
             <FlowBarColumn
@@ -279,7 +228,6 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
               index={idx}
               totalBars={data.length}
               targetHeight={targetHeight}
-              trackWidth={trackWidth}
               isPeak={isPeak}
               isDark={isDark}
               colors={colors}
@@ -291,6 +239,27 @@ export const SpendingFlowChart: React.FC<SpendingFlowChartProps> = ({
             />
           );
         })}
+        {lines.length > 0 && (
+          <View style={styles.lines} pointerEvents="none">
+            <Svg width="100%" height={PLOT_HEIGHT}>
+              {lines.map((l) => {
+                const y = Math.max(1, PLOT_HEIGHT - lineChartHeight(l.value, maxLine, maxAmount, PLOT_HEIGHT));
+                return (
+                  <Line
+                    key={l.from}
+                    x1={pct(l.from)}
+                    x2={pct(l.to)}
+                    y1={y}
+                    y2={y}
+                    stroke={colors.textPrimary}
+                    strokeWidth={1.5}
+                    strokeDasharray="5 4"
+                  />
+                );
+              })}
+            </Svg>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -322,50 +291,21 @@ const styles = StyleSheet.create({
     fontSize: FontSize.bodySmall,
     marginTop: 2,
   },
-  trendBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  trendText: {
-    fontSize: FontSize.caption,
-  },
-  chartContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    height: DEFAULT_TRACK_HEIGHT + 44,
-    paddingHorizontal: 4,
-  },
+  lineKey: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0, marginTop: Spacing.micro },
+  lineKeyText: { fontSize: FontSize.caption, lineHeight: LineHeight.caption, fontFamily: FontFamily.medium },
+  chartContainer: { flexDirection: 'row' },
+  lines: { position: 'absolute', top: 0, left: 0, right: 0, height: PLOT_HEIGHT },
   column: {
     flex: 1,
     alignItems: 'center',
   },
-  track: {
-    height: DEFAULT_TRACK_HEIGHT,
-    borderRadius: BorderRadius.pill,
-    overflow: 'hidden',
-    position: 'relative',
-    justifyContent: 'flex-end',
-  },
-  fillBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderRadius: BorderRadius.pill,
-    overflow: 'hidden',
-  },
+  plot: { height: PLOT_HEIGHT, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' },
+  bar: { width: BAR_WIDTH, overflow: 'hidden' },
+  emptyBar: { width: BAR_WIDTH, height: 3, borderRadius: 2 },
   dayLabel: {
     fontSize: FontSize.caption,
     marginTop: 8,
     textAlign: 'center',
-  },
-  subDateLabel: {
-    fontSize: 9,
-    marginTop: 1,
-    textAlign: 'center',
-    letterSpacing: -0.2,
   },
 });
 

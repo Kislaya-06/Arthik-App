@@ -668,7 +668,7 @@ export const StreakCalendarModal: React.FC<StreakCalendarModalProps> = ({
                       </Text>
                     ) : (
                       <Text style={[styles.tooltipTitle, { color: colors.textPrimary }]}>
-                        No savings — full allowance spent on {activeTooltip.formattedDate}
+                        No savings: full budget spent on {activeTooltip.formattedDate}
                       </Text>
                     )}
                   </View>

@@ -15,37 +15,35 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { DonutChart } from './DonutChart';
 import { RollingText } from './RollingText';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
-import { Spacing, ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
-import { formatCurrency, formatAmountWithCommas, round2 } from '../lib/formatters';
-import { calculatePureHeroMetrics, buildHeroSubtextChips } from '../lib/homeCalculations';
-import { pickPrimaryChip } from '../lib/heroDetails';
+import { amountTracking, Spacing, ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
+import { formatCurrency, round2 } from '../lib/formatters';
+import { calculatePureHeroMetrics } from '../lib/homeCalculations';
+import { heroCardCopy } from '../lib/heroCardCopy';
 import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { PeriodSummaryInfo } from '../lib/budgetPeriods';
-import { formatCadenceRolloverStrip } from '../lib/budgetModeUtils';
 import { monthlyAllowanceFromWeeklyBudget } from '../money/budgetAllowance';
 import { todayDateKey } from '../money/dateKeys';
 
 export type BrandedHeroCardProps = {
-  primaryLabel: string;
   primaryAmount: number;
-  primarySubtext?: string | null;
-  displaySpent: number;
   totalAvailable: number;
+  /** The budget part of `totalAvailable`. */
+  periodBudgetPool: number;
   periodSpent: number;
   isOverBudgetPeriod: boolean;
   activeFilter: string;
   todayBudget: number;
   todayRemaining: number;
   todayRecordSpent: number;
-  isOverBudget: boolean;
   colors: ThemeColors;
   isDark: boolean;
   onNavigateSavings: () => void;
   periodIncome?: number;
   remainingIncome?: number;
   remainingDeposits?: number;
-  isSpendingFromGullak?: boolean;
   gullakDrawnAmount?: number;
+  /** Gullak total now (Savings card number), named in the Gullak row. */
+  gullakBalance?: number;
   cadencePeriodSummary?: PeriodSummaryInfo | null;
   /** e.g. "Add only ₹50 today": part of today's budget is money carried over from the last plan. */
   carryNote?: string | null;
@@ -109,17 +107,15 @@ export function buildNotchedCardPath(
 }
 
 const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
-  primaryLabel,
   primaryAmount,
-  primarySubtext,
   totalAvailable,
+  periodBudgetPool,
   periodSpent,
   isOverBudgetPeriod,
   activeFilter,
   todayBudget,
   todayRemaining,
   todayRecordSpent,
-  isOverBudget,
   colors,
   isDark,
   onNavigateSavings,
@@ -127,8 +123,8 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   periodIncome = 0,
   remainingIncome = 0,
   remainingDeposits = 0,
-  isSpendingFromGullak = false,
   gullakDrawnAmount = 0,
+  gullakBalance = 0,
   carryNote = null,
   onOpenDetails,
 }) => {
@@ -175,35 +171,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
     return { ...metrics, title: calculatePureHeroMetrics(activeFilter, 0, periodSpent).title, totalRemaining: metrics.totalExpense, isDeficit: false };
   }, [activeFilter, pureInflow, periodSpent]);
 
-  // Cadence-aware primary values with dynamic non-binding pace guidance:
-  const effectivePrimaryLabel = useMemo(() => {
-    if (!isBudgetModeEnabled) return pureMetrics.title;
-    if (isCadenceMode && cadencePeriodSummary) {
-      if (budgetCadence === 'weekly') {
-        if (activeFilter === 'Weekly') {
-          return cadencePeriodSummary.isOver ? 'Over this week' : 'Left this week';
-        }
-        if (activeFilter === 'Daily') {
-          return "Spent Today";
-        }
-        if (activeFilter === 'Monthly') {
-          return 'Projected Monthly Spend';
-        }
-      } else if (budgetCadence === 'monthly') {
-        if (activeFilter === 'Monthly') {
-          return cadencePeriodSummary.isOver ? 'Over this month' : 'Left this month';
-        }
-        if (activeFilter === 'Weekly') {
-          return 'Weekly Target';
-        }
-        if (activeFilter === 'Daily') {
-          return "Spent Today";
-        }
-      }
-    }
-    return primaryLabel;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, pureMetrics.title, primaryLabel]);
-
   const effectivePrimaryAmount = useMemo(() => {
     if (!isBudgetModeEnabled) return pureMetrics.totalRemaining;
     if (isCadenceMode && cadencePeriodSummary) {
@@ -248,90 +215,32 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
     return isOverBudgetPeriod;
   }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, pureMetrics.isDeficit, isOverBudgetPeriod]);
 
-  const effectiveSubtextBase = useMemo(() => {
-    if (!isBudgetModeEnabled) return null;
-    if (isCadenceMode && cadencePeriodSummary) {
-      if (budgetCadence === 'weekly') {
-        if (activeFilter === 'Weekly') {
-          return `Spent ₹${formatAmountWithCommas(String(cadencePeriodSummary.spent))} of ₹${formatAmountWithCommas(String(cadencePeriodSummary.budget))}`;
-        }
-        if (activeFilter === 'Daily') {
-          return cadencePeriodSummary.isOver
-            ? `Weekly budget exceeded by ₹${formatAmountWithCommas(String(cadencePeriodSummary.overBy))}`
-            : `Target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
-        }
-        if (activeFilter === 'Monthly') {
-          return `Projected from your ₹${formatAmountWithCommas(String(cadencePeriodSummary.budget))}/week budget`;
-        }
-      } else if (budgetCadence === 'monthly') {
-        if (activeFilter === 'Monthly') {
-          return `Spent ₹${formatAmountWithCommas(String(cadencePeriodSummary.spent))} of ₹${formatAmountWithCommas(String(cadencePeriodSummary.budget))}`;
-        }
-        if (activeFilter === 'Weekly') {
-          return `Weekly target to stay within ₹${formatAmountWithCommas(String(cadencePeriodSummary.budget))}/month`;
-        }
-        if (activeFilter === 'Daily') {
-          return cadencePeriodSummary.isOver
-            ? `Monthly budget exceeded by ₹${formatAmountWithCommas(String(cadencePeriodSummary.overBy))}`
-            : `Target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
-        }
-      }
-    }
-    return primarySubtext;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, primarySubtext]);
+  // Budget Mode words and columns. Pure Mode keeps its own title and Inflow / Outflow.
+  const budgetCopy = useMemo(
+    () =>
+      isBudgetModeEnabled
+        ? heroCardCopy({
+            filter: activeFilter,
+            totalAvailable,
+            budgetPool: periodBudgetPool,
+            periodSpent,
+            periodIncome,
+            remainingIncome,
+            remainingDeposits,
+            isOver: effectiveIsOver,
+            gullakDrawn: gullakDrawnAmount,
+            gullakBalance,
+            todayBudget,
+            todayRemaining,
+            cadence: isCadenceMode ? cadencePeriodSummary ?? null : null,
+          })
+        : null,
+    [isBudgetModeEnabled, activeFilter, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, gullakBalance, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary]
+  );
 
-  // Weekly / Monthly cadence builds its own subtext above (no income in it), so the income chip is
-  // appended here. It shows what is LEFT of the income of this pill (budget first, then income, then Gullak).
-  const effectiveSubtext = useMemo(() => {
-    if (!isBudgetModeEnabled) return null;
-    if (isCadenceMode && cadencePeriodSummary && effectiveSubtextBase && periodIncome > 0) {
-      return `${effectiveSubtextBase} + ${formatCurrency(remainingIncome)} income`;
-    }
-    return effectiveSubtextBase;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, effectiveSubtextBase, periodIncome, remainingIncome]);
-
-  const showRollover = useMemo(() => {
-    if (!isBudgetModeEnabled) return false;
-    if (isCadenceMode) {
-      return cadencePeriodSummary !== null && cadencePeriodSummary !== undefined && cadencePeriodSummary.budget > 0;
-    }
-    return activeFilter === 'Daily' && todayBudget > 0;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, activeFilter, todayBudget]);
-
-  const rolloverStripText = useMemo(() => {
-    if (isCadenceMode && cadencePeriodSummary) {
-      if (budgetCadence === 'weekly') {
-        if (activeFilter === 'Weekly') {
-          return formatCadenceRolloverStrip(cadencePeriodSummary, 'weekly');
-        }
-        if (activeFilter === 'Daily') {
-          return cadencePeriodSummary.isOver
-            ? `Weekly budget used up`
-            : `Daily target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
-        }
-        if (activeFilter === 'Monthly') {
-          return `${cadencePeriodSummary.remainingDays} days left this week`;
-        }
-      } else if (budgetCadence === 'monthly') {
-        if (activeFilter === 'Monthly') {
-          return formatCadenceRolloverStrip(cadencePeriodSummary, 'monthly');
-        }
-        if (activeFilter === 'Weekly') {
-          return `${cadencePeriodSummary.remainingDays} days left, about ₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day`;
-        }
-        if (activeFilter === 'Daily') {
-          return cadencePeriodSummary.isOver
-            ? `Monthly budget used up`
-            : `Daily target: ~₹${formatAmountWithCommas(String(cadencePeriodSummary.suggestedDailyPace))}/day to stay on track`;
-        }
-      }
-      return formatCadenceRolloverStrip(cadencePeriodSummary, budgetCadence);
-    }
-    // Over budget: the title and amount already say by how much; the strip says what it means for tonight.
-    return isOverBudget
-      ? 'Nothing goes to Gullak tonight'
-      : `${formatCurrency(todayRemaining)} rolls over to Gullak tonight`;
-  }, [isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, isOverBudget, todayRemaining]);
+  const columns = budgetCopy
+    ? budgetCopy.columns
+    : [{ label: 'Inflow', amount: pureMetrics.inflow }, { label: 'Outflow', amount: pureMetrics.outflow }];
 
   // Curated Card Colors (Mint Green signature card)
   // Contrast: Dark Navy typography on Mint Green (#B8E0C8) provides 9.8:1 AAA contrast
@@ -340,82 +249,26 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   const textColorPrimary = colors.forestGreen;
   const textColorSecondary = isDark ? 'rgba(26, 43, 76, 0.85)' : 'rgba(26, 43, 76, 0.80)';
 
-  // Split breakdown into distinct micro-chips and sort ascending by size (shortest on top, longest on bottom)
-  // The card shows ONE chip, the most important one; the rest lives in the details sheet.
-  const subtextChipItems = useMemo(() => {
-    const only = pickPrimaryChip(
-      buildHeroSubtextChips({ effectiveSubtext, isBudgetModeEnabled, isSpendingFromGullak, gullakDrawnAmount, periodIncome })
-    );
-    return only ? [only] : [];
-  }, [effectiveSubtext, isBudgetModeEnabled, isSpendingFromGullak, gullakDrawnAmount, periodIncome]);
-
-  // ── Smooth number transition for all values (Remaining/Expense, Income, Expense) ──
-  const effectiveTargets = useMemo(() => {
-    let targetPrimary = isBudgetModeEnabled ? effectivePrimaryAmount : pureMetrics.totalRemaining;
-    let targetIncome = pureMetrics.inflow;
-    let targetSpent = isBudgetModeEnabled ? periodSpent : pureMetrics.outflow;
-
-    if (isBudgetModeEnabled) {
-      if (isCadenceMode && cadencePeriodSummary) {
-        if (budgetCadence === 'weekly') {
-          if (activeFilter === 'Weekly') {
-            targetIncome = cadencePeriodSummary.budget + (periodIncome || 0) + (remainingDeposits || 0);
-            targetSpent = cadencePeriodSummary.spent;
-          } else if (activeFilter === 'Daily') {
-            targetIncome = Math.max(cadencePeriodSummary.suggestedDailyPace, todayRecordSpent);
-            targetSpent = todayRecordSpent;
-          } else if (activeFilter === 'Monthly') {
-            targetIncome = cadencePeriodSummary.projectedMonthlyBudget ?? totalAvailable;
-            targetSpent = periodSpent;
-          }
-        } else if (budgetCadence === 'monthly') {
-          if (activeFilter === 'Monthly') {
-            targetIncome = cadencePeriodSummary.budget + (periodIncome || 0) + (remainingDeposits || 0);
-            targetSpent = cadencePeriodSummary.spent;
-          } else if (activeFilter === 'Weekly') {
-            targetIncome = cadencePeriodSummary.suggestedWeeklyPace ?? totalAvailable;
-            targetSpent = periodSpent;
-          } else if (activeFilter === 'Daily') {
-            targetIncome = Math.max(cadencePeriodSummary.suggestedDailyPace, todayRecordSpent);
-            targetSpent = todayRecordSpent;
-          }
-        }
-      } else {
-        // Daily Cadence (standard budget mode):
-        // Total available income/inflow for the period (budget + income + deposits)
-        targetIncome = totalAvailable;
-      }
-    }
-
-    return {
-      targetPrimary: round2(targetPrimary),
-      targetIncome: round2(targetIncome),
-      targetSpent: round2(targetSpent),
-    };
-  }, [
-    isBudgetModeEnabled,
-    effectivePrimaryAmount,
-    pureMetrics.totalRemaining,
-    pureMetrics.inflow,
-    periodSpent,
-    pureMetrics.outflow,
-    isCadenceMode,
-    cadencePeriodSummary,
-    budgetCadence,
-    activeFilter,
-    todayRecordSpent,
-    totalAvailable,
-    periodIncome,
-    remainingIncome,
-  ]);
+  // The ring reads the spending of the same stretch as the card: today, the running budget period, or the pill.
+  const ringSpent = !isBudgetModeEnabled
+    ? pureMetrics.outflow
+    : isCadenceMode && cadencePeriodSummary
+      ? activeFilter === 'Daily'
+        ? todayRecordSpent
+        : activeFilter.toLowerCase() === budgetCadence
+          ? cadencePeriodSummary.spent
+          : periodSpent
+      : periodSpent;
 
   // Numbers are handed to <RollingText/> as their FINAL value. Each digit rolls on its own (odometer style,
   // native thread) whenever the value changes. Numbers render statically on screen entry without focus delay.
   const innerWidth = Math.max(0, (dimensions.width || DEFAULT_WIDTH) - 36); // cardInner: paddingHorizontal 18 x 2
   const metricAmountMaxWidth = Math.max(0, innerWidth / 2 - 30); // half the card minus (trend chip 24 + gap 6)
+  // Dark red, readable on mint in every theme (colors.danger is pale on Dark / AMOLED).
+  const overColor = '#991B1B';
   const primaryAmountStyle = StyleSheet.flatten([
     styles.primaryAmount,
-    { color: effectiveIsOver ? colors.danger : textColorPrimary },
+    { color: effectiveIsOver ? overColor : textColorPrimary },
   ]);
   const metricAmountStyle = StyleSheet.flatten([styles.metricAmount, { color: textColorPrimary }]);
 
@@ -498,131 +351,55 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
               >
-                {effectivePrimaryLabel}
+                {budgetCopy ? budgetCopy.title : pureMetrics.title}
               </Text>
               {onOpenDetails ? <ChevronRight size={16} color={textColorSecondary} strokeWidth={2.5} /> : null}
             </View>
             <RollingText
-              text={formatCurrency(effectiveTargets.targetPrimary)}
+              text={formatCurrency(round2(effectivePrimaryAmount))}
               style={primaryAmountStyle}
               fitWidth={Math.max(0, innerWidth - (podSize + GAP + 6))}
               minScale={0.55}
             />
 
-            {/* Subtext Chips (Budget mode only): Rendered inside topSection to guarantee clearing the chart pod */}
-            {isBudgetModeEnabled && subtextChipItems.length > 0 && (
-              <View style={styles.subtextContainer}>
-                {subtextChipItems.map((item) => {
-                  const isGullakDrawn =
-                    item.id === 'gullak_only' ||
-                    (item.text.toLowerCase().includes('drawn') && item.text.toLowerCase().includes('gullak'));
-
-                  if (isGullakDrawn) {
-                    return (
-                      <View key={item.id} style={styles.subtextChipRow}>
-                        <View style={styles.gullakSpendingBadge}>
-                          <PiggyBankCoinIcon size={12} color="#DC2626" />
-                          <Text style={styles.gullakSpendingText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail">
-                            {item.text}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  }
-
-                  return (
-                    <View key={item.id} style={styles.subtextChipRow}>
-                      <View style={styles.subtextChip}>
-                        <Text
-                          style={[
-                            styles.subtextChipText,
-                            { color: effectiveIsOver ? '#DC2626' : textColorPrimary },
-                          ]}
-                          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                          ellipsizeMode="tail"
-                        >
-                          {item.text}
-                        </Text>
-                      </View>
-                      {item.badgeText && (
-                        <View style={styles.gullakSpendingBadge}>
-                          <PiggyBankCoinIcon size={12} color="#DC2626" />
-                          <Text style={styles.gullakSpendingText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail">
-                            {item.badgeText}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  );
-                })}
+            {/* One line of news (Gullak paid, budget used up), inside topSection so it clears the chart pod. Its place is always
+                kept (the blank text follows the phone's font size), so the card has one height on every pill. */}
+            {budgetCopy ? (
+              <View style={styles.captionSlot}>
+                <Text style={styles.captionText}>{' '}</Text>
+                {budgetCopy.caption ? (
+                  <View style={[StyleSheet.absoluteFill, styles.captionRow]}>
+                    {budgetCopy.caption.fromGullak ? <PiggyBankCoinIcon size={14} color={textColorPrimary} /> : null}
+                    <Text style={[styles.captionText, { color: textColorPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                      {budgetCopy.caption.text}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            )}
+            ) : null}
           </View>
 
-          {/* ── Inflow & Outflow / Net Footer Row ── */}
-          {isBudgetModeEnabled ? (
-            /* Budget Mode: 2-Column Unboxed Layout */
-            <View style={styles.metricsRow}>
-              {/* Income Column */}
-              <View style={styles.metricCol}>
-                {/* Budget + income + deposits of the period (the ring's base). Not "Income": the allowance is not income. */}
-                <Text style={styles.metricColLabel}>Available</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`+${formatCurrency(effectiveTargets.targetIncome)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
+          {/* What the big number is made of, same row in both modes. No + / - signs: the labels say it. */}
+          <View style={[styles.metricsRow, budgetCopy && styles.metricsRowAfterCaption]}>
+              {columns.map((col) => (
+                <View key={col.label} style={styles.metricCol}>
+                  <Text style={styles.metricColLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {col.label}
+                  </Text>
+                  <View style={styles.metricAmountRow}>
+                    <RollingText
+                      text={formatCurrency(col.amount)}
+                      style={metricAmountStyle}
+                      fitWidth={metricAmountMaxWidth}
+                      minScale={0.6}
+                    />
+                  </View>
                 </View>
-              </View>
+              ))}
+          </View>
 
-              {/* Expense Column */}
-              <View style={styles.metricCol}>
-                <Text style={styles.metricColLabel}>Spent</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`−${formatCurrency(effectiveTargets.targetSpent)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
-                </View>
-              </View>
-            </View>
-          ) : (
-            /* Pure Mode: 2-Column Footer Row (Inflow +₹, Outflow −₹) */
-            <View style={styles.metricsRow}>
-              {/* Inflow Column */}
-              <View style={styles.metricCol}>
-                <Text style={styles.metricColLabel}>Inflow</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`+${formatCurrency(effectiveTargets.targetIncome)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
-                </View>
-              </View>
-
-              {/* Outflow Column */}
-              <View style={styles.metricCol}>
-                <Text style={styles.metricColLabel}>Outflow</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`−${formatCurrency(effectiveTargets.targetSpent)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* Daily Gullak Rollover Strip (Budget mode only) */}
-          {showRollover && (
+          {/* Gullak row (Budget mode only), the same on every pill */}
+          {budgetCopy?.strip ? (
             <PressableOpacity
               activeOpacity={0.75}
               onPress={onNavigateSavings}
@@ -630,16 +407,16 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
             >
               <PiggyBankCoinIcon size={16} color="#15803D" />
               <RollingText
-                text={rolloverStripText}
+                text={budgetCopy.strip}
                 style={StyleSheet.flatten([styles.rolloverTextFont, { color: textColorPrimary }])}
                 containerStyle={styles.rolloverText}
-                fitWidth={Math.max(0, innerWidth - 70)}
-                minScale={0.8}
+                fitWidth={Math.max(0, (dimensions.width || DEFAULT_WIDTH) - 32 - 46) /* card padding; icon, gaps, chevron */}
+                minScale={0.75}
               />
               <ChevronRight size={14} color={textColorSecondary} />
             </PressableOpacity>
-          )}
-          {showRollover && carryNote ? (
+          ) : null}
+          {budgetCopy?.strip && carryNote ? (
             <Text style={[styles.carryNote, { color: textColorPrimary }]} numberOfLines={2}>
               {carryNote}
             </Text>
@@ -664,14 +441,15 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
           <DonutChart
             size={82}
             strokeWidth={9.5}
-            spent={effectiveTargets.targetSpent}
-            total={isBudgetModeEnabled ? totalAvailable : effectiveTargets.targetIncome}
+            spent={ringSpent}
+            total={isBudgetModeEnabled ? totalAvailable : pureMetrics.inflow}
             colors={colors}
-            trackColor="rgba(255, 255, 255, 0.65)"
-            baseColor="rgba(255, 255, 255, 0.92)"
+            trackColor="rgba(26, 43, 76, 0.14)"
+            baseColor="transparent"
+            label="spent"
             spentColor={effectiveIsOver ? '#EF4444' : '#E05A47'}
             overflowColor="#991B1B"
-            textColor={effectiveIsOver ? '#EF4444' : textColorPrimary}
+            textColor={effectiveIsOver ? overColor : textColorPrimary}
             subtextColor={textColorSecondary}
             triggerKey={activeFilter}
           />
@@ -721,71 +499,45 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   primaryAmount: {
-    fontSize: 32,
+    fontSize: 40,
+    letterSpacing: amountTracking(40),
     fontFamily: FontFamily.bold,
     marginTop: 0,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
   },
-  subtextContainer: {
-    marginTop: 6,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: Spacing.micro,
-    maxWidth: '100%',
+  // Plain text, not a box: it is information, not a control.
+  captionSlot: {
+    marginTop: Spacing.micro,
   },
-  subtextChipRow: {
+  captionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    flexWrap: 'wrap',
-    maxWidth: '100%',
   },
-  // Plain text, not a box: "of ₹250 daily allowance" is a caption, not a control.
-  subtextChip: {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-  },
-  subtextChipText: {
-    fontSize: 13,
-    fontFamily: FontFamily.semibold,
-    color: 'rgba(26, 43, 76, 0.88)',
+  captionText: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.medium,
     includeFontPadding: false,
     flexShrink: 1,
   },
-  gullakSpendingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.micro,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-  },
-  gullakSpendingText: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.semibold,
-    color: '#DC2626',
-    includeFontPadding: false,
-    flexShrink: 1,
-  },
-  // Inflow & Outflow unboxed layout matching user reference
   metricsRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginTop: Spacing.group,
+    marginTop: 20,
+  },
+  metricsRowAfterCaption: {
+    marginTop: Spacing.element,
   },
   metricCol: {
     flex: 1,
     minWidth: 0,
   },
-  pureMetricCol: {
-    flex: 1,
-    minWidth: 0,
-  },
   metricColLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: FontFamily.medium,
-    color: 'rgba(26, 43, 76, 0.70)',
+    color: 'rgba(26, 43, 76, 0.82)',
     marginBottom: 2,
   },
   metricAmountRow: {
@@ -795,12 +547,6 @@ const styles = StyleSheet.create({
   },
   metricAmount: {
     fontSize: 18,
-    fontFamily: FontFamily.semibold,
-    includeFontPadding: false,
-    fontVariant: ['tabular-nums'],
-  },
-  pureMetricAmount: {
-    fontSize: 16,
     fontFamily: FontFamily.semibold,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],

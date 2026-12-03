@@ -7,6 +7,7 @@ import Reanimated, {
   withTiming,
   cancelAnimation,
   Easing as REasing,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Path, Defs, Mask, G } from 'react-native-svg';
@@ -14,10 +15,22 @@ import { FontFamily } from '../config/theme';
 import { prepareCategoryBlockSegments, PreparedBlockSegment } from '../lib/chartUtils';
 import { formatCurrency } from '../lib/formatters';
 import { useReduceMotion } from '../hooks/useReduceMotion';
+import { useRestKey } from '../hooks/useRestKey';
 import { dustyColor } from '../lib/colorUtils';
 
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+
+/** Just after the 160ms dim / undim has landed. */
+const REST_MS = 200;
+
+/** Remounted at rest, so its first-render opacity is the real one (useRestKey). */
+const SlicePath: React.FC<React.ComponentProps<typeof Path> & { opacityAnim: SharedValue<number> }> = ({ opacityAnim, ...props }) => {
+  const animatedProps = useAnimatedProps(() => ({
+    opacity: opacityAnim.value,
+  }));
+  return <AnimatedPath {...props} animatedProps={animatedProps} />;
+};
 
 interface SegmentSliceProps {
   seg: PreparedBlockSegment;
@@ -50,16 +63,18 @@ const SegmentSlice: React.FC<SegmentSliceProps> = React.memo(({
     });
   }, [targetOpacity, opacityAnim, reduceMotion]);
 
-  const animatedProps = useAnimatedProps(() => ({
-    opacity: opacityAnim.value,
-  }));
+  const [restKey, restAfter] = useRestKey();
+  useEffect(() => {
+    restAfter(REST_MS, () => { opacityAnim.value = targetOpacity; });
+  }, [targetOpacity, opacityAnim, restAfter]);
 
   return (
-    <AnimatedPath
+    <SlicePath
+      key={restKey}
+      opacityAnim={opacityAnim}
       d={seg.path}
       fill={dustyColor(seg.color)}
       fillRule="evenodd"
-      animatedProps={animatedProps}
       stroke={isSelected ? (isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.25)') : 'none'}
       strokeWidth={isSelected ? 1.5 : 0}
       strokeLinejoin="round"

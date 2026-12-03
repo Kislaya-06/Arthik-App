@@ -6,6 +6,7 @@ vi.mock('react', async () => {
   return { ...actual, ...rt.reactHooks, default: { ...actual, ...rt.reactHooks } };
 });
 
+import { countedDays } from './helpers/countedDays';
 import { renderHook } from './helpers/hookRuntime';
 import { useInsightsData, UseInsightsDataParams, buildCategoryMap } from '../src/screens/insights/useInsightsData';
 import { Expense } from '../src/store/expenseStore';
@@ -133,6 +134,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       ...defaultParams, expenses: [], dailyRecords: {}, gullakDeposits: [], isBudgetModeEnabled: false,
       planChanges: [plan('2026-08-01', true), plan('2026-09-01', false)],
     };
+    pureNow.dailyRecords = countedDays(pureNow.planChanges, '2026-08-01', '2026-10-13');
     const year = renderHook(() => useInsightsData({ ...pureNow, period: 'Yearly', offset: 0 })).result.current;
     expect(year.yearlyInflow).toBe(3100);
     expect(year.yearlyCashFlowData.totalIncome).toBe(3100);
@@ -145,6 +147,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       ...pureNow, period: 'Yearly', offset: 0, isBudgetModeEnabled: true, dailyBudgetAmount: 500,
       expenses: [{ ...expenses[1], amount: 5000 }],
       planChanges: [plan('2026-08-01', true), { ...plan('2026-10-14', true), amount: 500 }],
+      dailyRecords: countedDays([plan('2026-08-01', true)], '2026-08-01', '2026-10-13'),
     })).result.current;
     expect(raised.annualBudgetDiscipline.keptMonths).toBe(1);
     expect(raised.annualBudgetDiscipline.totalCompletedMonths).toBe(2);
@@ -193,6 +196,43 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
     expect(result.current.categoryTotals).toEqual({ c1: 1800, c2: 370, c3: 3300 });
     expect(result.current.activeBudgetPool?.remaining).toBe(59530);
     expect(result.current.activeBudgetPool?.totalPool).toBe(65000);
+  });
+
+  it('INS-001: the safe pace is the budget alone, income never raises it', () => {
+    const view = (p: Partial<UseInsightsDataParams>) => renderHook(() => useInsightsData({ ...defaultParams, ...p })).result.current;
+
+    // October: ₹15,500 budget, ₹4,400 spent, ₹50,000 income, 18 days left with today.
+    const month = view({ period: 'Monthly' });
+    expect(month.monthlySafeDailyPace).toBe(Math.round(11100 / 18));
+    expect(month.overWithinIncome).toBe(0);
+
+    // This week: ₹3,500 budget, ₹4,244 spent, ₹17,500 income: ₹744 over the budget, and the income covers it.
+    const week = [
+      { ...expenses[0], id: 'i', amount: 17500, expense_date: '2026-10-13' },
+      { ...expenses[1], id: 's', amount: 4244, expense_date: '2026-10-13' },
+    ];
+    const over = view({ expenses: week });
+    expect(over.safeDailyPace).toBe(0);
+    expect(over.overWithinIncome).toBe(744);
+    expect(over.activeBudgetPool?.isOver).toBe(false);
+    expect(over.smartTakeaway).toMatchObject({ text: "₹744 over budget, but within this week's income.", status: 'coral' });
+
+    const overMonth = view({ period: 'Monthly', expenses: [week[0], { ...week[1], amount: 16000 }] });
+    expect(overMonth.overWithinIncome).toBe(500);
+    expect(overMonth.smartMonthlyTakeaway.text).toBe("₹500 over budget, but within this month's income.");
+
+    // Without the income the same week is simply over budget.
+    const noIncome = view({ expenses: [week[1]] });
+    expect(noIncome.overWithinIncome).toBe(0);
+    expect(noIncome.activeBudgetPool?.isOver).toBe(true);
+  });
+
+  it('the top card says it counts the full running week / month', () => {
+    const text = (period: 'Weekly' | 'Monthly', offset: number) =>
+      renderHook(() => useInsightsData({ ...defaultParams, period, offset })).result.current.activeBudgetPool?.statusText;
+    expect(text('Weekly', 0)).toBe('₹2,750 left of ₹3,500 for the full week');
+    expect(text('Monthly', 0)).toBe('₹61,100 left of ₹65,500 for the full month');
+    expect(text('Weekly', -1)).toBe('₹250 left of ₹3,500');
   });
 
   it('computes Yearly period offset 0 (This Year)', () => {
@@ -312,7 +352,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       // Verify sortedCategories names
       const othersItem = result.current.sortedCategories.find((c) => c.id === 'others');
       expect(othersItem).toBeDefined();
-      expect(othersItem?.name).toBe('Others');
+      expect(othersItem?.name).toBe('Uncategorised');
       expect(othersItem?.amount).toBe(300);
 
       const ghostItem = result.current.sortedCategories.find((c) => c.id === 'c_ghost');
@@ -346,7 +386,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       expect(result.current.categoryTotals).toEqual({ c1: 150, others: 250 });
       expect(result.current.sortedCategories[0]).toEqual({
         id: 'others',
-        name: 'Others',
+        name: 'Uncategorised',
         amount: 250,
         percentage: 63,
         color: expect.any(String),

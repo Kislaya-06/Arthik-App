@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTheme } from '../store/themeStore';
-import { FontFamily } from '../config/theme';
 import { formatCurrency, formatCompactCurrency } from '../lib/formatters';
 import { SmartYearlyTakeawayResult } from '../lib/yearlyInsightsUtils';
 import { BreathingStripShell } from './BreathingStripShell';
@@ -18,6 +17,8 @@ export interface YearlyBreathingStripProps {
   transactionCount: number;
   isBudgetMode: boolean;
   onPressSavings?: () => void;
+  /** Second row of tiles. */
+  children?: React.ReactNode;
 }
 
 export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
@@ -32,6 +33,7 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
   transactionCount,
   isBudgetMode,
   onPressSavings,
+  children,
 }) => {
   const { colors, isDark } = useTheme();
 
@@ -82,33 +84,29 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
         }),
         valueColor: leftTileColor,
         subtext: leftSubtext,
-        subtextFontFamily: FontFamily.semibold,
-        subtextStyle: { fontSize: 12.5, lineHeight: 17 },
-        adjustsFontSizeToFit: true,
-        minimumFontScale: 0.85,
         accessibilityLabel: `Annual Net Cash Flow: ${netSign}${formatCurrency(absNet)}. Total inflow: ${formatCurrency(totalInflow)}, total outflow: ${formatCurrency(totalOutflow)}.`,
       }}
       rightTile={{
-        label: 'Savings & Gullak',
+        label: 'Gullak',
         value:
           totalYearSavings > 0
             ? `+${formatCurrency(Math.round(totalYearSavings))}`
             : formatCurrency(0),
         valueColor:
           totalYearSavings > 0
-            ? isDark
-              ? colors.mintGreen
-              : colors.forestGreen
+            ? colors.inkGullak
             : colors.textPrimary,
         pillText: rightPillText,
         pillVariant: 'neutral',
         onPress: onPressSavings,
-        accessibilityLabel: `Annual Gullak savings: ${
+        accessibilityLabel: `Annual Gullak: ${
           totalYearSavings > 0
             ? `+${formatCurrency(Math.round(totalYearSavings))}`
             : formatCurrency(0)
         } ${savingsRate !== null ? `with ${savingsRate}% savings rate` : ''}. Tap to open Savings.`,
       }}
-    />
+    >
+      {children}
+    </BreathingStripShell>
   );
 };

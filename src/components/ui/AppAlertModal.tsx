@@ -8,6 +8,9 @@ import {
   StyleSheet,
   Platform,
   Keyboard,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -15,6 +18,7 @@ import Animated, {
   withSpring,
   withTiming,
   Easing,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -22,13 +26,30 @@ import { useAlertStore, AlertButton } from '../../store/alertStore';
 import { useTheme } from '../../store/themeStore';
 import { scrimColor } from '../../lib/scrim';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { FontFamily, BorderRadius } from '../../config/theme';
+import { useRestKey } from '../../hooks/useRestKey';
+import { FontFamily, BorderRadius, Spacing } from '../../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 import { alertButtonPalette } from '../../lib/alertButtonPalette';
 
 // The overlay already keeps 24px on each side, so the card only needs a max width (no stale
 // module-level screen size: it stays right after rotation, split screen or a foldable unfold).
 const CARD_MAX_WIDTH = 380;
+/** Just after the 200ms entrance has landed. */
+const REST_MS = 250;
+
+// The backdrop and the card own their animated styles and are remounted at rest: their first-render style
+// must be the visible dialog, or a busy JS thread can leave an invisible Modal that eats every touch (useRestKey).
+const FadeView: React.FC<ViewProps & { opacity: SharedValue<number>; scale?: SharedValue<number>; style: StyleProp<ViewStyle>; children: React.ReactNode }> = ({
+  opacity,
+  scale,
+  style,
+  ...props
+}) => {
+  const animStyle = useAnimatedStyle(() =>
+    scale ? { opacity: opacity.value, transform: [{ scale: scale.value }] } : { opacity: opacity.value }
+  );
+  return <Animated.View {...props} style={[style, animStyle]} />;
+};
 
 interface AlertButtonComponentProps {
   button: AlertButton;
@@ -124,14 +145,7 @@ export const AppAlertModal: React.FC = () => {
   // interrupted (an interrupted animation reports finished=false; the old code then dropped the action).
   const pendingActionRef = useRef<(() => void) | undefined>(undefined);
 
-  const cardAnimStyle = useAnimatedStyle(() => ({
-    opacity: cardOpacity.value,
-    transform: [{ scale: cardScale.value }],
-  }));
-
-  const backdropAnimStyle = useAnimatedStyle(() => ({
-    opacity: backdropOpacity.value,
-  }));
+  const [restKey, restAfter] = useRestKey();
 
   // One JS task does everything, so React never renders a half-closed state in between.
   const finishClose = useCallback(() => {
@@ -189,7 +203,13 @@ export const AppAlertModal: React.FC = () => {
       cardOpacity.value = withTiming(1, { duration: 150 });
       backdropOpacity.value = withTiming(1, { duration: 180 });
     }
-  }, [isOpen, id, reduceMotion, cardScale, cardOpacity, backdropOpacity]);
+    restAfter(REST_MS, () => {
+      if (closingRef.current) return;
+      cardScale.value = 1;
+      cardOpacity.value = 1;
+      backdropOpacity.value = 1;
+    });
+  }, [isOpen, id, reduceMotion, cardScale, cardOpacity, backdropOpacity, restAfter]);
 
   // Closed from outside (hideAlert called by code, not by a tap here): play the exit, no action.
   useEffect(() => {
@@ -289,22 +309,23 @@ export const AppAlertModal: React.FC = () => {
     >
       <View style={styles.overlay}>
         {/* Animated Backdrop Scrim */}
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: backdropColor },
-            backdropAnimStyle,
-          ]}
+        <FadeView
+          key={`backdrop-${restKey}`}
+          opacity={backdropOpacity}
+          style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }]}
         >
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={handleBackdropPress}
             accessibilityLabel="Dismiss alert"
           />
-        </Animated.View>
+        </FadeView>
 
         {/* Animated Dialog Card */}
-        <Animated.View
+        <FadeView
+          key={`card-${restKey}`}
+          opacity={cardOpacity}
+          scale={cardScale}
           accessibilityRole="alert"
           accessibilityLabel={title}
           accessibilityViewIsModal
@@ -314,7 +335,6 @@ export const AppAlertModal: React.FC = () => {
               backgroundColor: colors.card,
               borderColor: colors.border,
             },
-            cardAnimStyle,
           ]}
         >
           {/* Header Title */}
@@ -369,7 +389,7 @@ export const AppAlertModal: React.FC = () => {
               />
             ))}
           </View>
-        </Animated.View>
+        </FadeView>
       </View>
     </Modal>
   );
@@ -441,7 +461,7 @@ const styles = StyleSheet.create({
   },
   actionsColumn: {
     flexDirection: 'column',
-    gap: 10,
+    gap: Spacing.group,
   },
   flexOne: {
     flex: 1,

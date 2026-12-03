@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -12,8 +12,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import Receipt from 'lucide-react-native/icons/receipt';
-import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { format } from 'date-fns/format';
+import { parseISO } from 'date-fns/parseISO';
 import { GradientIconBadge } from '../components/GradientIconBadge';
+import { SpendingDayData, SpendingFlowChart } from '../components/SpendingFlowChart';
 import { TransactionRow } from '../components/TransactionRow';
 import { AmountText } from '../components/ui/AmountText';
 
@@ -24,7 +26,12 @@ import { useTheme } from '../store/themeStore';
 import { getCategoryIcon } from '../lib/iconUtils';
 import { classifyTransaction, isIncomeTransaction } from '../lib/transactionUtils';
 import { sumCountedSpending } from '../money/ledger';
-import { isDateInBounds } from '../lib/insightsCommon';
+import { isDateInBounds, UNCATEGORISED_NAME } from '../lib/insightsCommon';
+import { computeCategoryMonths } from '../lib/insights/categoryMonths';
+import { historyStartKey } from '../lib/insights/dateRange';
+import { formatCurrency } from '../lib/formatters';
+import { toDateKey } from '../money/dateKeys';
+import { useAuthStore } from '../store/authStore';
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
@@ -34,7 +41,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CategoryDetail'>;
 const categoryExpenseKey = (item: Expense): string => item.id;
 
 /** Insights groups spending that has no category under the id 'others'. It is not a saved category. */
-const UNCATEGORISED = { id: 'others', name: 'Others', icon: 'IndianRupee', color: OTHERS_COLOR };
+const UNCATEGORISED = { id: 'others', name: UNCATEGORISED_NAME, icon: 'IndianRupee', color: OTHERS_COLOR };
 
 interface CategoryExpenseItemProps {
   item: Expense;
@@ -66,13 +73,19 @@ const CategoryExpenseItem: React.FC<CategoryExpenseItemProps> = React.memo(({
 });
 
 export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { categoryId, startDate, endDate, dateRangeLabel } = route.params;
+  const { categoryId } = route.params;
+  // The dates the page opened with, until a month of the chart is tapped.
+  const [pickedMonth, setPickedMonth] = useState<SpendingDayData | null>(null);
+  const startDate = pickedMonth?.startDate ?? route.params.startDate;
+  const endDate = pickedMonth?.endDate ?? route.params.endDate;
+  const dateRangeLabel = pickedMonth ? format(parseISO(pickedMonth.dateStr), 'MMMM yyyy') : route.params.dateRangeLabel;
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const categories = useCategoryStore((s) => s.categories);
   const fetchCategories = useCategoryStore((s) => s.fetchCategories);
   const expenses = useExpenseStore((s) => s.expenses);
   const fetchExpenses = useExpenseStore((s) => s.fetchExpenses);
+  const userCreatedAt = useAuthStore((s) => s.user?.created_at);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,19 +103,39 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
   const CategoryIcon = getCategoryIcon(category?.icon || '');
   const categoryColor = category?.color || '#ADEBB3';
 
-  const categoryExpenses = useMemo(() =>
+  // Same rows as the Insights "Uncategorised" slice: spending only, not every row without a category.
+  const allCategoryExpenses = useMemo(() =>
     expenses
-      .filter((e) => {
-        // Same rows as the Insights "Others" slice: spending only, not every row without a category.
-        if (isUncategorised ? !!e.category_id || classifyTransaction(e) !== 'spending' : e.category_id !== categoryId) return false;
-        if (startDate && endDate) {
-          const cleanDate = e.expense_date?.split('T')[0]?.trim();
-          return cleanDate ? isDateInBounds(cleanDate, startDate, endDate) : false;
-        }
-        return true;
-      })
+      .filter((e) => (isUncategorised ? !e.category_id && classifyTransaction(e) === 'spending' : e.category_id === categoryId))
       .sort((a, b) => b.expense_date.localeCompare(a.expense_date)),
-  [expenses, categoryId, isUncategorised, startDate, endDate]);
+  [expenses, categoryId, isUncategorised]);
+
+  const categoryExpenses = useMemo(() => {
+    if (!startDate || !endDate) return allCategoryExpenses;
+    return allCategoryExpenses.filter((e) => {
+      const cleanDate = toDateKey(e.expense_date);
+      return cleanDate ? isDateInBounds(cleanDate, startDate, endDate) : false;
+    });
+  }, [allCategoryExpenses, startDate, endDate]);
+
+  // The last 6 months up to the dates the page opened with (INS-013). Tapping a month does not move the window.
+  const todayKey = toDateKey(new Date());
+  const windowEnd = route.params.endDate ?? todayKey;
+  const chart = useMemo(() => {
+    const historyStart = historyStartKey(expenses, userCreatedAt ? toDateKey(new Date(userCreatedAt)) : null, todayKey);
+    const result = computeCategoryMonths(allCategoryExpenses, windowEnd, todayKey, historyStart);
+    return result && {
+      average: result.average,
+      bars: result.months.map((m): SpendingDayData => ({
+        day: format(parseISO(m.start), 'MMM'),
+        dateStr: m.start,
+        startDate: m.start,
+        endDate: m.end,
+        amount: m.amount,
+        line: result.average ?? 0,
+      })),
+    };
+  }, [expenses, allCategoryExpenses, userCreatedAt, windowEnd, todayKey]);
 
   const totalSpent = useMemo(
     () => sumCountedSpending(categoryExpenses),
@@ -142,6 +175,43 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
     );
   }
 
+  const header = (
+    <>
+      <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={styles.summaryText}>
+          <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
+            {dateRangeLabel ?? 'All time'}
+          </Text>
+          <AmountText role="hero" value={totalSpent} color={colors.textPrimary} showDecimals={totalSpent % 1 !== 0} rolling />
+          <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
+            {`Spent in ${categoryExpenses.length} ${categoryExpenses.length === 1 ? 'transaction' : 'transactions'}`}
+          </Text>
+        </View>
+        <GradientIconBadge size={56} color={categoryColor} isDark={isDark}>
+          {({ iconColor }) => <CategoryIcon size={26} color={iconColor} strokeWidth={2.2} />}
+        </GradientIconBadge>
+      </View>
+
+      {chart && (
+        <SpendingFlowChart
+          title={`Last ${chart.bars.length} months`}
+          subTitle="Tap a month to open it"
+          data={chart.bars}
+          maxDay={pickedMonth}
+          lineLabel={chart.average !== null && chart.average > 0 ? `${formatCurrency(Math.round(chart.average))} a month on average` : null}
+          isDark={isDark}
+          colors={colors}
+          // Tap the picked month again to go back to the dates the page opened with.
+          onDayPress={(m) => setPickedMonth((cur) => (cur?.dateStr === m.dateStr ? null : m))}
+        />
+      )}
+
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
+        Transactions
+      </Text>
+    </>
+  );
+
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -150,83 +220,28 @@ export const CategoryDetailScreen: React.FC<Props> = ({ route, navigation }) => 
       <ScreenHeader
         inset={false}
         title={category.name}
-        titleAccessory={
-          <GradientIconBadge size={36} color={categoryColor} isDark={isDark}>
-            {({ iconColor }) => <CategoryIcon size={18} color={iconColor} strokeWidth={2.2} />}
-          </GradientIconBadge>
-        }
       />
 
-      {/* Summary Card */}
-      <View style={[
-        styles.summaryCard,
-        {
-          backgroundColor: categoryColor,
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
-          borderWidth: 1,
-        }
-      ]}>
-        {/* Gradient Overlay for 3D effect */}
-        <View style={StyleSheet.absoluteFill}>
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id="catCardGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <Stop offset="0%" stopColor="#000000" stopOpacity={0.05} />
-                <Stop offset="100%" stopColor={colors.white} stopOpacity={0.3} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#catCardGrad)" />
-          </Svg>
-        </View>
-
-        {/* Decorative circles from InsightsScreen */}
-        <View style={styles.summaryCircle1} />
-        <View style={styles.summaryCircle2} />
-
-        <Text style={[styles.summaryLabel, { fontFamily: FontFamily.semibold }]}>
-          {dateRangeLabel ? `Spent, ${dateRangeLabel}` : 'Total spent'}
-        </Text>
-        <View style={styles.summaryAmountRow}>
-          <AmountText
-            role="hero"
-            value={totalSpent}
-            color="#2D1E1E"
-            showDecimals={totalSpent % 1 !== 0}
-            rolling
+      <FlashList
+        data={categoryExpenses}
+        keyExtractor={categoryExpenseKey}
+        renderItem={renderItem}
+        extraData={listExtraData}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <EmptyState
+            size="section"
+            icon={Receipt}
+            title="No transactions yet"
+            subtitle={dateRangeLabel ? `Nothing in this category for ${dateRangeLabel}.` : 'Transactions in this category will appear here.'}
+            style={styles.emptyState}
           />
-        </View>
-        <Text style={[styles.summaryCount, { fontFamily: FontFamily.medium }]}>
-          {categoryExpenses.length}{' '}
-          {categoryExpenses.length === 1 ? 'transaction' : 'transactions'}
-        </Text>
-      </View>
-
-      {/* Transactions Section Header */}
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
-        Transactions
-      </Text>
-
-      {/* List */}
-      {categoryExpenses.length === 0 ? (
-        <EmptyState
-          size="section"
-          icon={Receipt}
-          title="No transactions yet"
-          subtitle={dateRangeLabel ? `Nothing in this category for ${dateRangeLabel}.` : 'Transactions in this category will appear here.'}
-          style={styles.emptyState}
-        />
-      ) : (
-        <FlashList
-          data={categoryExpenses}
-          keyExtractor={categoryExpenseKey}
-          renderItem={renderItem}
-          extraData={listExtraData}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, Spacing.block) + Spacing.section }}
-          // Same as before: a row added at the top shows at the top, the list does not shift.
-          maintainVisibleContentPosition={{ disabled: true }}
-        />
-      )}
+        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, Spacing.block) + Spacing.section }}
+        // Same as before: a row added at the top shows at the top, the list does not shift.
+        maintainVisibleContentPosition={{ disabled: true }}
+      />
     </View>
   );
 };
@@ -260,46 +275,17 @@ const styles = StyleSheet.create({
   },
 
 
-  // Summary Card
   summaryCard: {
-    borderRadius: BorderRadius.card,
-    padding: Spacing.gutter,
-    marginTop: Spacing.block,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  summaryCircle1: {
-    position: 'absolute',
-    top: -40,
-    right: -20,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  summaryCircle2: {
-    position: 'absolute',
-    bottom: -60,
-    right: 40,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  summaryLabel: {
-    fontSize: FontSize.bodySmall,
-    color: 'rgba(60, 35, 35, 0.8)',
-  },
-  summaryAmountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.element,
+    gap: Spacing.group,
+    borderRadius: BorderRadius.card,
+    borderWidth: 1,
+    padding: Spacing.surface,
+    marginTop: Spacing.block,
   },
-  summaryCount: {
-    fontSize: FontSize.bodySmall,
-    marginTop: Spacing.element,
-    color: 'rgba(45, 30, 30, 0.7)',
-  },
+  summaryText: { flex: 1, minWidth: 0, gap: Spacing.micro },
+  summaryLabel: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
 
   // Section
   sectionTitle: {
