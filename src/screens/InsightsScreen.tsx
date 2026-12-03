@@ -39,6 +39,7 @@ import { useInsightsExtras } from './insights/useInsightsExtras';
 import { TourTarget } from '../components/tour/TourTarget';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { categoryChangeTile, weekRhythmTile, yearGullakTiles } from './insights/highlightTiles';
+import { BudgetPartsCard } from './insights/BudgetPartsCard';
 import { SpendCalendarCard } from './insights/SpendCalendarCard';
 import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { YearStoryBanner, YearStoryModal } from './insights/YearStory';
@@ -176,6 +177,9 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     monthlyBudgetHealth,
     overWithinIncome,
     activeBudgetPool,
+    budgetParts,
+    isMixedPeriod,
+    activeCadence,
     safeDailyPace,
     monthlySafeDailyPace,
     weeklyGullak,
@@ -231,7 +235,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     period,
     offset,
     currentInterval,
-    budgetPool: activeBudgetPool ? activeBudgetPool.totalPool : null,
+    // The estimate is for the whole week / month: after a switch there is no one budget to compare it with (INS-007).
+    budgetPool: activeBudgetPool && !isMixedPeriod ? activeBudgetPool.totalPool : null,
     allowanceHistory,
     yearlyInflow,
     yearlyGullakAdded: yearlyGullakMetrics?.totalSavedInYear ?? 0,
@@ -297,7 +302,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
 
   // The top card fills with the share of the budget that is used. No budget (Pure Mode, Yearly) = nothing to fill.
   const heroPool = activeBudgetPool && activeBudgetPool.baseBudget > 0 ? activeBudgetPool : null;
-  const usedPercent = heroPool ? Math.round((currentTotal / heroPool.totalPool) * 100) : 0;
+  const usedPercent = heroPool ? Math.round((heroPool.spent / heroPool.totalPool) * 100) : 0;
 
   const openSavings = () => navigation.navigate('Savings');
   const largest = period === 'Weekly' ? largestOutflow : period === 'Monthly' ? monthlyLargestOutflow : yearlyCapitalOutlier;
@@ -491,6 +496,10 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         </GestureDetector>
         </TourTarget>
 
+        {budgetParts.length > 1 && (
+          <BudgetPartsCard title={period === 'Weekly' ? 'Budgets in this week' : 'Budgets in this month'} parts={budgetParts} />
+        )}
+
         {period === 'Yearly' && extras.yearStory && (
           <YearStoryBanner year={storyYear} onPress={() => setStoryOpen(true)} />
         )}
@@ -510,7 +519,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             overWithinIncome={overWithinIncome}
             isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : budgetHealth.isOverBudget}
             weeklyDailyBurnPace={dailyAverage}
-            budgetCadence={budgetCadence}
+            budgetCadence={activeCadence}
             savedPillLabel={weeklyGullak.pillLabel}
             monthlyBudgetShare={weeklyMonthlyBudgetShare}
             onPressSavings={openSavings}

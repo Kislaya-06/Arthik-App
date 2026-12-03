@@ -10,6 +10,8 @@
  *                      (October = 31, November = 30, February = 28 or 29).
  * So a full calendar month is always worth exactly the monthly amount, in every month, on every screen.
  * A stretch that crosses two months uses each day's own month.
+ * One exception (point 6): a weekly / monthly budget the user switched to inside its week / month was given in full
+ * (BPR-002), so `dayAllowanceFromHistory` shares it over the days from its start to the end of that week / month.
  *
  * Before this file, monthly budgets were divided by 30 (weekly insights), by the actual days (charts, month insights),
  * and by 365/12 (yearly insights). The same user saw slightly different budget numbers on different screens.
@@ -17,7 +19,7 @@
  * Callers round the result the way their screen needs (round2 for exact money, Math.round for chart bars).
  */
 import { DateKey, addDaysToDateKey, countDaysInclusive, daysInMonthOfDateKey, monthBoundsOfDateKey } from './dateKeys';
-import { resolvePlanForDate } from '../lib/periods/core';
+import { getPeriodBounds, resolvePlanForDate } from '../lib/periods/core';
 import type { BudgetPlanChange } from '../types';
 import type { DailyRecord } from '../lib/budgetCalculations';
 import { AllowancePause, isPausedOn } from '../lib/allowancePauses';
@@ -141,7 +143,7 @@ export interface AllowanceHistory {
  *  - Paused day (inside a saved pause, or today / later while paused now): 0.
  *  - Daily day with no record: a PAST day was never counted by the app, so 0 (owner decision 2026-12-03);
  *    today and later have no record yet, so the plan's daily amount.
- *  - Weekly / monthly day: that plan's per-day share (BUD-009).
+ *  - Weekly / monthly day: that plan's per-day share (BUD-009, with its point 6 for a budget switched to mid-period).
  */
 export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): number {
   const isTodayOrLater = dateKey >= h.todayKey;
@@ -161,10 +163,27 @@ export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): 
     if (rec) return rec.status === 'unknown' ? 0 : Math.max(0, Number(rec.budget) || 0);
     return isTodayOrLater ? amount : 0;
   }
+  const { start, end } = getPeriodBounds(plan.cadence, dateKey);
+  const startedOn = budgetStartInPeriod(h.planChanges, plan.cadence, start, dateKey);
+  if (startedOn > start) return amount / countDaysInclusive(startedOn, end);
   return dailyBudgetAllowanceOnDate(
     { cadence: plan.cadence, weeklyBudgetAmount: amount, monthlyBudgetAmount: amount },
     dateKey
   );
+}
+
+/**
+ * First day, from `periodStart` to `dateKey`, on which a plan of this cadence ran (`dateKey` itself has one).
+ * The account's very first plan counts from `periodStart`: a new user's days keep the normal rate (INS-004).
+ */
+function budgetStartInPeriod(changes: BudgetPlanChange[], cadence: BudgetCadenceName, periodStart: DateKey, dateKey: DateKey): DateKey {
+  const atStart = resolvePlanForDate(changes, periodStart);
+  if (atStart?.isEnabled && atStart.cadence === cadence) return periodStart;
+  let first = dateKey;
+  for (const c of changes) {
+    if (c.isEnabled && c.cadence === cadence && c.effectiveFrom > periodStart && c.effectiveFrom < first) first = c.effectiveFrom;
+  }
+  return changes.some((c) => c.effectiveFrom < first) ? first : periodStart;
 }
 
 /**

@@ -139,7 +139,9 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   const [measured, setMeasured] = useState(false);
 
   const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
-  const budgetCadence = useDailyBudgetStore((s) => s.budgetCadence);
+  const savedCadence = useDailyBudgetStore((s) => s.budgetCadence);
+  // On the day before a switch the store already names the new budget; the card shows the one still running.
+  const budgetCadence = cadencePeriodSummary?.cadence ?? savedCadence;
   const isCadenceMode = isBudgetModeEnabled && budgetCadence !== 'daily';
   const podSize = POD_SIZE;
 

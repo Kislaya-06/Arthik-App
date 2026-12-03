@@ -16,7 +16,7 @@ import {
   getCarryCoveredByDate,
   PeriodSummary,
 } from '../lib/homeCalculations';
-import { getCurrentPeriodSummary, allTimeBudget, PeriodSummaryInfo } from '../lib/budgetPeriods';
+import { getCurrentPeriodSummary, getDateOwner, allTimeBudget, PeriodSummaryInfo } from '../lib/budgetPeriods';
 import { computeWaterfallFromState, summarizeScope, ScopeFunding, WaterfallResult } from '../lib/moneyWaterfall';
 import { moneyBackInRows, autoSavedInScope } from '../lib/heroDetails';
 import type { DailyRecord, TodayMetrics } from '../lib/budgetCalculations';
@@ -25,6 +25,7 @@ import type { Expense } from '../store/expense/types';
 import type { GullakDeposit } from '../store/dailyBudget/types';
 import type { AllowancePause } from '../lib/allowancePauses';
 import { calculateBudgetStatus } from './budgetStatus';
+import { toDateKey } from './dateKeys';
 import { buildLedgerEntries, spendingTotalsByDateKey } from './ledger';
 
 /** The stored data the figures come from (the same objects the stores hold, so caches can match them). */
@@ -51,6 +52,8 @@ interface ScopeBase {
   waterfall: WaterfallResult;
   cadencePeriodSummary: PeriodSummaryInfo | null;
   carryCoveredByDate: Record<string, number>;
+  /** date -> spending a weekly / monthly budget paid. */
+  periodBudgetPaidByDate: Record<string, number>;
 }
 
 let lastBase: { s: MoneySnapshot; today: string; base: ScopeBase } | null = null;
@@ -89,15 +92,26 @@ function scopeBase(s: MoneySnapshot, today: string): ScopeBase {
     budgetPeriods: s.budgetPeriods,
     skipped: s.allowancePauses,
   });
+  // The plan that rules TODAY decides (null on a daily day): `budgetCadence` already names the new budget on the day
+  // before a switch.
   const cadencePeriodSummary =
-    !s.isBudgetModeEnabled || s.budgetCadence === 'daily'
+    !s.isBudgetModeEnabled
       ? null
       : getCurrentPeriodSummary(s.planChanges, spentByDate, today, undefined, waterfall.pools);
   // Carried-over money inside the daily budgets (from a weekly / monthly budget): already in the old budget,
   // so "All" must not count it twice.
   const carryCoveredByDate = getCarryCoveredByDate(s.planChanges, s.dailyRecords, s.dailyBudgetAmount, today);
 
-  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate };
+  const periodBudgetPaidByDate: Record<string, number> = {};
+  for (const e of s.expenses) {
+    const paid = waterfall.byExpense[e.id]?.fromBudget;
+    if (!paid) continue;
+    const d = toDateKey(e.expense_date);
+    const owner = getDateOwner(s.planChanges, d);
+    if (owner === 'weekly' || owner === 'monthly') periodBudgetPaidByDate[d] = round2((periodBudgetPaidByDate[d] || 0) + paid);
+  }
+
+  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate };
   lastBase = { s, today, base };
   return base;
 }
@@ -186,6 +200,12 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
           )
         : undefined,
     planChanges: s.planChanges,
+    // Daily budget now, weekly / monthly budget earlier in this week / month: that one counts with what it paid. Its
+    // leftover is in Gullak or in the carried money, not here.
+    endedBudgetPaid:
+      period && period !== 'day' && getDateOwner(s.planChanges, today) === 'daily'
+        ? Object.entries(base.periodBudgetPaidByDate).reduce((sum, [d, paid]) => (inScope(d) ? sum + paid : sum), 0)
+        : 0,
     todaySpent: todayRecordSpent,
     spentByDate: base.spentByDate,
     availableIncomeBalance,
@@ -194,7 +214,7 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   });
 
   const activeBudgetLeft =
-    filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && s.budgetCadence === 'daily')
+    filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && !base.cadencePeriodSummary)
       ? todayRemaining
       : undefined;
   const totalRemainingBalance = summary.isOverBudgetPeriod ? 0 : summary.primaryAmount;
@@ -249,7 +269,7 @@ export function allowanceCardMoney(s: MoneySnapshot, input: AllowanceCardInput):
   const { today, todayMetrics } = input;
   const base = scopeBase(s, today);
   const cadencePeriodSummary = base.cadencePeriodSummary;
-  const isCadenceMode = s.isBudgetModeEnabled && s.budgetCadence !== 'daily';
+  const isCadenceMode = !!cadencePeriodSummary;
   const usePeriod = isCadenceMode && cadencePeriodSummary;
 
   const budget = usePeriod ? cadencePeriodSummary.budget : todayMetrics.budget;

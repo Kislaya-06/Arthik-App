@@ -9,6 +9,7 @@ export * from './inflow';
 export * from './gullakSaved';
 export * from './budgetAllowance';
 export * from './budgetStatus';
+export * from './budgetParts';
 export * from './overspendFunding';
 export { classifyTransaction } from '../lib/transactionUtils';
 export type { TransactionKind } from '../lib/transactionUtils';
