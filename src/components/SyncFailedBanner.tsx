@@ -3,13 +3,13 @@ import {
   Animated,
   StyleSheet,
   Text,
-  Alert,
   useAnimatedValue,
 } from 'react-native';
 import { PressableOpacity } from './ui/PressableOpacity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AlertCircle from 'lucide-react-native/icons/circle-alert';
 import { useExpenseStore } from '../store/expenseStore';
+import { SyncFailedSheet } from './SyncFailedSheet';
 import { useTheme } from '../store/themeStore';
 import { Spacing, BorderRadius, FontFamily, Motion } from '../config/theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
@@ -20,9 +20,7 @@ export const SyncFailedBanner: React.FC = () => {
   const reduceMotion = useReduceMotion();
 
   const failedSyncItems = useExpenseStore((s) => s.failedSyncItems);
-  const clearAllFailedSyncItems = useExpenseStore((s) => s.clearAllFailedSyncItems);
-  const discardFailedSyncItem = useExpenseStore((s) => s.discardFailedSyncItem);
-  const retryFailedSyncItems = useExpenseStore((s) => s.retryFailedSyncItems);
+  const [reviewing, setReviewing] = useState(false);
 
   const isVisible = failedSyncItems.length > 0;
   const [shouldRender, setShouldRender] = useState(isVisible);
@@ -82,107 +80,12 @@ export const SyncFailedBanner: React.FC = () => {
   const count = failedSyncItems.length;
   const message = `${count} transaction${count > 1 ? 's' : ''} couldn't be saved. Tap to review`;
 
-  const showItemReview = (index: number) => {
-    const item = failedSyncItems[index];
-    if (!item) return;
-    const desc = item.expense?.note || 'Transaction';
-    const amt = item.expense?.amount ? ` (₹${item.expense.amount})` : '';
-    const hasMore = index + 1 < failedSyncItems.length;
-
-    Alert.alert(
-      `Transaction ${index + 1} of ${failedSyncItems.length}`,
-      `${desc}${amt}\n\nError: ${item.errorReason}`,
-      [
-        { text: 'Close', style: 'cancel' },
-        {
-          text: 'Discard Item',
-          style: 'destructive',
-          onPress: async () => {
-            await discardFailedSyncItem(item.id);
-          },
-        },
-        ...(hasMore
-          ? [
-              {
-                text: 'Next',
-                onPress: () => showItemReview(index + 1),
-              },
-            ]
-          : []),
-      ]
-    );
-  };
-
-  const handlePress = () => {
-    if (count === 1) {
-      const item = failedSyncItems[0];
-      const desc = item.expense?.note || 'Transaction';
-      const amt = item.expense?.amount ? ` (₹${item.expense.amount})` : '';
-
-      Alert.alert(
-        'Transaction Not Saved',
-        `${desc}${amt}\n\nReason: ${item.errorReason}`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: async () => {
-              await discardFailedSyncItem(item.id);
-            },
-          },
-          {
-            text: 'Retry Sync',
-            onPress: async () => {
-              await retryFailedSyncItems();
-            },
-          },
-        ]
-      );
-      return;
-    }
-
-    const summaryList = failedSyncItems
-      .slice(0, 3)
-      .map((item, idx) => {
-        const desc = item.expense?.note || 'Transaction';
-        const amt = item.expense?.amount ? ` (₹${item.expense.amount})` : '';
-        return `${idx + 1}. ${desc}${amt}: ${item.errorReason}`;
-      })
-      .join('\n\n');
-
-    const extra = count > 3 ? `\n\n...and ${count - 3} more` : '';
-
-    Alert.alert(
-      'Transactions Not Saved',
-      `These transactions could not be saved to your account:\n\n${summaryList}${extra}`,
-      [
-        {
-          text: 'Review & Discard One',
-          onPress: () => showItemReview(0),
-        },
-        {
-          text: 'Discard All',
-          style: 'destructive',
-          onPress: async () => {
-            await clearAllFailedSyncItems();
-          },
-        },
-        {
-          text: 'Retry All',
-          onPress: async () => {
-            await retryFailedSyncItems();
-          },
-        },
-      ]
-    );
-  };
-
   const bgColor = isDark ? '#3B1219' : '#FEF2F2';
   const borderColor = isDark ? '#7F1D1D' : '#FCA5A5';
   const textColor = isDark ? '#FCA5A5' : '#991B1B';
 
   return (
+    <>
     <Animated.View
       pointerEvents={isVisible ? 'auto' : 'none'}
       style={[
@@ -196,7 +99,7 @@ export const SyncFailedBanner: React.FC = () => {
     >
       <PressableOpacity
         activeOpacity={0.85}
-        onPress={handlePress}
+        onPress={() => setReviewing(true)}
         style={[
           styles.container,
           {
@@ -217,6 +120,8 @@ export const SyncFailedBanner: React.FC = () => {
         </Text>
       </PressableOpacity>
     </Animated.View>
+    <SyncFailedSheet visible={reviewing} onClose={() => setReviewing(false)} />
+    </>
   );
 };
 

@@ -52,13 +52,14 @@ export const createFailedSyncActions = (
   },
 
   // P0.8: Retry failed items by re-enqueueing them and triggering sync
-  retryFailedSyncItems: async () => {
+  retryFailedSyncItems: async (id) => {
     const user = useAuthStore.getState().user;
     if (!user) return;
-    const failed = [...get().failedSyncItems];
+    const failed = get().failedSyncItems.filter((item) => !id || item.id === id);
     if (failed.length === 0) return;
 
-    await get().clearAllFailedSyncItems();
+    if (id) await get().discardFailedSyncItem(id);
+    else await get().clearAllFailedSyncItems();
 
     for (const item of failed) {
       if (item.type === 'add' && item.expense) {
