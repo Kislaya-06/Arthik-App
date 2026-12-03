@@ -337,7 +337,7 @@ export interface LimitCopyInput {
   gullakCovered?: number;
 }
 
-const PERIOD_WORD: Record<Cadence, string> = { daily: "today's", weekly: "this week's", monthly: "this month's" };
+export const PERIOD_WORD: Record<Cadence, string> = { daily: "today's", weekly: "this week's", monthly: "this month's" };
 
 const LEGACY_ZERO_OVER: Array<{ title: string; re: RegExp; cadence: Cadence }> = [
   { title: "Over today's limit", re: /^(₹[\d,.]+) spent of (₹[\d,.]+) — ₹0 over\. Today won't add to your Gullak\.$/, cadence: 'daily' },

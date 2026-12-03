@@ -32,6 +32,16 @@ describe('notificationStore (Seam: useNotificationStore)', () => {
     useNotificationStore.setState({ ownerUserId: null });
   });
 
+  it('removeNotifications (Clear all after Undo) keeps a message that arrived meanwhile', () => {
+    const add = (id: string) => useNotificationStore.getState().addNotification({ id, title: id, message: id, type: 'general' });
+    add('a');
+    add('b');
+    const onScreen = useNotificationStore.getState().notifications.map((n) => n.id);
+    add('late');
+    useNotificationStore.getState().removeNotifications(onScreen);
+    expect(useNotificationStore.getState().notifications.map((n) => n.id)).toEqual(['late']);
+  });
+
   describe('Slice 1: Adding Notifications & Deduplication', () => {
     it('adds notification with read=false and default timestamp', () => {
       useNotificationStore.getState().addNotification({

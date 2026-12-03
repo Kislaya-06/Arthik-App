@@ -1,4 +1,5 @@
 import { WEEK_OPTIONS } from '../money/dateKeys';
+import { formatCurrency } from './formatters';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { addDays } from 'date-fns/addDays';
@@ -57,7 +58,7 @@ export type NotificationEntry<T> =
   | { kind: 'stack'; key: string; items: T[] };
 
 /**
- * Inside one date section, 3 or more Gullak savings become ONE row ("8 savings added to your Gullak"), even with
+ * Inside one date section, 3 or more Gullak savings become ONE row (`stackCopy`), even with
  * alerts between them; it stands where the newest one was and opens to show each. Nothing is removed: every
  * notification stays in the bell, and every other type keeps its own row and order.
  */
@@ -68,6 +69,23 @@ export function stackRepeatedNotifications<T extends { id: string; type: string 
     if (!fold || !STACKABLE_TYPES.has(item.type)) return [{ kind: 'single', item }];
     return item === routine[0] ? [{ kind: 'stack', key: `stack-${item.id}`, items: routine }] : [];
   });
+}
+
+/** The folded row: "₹750 added to your Gullak" with "3 savings, 20 to 25 Nov" below. `items` are newest first. */
+export function stackCopy(items: { createdAt: string; data?: { amount?: number } }[]): { title: string; detail: string } {
+  const amounts = items.map((i) => i.data?.amount);
+  const count = `${items.length} savings`;
+  const isTotalKnown = amounts.every((a): a is number => typeof a === 'number' && a > 0);
+  const title = isTotalKnown
+    ? `${formatCurrency(amounts.reduce((sum, a) => sum + a, 0))} added to your Gullak`
+    : `${count} added to your Gullak`;
+  const last = parseISO(items[0].createdAt);
+  const first = parseISO(items[items.length - 1].createdAt);
+  if (Number.isNaN(first.getTime()) || Number.isNaN(last.getTime())) return { title, detail: count };
+  const to = format(last, 'd MMM');
+  const from = format(first, first.getMonth() === last.getMonth() ? 'd' : 'd MMM');
+  const range = format(first, 'd MMM') === to ? to : `${from} to ${to}`;
+  return { title, detail: isTotalKnown ? `${count}, ${range}` : range };
 }
 
 const DAY_WORDS: Record<string, number> = { today: 0, tonight: 0, yesterday: -1, tomorrow: 1 };

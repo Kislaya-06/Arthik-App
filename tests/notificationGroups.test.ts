@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel, datedCopy, isAlertType } from '../src/lib/notificationGroups';
+import { stackCopy, groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel, datedCopy, isAlertType } from '../src/lib/notificationGroups';
 
 // Friday 20 Nov 2026, 10:00 local (week Mon 16 – Sun 22)
 const NOW = new Date(2026, 10, 20, 10, 0, 0);
@@ -112,5 +112,25 @@ describe('datedCopy: an old message names its day', () => {
   it('only money alerts get the unread dot', () => {
     expect(['budget_warning', 'budget_exceeded', 'pure_deficit_balanced'].every(isAlertType)).toBe(true);
     expect(['savings_rollover', 'gullak_reward', 'weekly_recap', 'general'].some(isAlertType)).toBe(false);
+  });
+});
+
+describe('stackCopy: the folded Gullak row says how much', () => {
+  const at = (m: number, d: number, amount?: number) => ({ createdAt: new Date(2026, m, d, 9).toISOString(), data: { amount } });
+
+  it('adds the amounts and names the days', () => {
+    expect(stackCopy([at(10, 25, 250), at(10, 22, 100), at(10, 20, 400)])).toEqual({
+      title: '₹750 added to your Gullak',
+      detail: '3 savings, 20 to 25 Nov',
+    });
+    expect(stackCopy([at(11, 2, 1), at(10, 29, 1), at(10, 28, 1)]).detail).toBe('3 savings, 28 Nov to 2 Dec');
+    expect(stackCopy([at(10, 25, 1), at(10, 25, 1), at(10, 25, 1)]).detail).toBe('3 savings, 25 Nov');
+  });
+
+  it('never shows a partial total when one amount is unknown', () => {
+    expect(stackCopy([at(10, 25, 250), at(10, 22), at(10, 20, 400)])).toEqual({
+      title: '3 savings added to your Gullak',
+      detail: '20 to 25 Nov',
+    });
   });
 });
