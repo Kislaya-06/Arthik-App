@@ -4,6 +4,13 @@ import { isYesterday } from 'date-fns/isYesterday';
 import { parseISO } from 'date-fns/parseISO';
 import type { HistoryRow } from '../../lib/historyRows';
 
+/** 'yyyy-MM' as "December 2026". */
+export const monthTitle = (key: string): string => format(parseISO(`${key}-01`), 'MMMM yyyy');
+
+/** The header button has little room: "Dec" in this year, "Dec '25" before it. */
+export const monthShortTitle = (key: string): string =>
+  format(parseISO(`${key}-01`), key.slice(0, 4) === format(new Date(), 'yyyy') ? 'MMM' : "MMM ''yy");
+
 export const historyKeyExtractor = (row: HistoryRow): string => row.key;
 
 /** Header rows and the two item kinds are recycled separately (they look different). */

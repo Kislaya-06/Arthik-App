@@ -41,7 +41,8 @@ import {
 import { Category } from '../store/categoryStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyButton } from '../components/KeyButton';
-import { formatAmountWithCommas, formatCurrency } from '../lib/formatters';
+import { saveButtonLabel } from '../lib/saveButtonLabel';
+import { formatAmountWithCommas } from '../lib/formatters';
 import { useTheme } from '../store/themeStore';
 import { useAuthStore } from '../store/authStore';
 import { useFormKeyboard } from '../hooks/useFormKeyboard';
@@ -87,7 +88,6 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     handleSplitLayout,
     handleSplitFocus,
     handleSplitReveal,
-    setNoteOffset,
     setSplitOffset,
     showKeypad,
     hideKeypad,
@@ -109,6 +109,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     isEdit,
     isSubmitting,
     isSaveEnabled,
+    missingCategory,
     showDatePicker,
     showVaultGuard,
     setShowVaultGuard,
@@ -144,21 +145,15 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const isIncome = transactionType === 'income';
 
-  // The note and split / money-back rows sit inside the details card, so their scroll position (for the keyboard)
+  // The split / money-back rows sit inside the details card, so their scroll position (for the keyboard)
   // is the card's Y in the scroll content plus the row's Y in the card.
   const detailsYRef = useRef(0);
-  const noteRowYRef = useRef(0);
   const extrasRowYRef = useRef(0);
   const syncFieldOffsets = useCallback(() => {
-    setNoteOffset(detailsYRef.current + noteRowYRef.current);
     setSplitOffset(detailsYRef.current + extrasRowYRef.current);
-  }, [setNoteOffset, setSplitOffset]);
+  }, [setSplitOffset]);
   const handleDetailsLayout = useCallback((e: LayoutChangeEvent) => {
     detailsYRef.current = e.nativeEvent.layout.y;
-    syncFieldOffsets();
-  }, [syncFieldOffsets]);
-  const handleNoteRowLayout = useCallback((e: LayoutChangeEvent) => {
-    noteRowYRef.current = e.nativeEvent.layout.y;
     syncFieldOffsets();
   }, [syncFieldOffsets]);
   const handleExtrasRowLayout = useCallback((e: LayoutChangeEvent) => {
@@ -206,7 +201,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
   // One size always (owner, 2026-11-21): the Save button no longer shrinks while the keyboard is open.
   const buttonHeight = ControlHeight.cta;
 
-  const isButtonGreen = isSaveEnabled || isSubmitting || isMorphing || showTick;
+  // Mint means ready: not while the label still asks for a category.
+  const isButtonGreen = (isSaveEnabled && !missingCategory) || isSubmitting || isMorphing || showTick;
 
   // The button eases into mint when an amount is typed (UI-thread backgroundColor, never a per-frame Text colour).
   const saveReady = useSharedValue(isButtonGreen ? 1 : 0);
@@ -225,14 +221,8 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     borderColor: interpolateColor(saveReady.value, [0, 1], [idleBorder, readyFill]),
   }), [idleFill, readyFill, idleBorder]);
 
-  // With an amount the label says what will be saved ("Save ₹250"), like "Pay ₹250" in payment apps.
-  const saveLabel = isDivisionByZero
-    ? 'Cannot divide by 0'
-    : evaluatedAmount > 0
-    ? `${isEdit ? 'Update' : 'Save'} ${formatCurrency(evaluatedAmount)}`
-    : isEdit
-    ? (isIncome ? 'Update Transaction' : 'Update Expense')
-    : (isIncome ? 'Save Transaction' : 'Save Expense');
+  // First what is missing, then what will be saved ("Save ₹250"), like "Pay ₹250" in payment apps.
+  const saveLabel = saveButtonLabel({ amount: evaluatedAmount, isDivisionByZero, missingCategory, isEdit });
 
   const morphStyle = useAnimatedStyle(() => ({
     width: buttonFullWidth > 0
@@ -254,11 +244,10 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
       triggerErrorShake();
       return;
     }
-    const needsCategory =
-      !isSelfTransfer &&
-      !(transactionType === 'income' && moneyBack.visible && moneyBack.mode !== 'income');
-    if (needsCategory && !selectedCategoryId) {
+    if (missingCategory) {
       triggerErrorShake();
+      // The category chips can sit behind the keypad: never ask for something the user cannot see.
+      hideKeypad();
     }
     try {
       await handleSave(async () => {
@@ -315,11 +304,11 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
       tickScale.value = 0.88;
       tickOpacity.value = 0;
     }
-  }, [isSaveEnabled, triggerErrorShake, handleSave, hideKeypad, morph, tickScale, tickOpacity]);
+  }, [isSaveEnabled, missingCategory, triggerErrorShake, handleSave, hideKeypad, morph, tickScale, tickOpacity]);
 
   // Keypad & Save Button Reanimated styles
   const keypadAnimatedStyle = useAnimatedStyle(() => ({
-    height: interpolate(keypad.value, [0, 1], [0, 258], Extrapolation.CLAMP),
+    height: interpolate(keypad.value, [0, 1], [0, 236], Extrapolation.CLAMP),
     opacity: interpolate(keypad.value, [0, 0.4, 1], [0, 0.6, 1], Extrapolation.CLAMP),
     transform: [{ translateY: interpolate(keypad.value, [0, 1], [30, 0], Extrapolation.CLAMP) }],
   }));
@@ -501,7 +490,73 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
           <BudgetLeftText typedAmount={isDivisionByZero ? 0 : evaluatedAmount} date={selectedDate} />
         )}
 
-      {/* ── Scrollable Section (Category, Note, Date, Payment) ── */}
+        {/* The note is the entry's name in every list, so it sits with the amount, above the keypad (owner, 3 Dec 2026). */}
+        <View style={[styles.noteField, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
+          <PenLine size={16} color={colors.textSecondary} />
+          <TextInput
+            ref={noteInputRef}
+            value={note}
+            onChangeText={handleNoteChange}
+            maxLength={MAX_NOTE_CHARS}
+            placeholder="Add a note (optional)"
+            placeholderTextColor={colors.textMuted}
+            keyboardAppearance={isDark ? 'dark' : 'light'}
+            style={[styles.noteInput, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}
+            returnKeyType="done"
+            onSubmitEditing={() => Keyboard.dismiss()}
+            accessibilityLabel="Note"
+            onFocus={() => {
+              setIsNoteFocused(true);
+              handleNoteFocus();
+            }}
+            onBlur={() => {
+              setIsNoteFocused(false);
+              handleNoteBlur();
+            }}
+          />
+          {note.length > 0 ? (
+            <Text
+              accessibilityLabel={`${countWords(note)} of ${MAX_NOTE_WORDS} words`}
+              style={[
+                styles.noteCounterText,
+                {
+                  color:
+                    countWords(note) >= MAX_NOTE_WORDS || note.length >= MAX_NOTE_CHARS
+                      ? colors.coralText
+                      : colors.textMuted,
+                  fontFamily: FontFamily.semibold,
+                },
+              ]}
+            >
+              {countWords(note)}/{MAX_NOTE_WORDS}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Recent notes to reuse, right under the note while it has focus */}
+        {showSuggestions && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="always"
+            style={styles.suggestionsScroll}
+            contentContainerStyle={styles.suggestionsList}
+          >
+            {noteSuggestions.map((suggestion) => (
+              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+                key={suggestion}
+                onPress={() => handleSelectNoteSuggestion(suggestion)}
+                style={[styles.suggestionChip, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}
+              >
+                <Text style={[styles.suggestionText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
+                  {suggestion}
+                </Text>
+              </PressableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
+      {/* ── Scrollable Section (Category, Payment, Date) ── */}
       <ScrollView
         ref={scrollRef}
         style={styles.scrollSection}
@@ -669,78 +724,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
               onNeedNote={() => noteInputRef.current?.focus()}
             />
           )}
-
-          {/* Note: the text field IS the row (no separate label) */}
-          <FormRow
-            icon={PenLine}
-            onLayout={handleNoteRowLayout}
-            middle={
-              <TextInput
-                ref={noteInputRef}
-                value={note}
-                onChangeText={handleNoteChange}
-                maxLength={MAX_NOTE_CHARS}
-                placeholder="Add a note (optional)"
-                placeholderTextColor={colors.textMuted}
-                keyboardAppearance={isDark ? 'dark' : 'light'}
-                style={[styles.noteInput, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                accessibilityLabel="Note"
-                onFocus={() => {
-                  setIsNoteFocused(true);
-                  handleNoteFocus();
-                }}
-                onBlur={() => {
-                  setIsNoteFocused(false);
-                  handleNoteBlur();
-                }}
-              />
-            }
-            right={
-              note.length > 0 ? (
-                <Text
-                  accessibilityLabel={`${countWords(note)} of ${MAX_NOTE_WORDS} words`}
-                  style={[
-                    styles.noteCounterText,
-                    {
-                      color:
-                        countWords(note) >= MAX_NOTE_WORDS || note.length >= MAX_NOTE_CHARS
-                          ? colors.coralText
-                          : colors.textMuted,
-                      fontFamily: FontFamily.semibold,
-                    },
-                  ]}
-                >
-                  {countWords(note)}/{MAX_NOTE_WORDS}
-                </Text>
-              ) : null
-            }
-          />
         </FormGroup>
-
-        {/* Recent notes to reuse, right under the note row while it has focus */}
-        {showSuggestions && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="always"
-            style={styles.suggestionsScroll}
-            contentContainerStyle={styles.suggestionsList}
-          >
-            {noteSuggestions.map((suggestion) => (
-              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                key={suggestion}
-                onPress={() => handleSelectNoteSuggestion(suggestion)}
-                style={[styles.suggestionChip, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}
-              >
-                <Text style={[styles.suggestionText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                  {suggestion}
-                </Text>
-              </PressableOpacity>
-            ))}
-          </ScrollView>
-        )}
 
         {/* Dynamic Backdated Spending Notice (FIN-01 / UX Transparency) */}
         {backdatedSpendingNotice && (
@@ -854,7 +838,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
               {KEYPAD_ROWS.map((row, rIdx) => (
                 <View key={rIdx} style={styles.keypadRow}>
                   {row.map((item) => (
-                    <KeyButton key={item} item={item} onPress={handleKeyPress} />
+                    <KeyButton key={item} item={item} onPress={handleKeyPress} height={48} />
                   ))}
                 </View>
               ))}
@@ -891,7 +875,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
             ]}
           >
             <Pressable
-              accessibilityRole="button" accessibilityLabel="Save transaction" accessibilityState={{ disabled: isSubmitting || isMorphing, busy: isSubmitting }}
+              accessibilityRole="button" accessibilityLabel="Save transaction" accessibilityHint={saveLabel} accessibilityState={{ disabled: isSubmitting || isMorphing, busy: isSubmitting }}
               disabled={isSubmitting || isMorphing}
               onPress={onSavePress}
               style={({ pressed }) => [

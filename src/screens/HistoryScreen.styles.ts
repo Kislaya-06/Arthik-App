@@ -20,19 +20,22 @@ export const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    // Same header height as Home and Insights, so tab content starts at the same y (no jump).
-    minHeight: 57,
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: Spacing.block,
     marginBottom: Spacing.block,
   },
   headerTitle: {
+    flexShrink: 1,
+    marginRight: Spacing.element,
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,
   },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.element,
   },
   searchButton: {
@@ -105,6 +108,25 @@ export const styles = StyleSheet.create({
   sectionTotal: {
     fontSize: FontSize.caption,
     flexShrink: 0,
+  },
+  monthButton: {
+    height: ControlHeight.compact,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.micro,
+    paddingHorizontal: Spacing.group,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+  },
+  monthButtonText: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+  },
+  resultLine: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   emptyContainer: {
     flex: 1,

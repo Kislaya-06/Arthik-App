@@ -276,13 +276,13 @@ describe('Pure Mode Hero Card Engine (when isBudgetModeEnabled is false)', () =>
       expect(s.indexOf('styles.captionRow')).toBeLessThan(s.indexOf('styles.metricsRow'));
     });
 
-    it('Pure Mode keeps its title, signed Inflow / Outflow, 32px amount and white ring', () => {
+    it('Pure Mode shares the Budget card look: one amount size, one column style, one ring', () => {
       expect(s).toContain('budgetCopy ? budgetCopy.title : pureMetrics.title');
-      expect(s).toContain('`+${formatCurrency(pureMetrics.inflow)}`');
-      expect(s).toContain('`−${formatCurrency(pureMetrics.outflow)}`');
-      expect(s).toMatch(/primaryAmount: \{\s*fontSize: 32/);
-      expect(s).toContain("isBudgetModeEnabled ? 'spent' : 'SPENT'");
-      expect(s).toContain("isBudgetModeEnabled ? 'transparent' : 'rgba(255, 255, 255, 0.92)'");
+      expect(s).toContain("{ label: 'Inflow', amount: pureMetrics.inflow }, { label: 'Outflow', amount: pureMetrics.outflow }");
+      expect(s).toMatch(/primaryAmount: \{\s*fontSize: 40/);
+      expect(s).toContain('label="spent"');
+      expect(s).toContain('baseColor="transparent"');
+      expect(s).not.toContain('SPENT');
     });
   });
 });

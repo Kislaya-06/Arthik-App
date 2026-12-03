@@ -15,8 +15,8 @@ export const styles = StyleSheet.create({
   // Header
   headerRow: {
     flexDirection: 'row',
-    // Same header height as Home and Insights, so tab content starts at the same y (no jump).
-    minHeight: 57,
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.block,

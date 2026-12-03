@@ -38,6 +38,8 @@ import { AppButton } from '../components/ui/AppButton';
 import { WhyLoggedCard } from '../components/autolog/WhyLoggedCard';
 import { TransferDetailCard } from '../components/transfer/TransferDetailCard';
 import { ExpenseFundingCard } from '../components/ExpenseFundingCard';
+import { MoreFromNameCard } from '../components/MoreFromNameCard';
+import { moreFromName } from '../lib/moreFromName';
 import { calculateExpenseFunding } from '../lib/transactionFunding';
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
@@ -108,6 +110,8 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     if (people.length === 0 && !canRefund) return null;
     return { match: match || null };
   }, [expense, expenses]);
+
+  const more = useMemo(() => (expense ? moreFromName(expense, expenses) : null), [expense, expenses]);
 
   if (!expense) {
     return (
@@ -266,7 +270,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     ...(timeLabel ? [{ label: 'Time', value: timeLabel, icon: Clock }] : []),
     { label: isIncome ? 'Added via' : 'Paid via', value: paymentLabel, icon: PaymentIcon },
   ];
-  // In Budget Mode the Funding Source card says where an expense was paid from, so the row is only for the other cases.
+  // In Budget Mode the funding card says where an expense was paid from, so the row is only for the other cases.
   const showSource = !!fundingInfo && !isRecoveryClass(expense) && !(isBudgetModeEnabled && !fundingInfo.isIncome && !fundingInfo.isTransfer);
 
   return (
@@ -452,6 +456,15 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               accessibilityLabel="Delete transaction"
             />
           </View>
+
+          {more && note ? (
+            <MoreFromNameCard
+              name={note}
+              more={more}
+              categories={categories}
+              onOpen={(id) => navigation.push('ExpenseDetail', { expenseId: id })}
+            />
+          ) : null}
 
         </ScrollView>
       </View>

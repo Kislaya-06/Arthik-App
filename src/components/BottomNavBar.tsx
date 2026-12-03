@@ -7,17 +7,10 @@ import {
   Animated,
   Easing,
   useAnimatedValue,
+  type ViewStyle,
+  PixelRatio,
 } from 'react-native';
-import Reanimated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  interpolate,
-  interpolateColor,
-  Easing as REasing,
-  Extrapolation,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Reanimated, { cubicBezier } from 'react-native-reanimated';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import Home from 'lucide-react-native/icons/house';
@@ -33,6 +26,8 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useNavBarMetrics } from '../hooks/useNavBarMetrics';
 import {
   NAV_LABEL_MAX_FONT_SCALE,
+  NAV_LABEL_FONT_SIZE,
+  navLabelScale,
   NAV_PURE_FAB_GAP,
   NAV_PURE_FAB_INNER,
   NAV_PURE_FAB_SIZE,
@@ -46,19 +41,28 @@ import { recentRepeatables } from '../lib/quickAdd';
 import { RepeatEntrySheet } from './RepeatEntrySheet';
 import { TourTarget } from './tour/TourTarget';
 
+// Tab capsule motion is a CSS transition, never useAnimatedStyle: the resting look must live in React props.
+// Reanimated 4.5 copies settled useAnimatedStyle values back into React state only if the JS thread is free
+// 1-2s after the animation; a busy tab mount missed it and an old capsule stayed lit.
+const CAPSULE_MS = 180;
+const CAPSULE_EASING = cubicBezier(0.33, 1, 0.68, 1);
+const capsuleTransition = (property: (keyof ViewStyle)[], reduceMotion: boolean) => ({
+  transitionProperty: property,
+  transitionDuration: reduceMotion ? 0 : CAPSULE_MS,
+  transitionTimingFunction: CAPSULE_EASING,
+});
+
 // ─── Dual-Layer Cross-Fading Icon ───────────────────────────────────────────
 const AnimatedIcon = ({
   icon: Icon,
-  progress,
+  active,
+  reduceMotion,
 }: {
   icon: any;
-  progress: SharedValue<number>;
+  active: boolean;
+  reduceMotion: boolean;
 }) => {
   const { colors } = useTheme();
-
-  const activeIconStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-  }));
 
   return (
     <View style={styles.iconWrapper}>
@@ -67,7 +71,7 @@ const AnimatedIcon = ({
         <Icon size={20} color={colors.navBarIcon} />
       </View>
       {/* Active Icon layer (Mint Green) */}
-      <Reanimated.View style={[styles.iconLayer, activeIconStyle]}>
+      <Reanimated.View style={[styles.iconLayer, { opacity: active ? 1 : 0 }, capsuleTransition(['opacity'], reduceMotion)]}>
         <Icon size={20} color={colors.mintGreen} />
       </Reanimated.View>
     </View>
@@ -101,19 +105,7 @@ const CapsuleTabItem = React.memo<CapsuleTabItemProps>(({
 }) => {
   const { isDark } = useTheme();
   const reduceMotion = useReduceMotion();
-  const progress = useSharedValue(active ? 1 : 0);
   const pressScale = useAnimatedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      progress.value = active ? 1 : 0;
-      return;
-    }
-    progress.value = withTiming(active ? 1 : 0, {
-      duration: 180,
-      easing: REasing.out(REasing.cubic),
-    });
-  }, [active, progress, reduceMotion]);
 
   const handlePressIn = () => {
     if (reduceMotion) return;
@@ -138,23 +130,29 @@ const CapsuleTabItem = React.memo<CapsuleTabItemProps>(({
   const activeBg = isDark ? 'rgba(184, 224, 200, 0.16)' : 'rgba(184, 224, 200, 0.22)';
   const activeBorder = isDark ? 'rgba(184, 224, 200, 0.3)' : 'rgba(184, 224, 200, 0.35)';
 
-  const capsuleStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], ['rgba(184, 224, 200, 0)', activeBg]),
-    borderColor: interpolateColor(progress.value, [0, 1], ['rgba(184, 224, 200, 0)', activeBorder]),
-    paddingHorizontal: interpolate(progress.value, [0, 1], [7, 11], Extrapolation.CLAMP),
-  }), [activeBg, activeBorder]);
+  const labelScale = navLabelScale(labelMax, PixelRatio.getFontScale());
+  const showLabel = active && labelScale > 0;
 
-  const labelStyle = useAnimatedStyle(() => ({
-    maxWidth: interpolate(progress.value, [0, 1], [0, labelMax], Extrapolation.CLAMP),
-    opacity: interpolate(progress.value, [0, 0.35, 1], [0, 0, 1], Extrapolation.CLAMP),
-    marginLeft: interpolate(progress.value, [0, 1], [0, 5], Extrapolation.CLAMP),
-  }), [labelMax]);
+  const capsuleStyle = {
+    backgroundColor: active ? activeBg : 'rgba(184, 224, 200, 0)',
+    borderColor: active ? activeBorder : 'rgba(184, 224, 200, 0)',
+    paddingHorizontal: active ? 11 : 7,
+    ...capsuleTransition(['backgroundColor', 'borderColor', 'paddingHorizontal'], reduceMotion),
+  };
 
-  const wrapperStyle = useAnimatedStyle(() =>
-    activeMarginRight
-      ? { marginRight: interpolate(progress.value, [0, 1], [0, activeMarginRight], Extrapolation.CLAMP) }
-      : {}
-  , [activeMarginRight]);
+  const labelStyle = {
+    maxWidth: showLabel ? labelMax : 0,
+    opacity: showLabel ? 1 : 0,
+    marginLeft: showLabel ? 5 : 0,
+    ...capsuleTransition(['maxWidth', 'opacity', 'marginLeft'], reduceMotion),
+    // The text fades in a beat after the capsule starts to open.
+    transitionDelay: [0, active && !reduceMotion ? 60 : 0, 0],
+    transitionDuration: reduceMotion ? 0 : [CAPSULE_MS, 120, CAPSULE_MS],
+  };
+
+  const wrapperStyle = activeMarginRight
+    ? { marginRight: active ? activeMarginRight : 0, ...capsuleTransition(['marginRight'], reduceMotion) }
+    : null;
 
   return (
     <ReanimatedPressable
@@ -178,7 +176,7 @@ const CapsuleTabItem = React.memo<CapsuleTabItemProps>(({
             capsuleStyle,
           ]}
         >
-          <AnimatedIcon icon={icon} progress={progress} />
+          <AnimatedIcon icon={icon} active={active} reduceMotion={reduceMotion} />
 
           <Reanimated.View
             style={[
@@ -197,6 +195,7 @@ const CapsuleTabItem = React.memo<CapsuleTabItemProps>(({
               style={[
                 styles.tabLabel,
                 { color: '#FFFFFF' },
+                labelScale > 0 && labelScale < 1 && { fontSize: NAV_LABEL_FONT_SIZE * labelScale },
               ]}
             >
               {label}

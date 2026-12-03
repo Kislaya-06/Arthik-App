@@ -583,22 +583,28 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
   }, []);
 
   // ─── Save / Update ────────────────────────────────────────────────────────
+  const selfTransferNow = !isEdit && isSelfTransfer;
+  // Income needs a category too (TXN-002 / CAT-004), except money that came back (it has no category, SPL-003),
+  // a self transfer, and an edited row that is not a normal income (money back / transfer keep no category).
+  const editedRow = isEdit && expenseId ? expenses.find((e) => e.id === expenseId) : undefined;
+  const editedClass = editedRow?.transaction_class ?? 'normal';
+  const incomeNeedsCategory =
+    transactionType === 'income' &&
+    !selfTransferNow &&
+    !(moneyBackVisible && moneyBackMode !== 'income') &&
+    (!isEdit || editedClass === 'normal');
+  /** The same rule `handleSave` stops on, so the Save button can say it first. */
+  const missingCategory =
+    transactionType === 'income'
+      ? incomeNeedsCategory && !isSelectedCategoryValid
+      : !selfTransferNow && !selectedCategoryId;
+
   const handleSave = async (onSuccess?: () => Promise<void> | void) => {
     if (isSubmitting || isDivisionByZero) return;
 
     const numAmount = evaluatedAmount;
     if (numAmount <= 0) return;
 
-    const selfTransferNow = !isEdit && isSelfTransfer;
-    // Income needs a category too (TXN-002 / CAT-004), except money that came back (it has no category, SPL-003),
-    // a self transfer, and an edited row that is not a normal income (money back / transfer keep no category).
-    const editedRow = isEdit && expenseId ? expenses.find((e) => e.id === expenseId) : undefined;
-    const editedClass = editedRow?.transaction_class ?? 'normal';
-    const incomeNeedsCategory =
-      transactionType === 'income' &&
-      !selfTransferNow &&
-      !(moneyBackVisible && moneyBackMode !== 'income') &&
-      (!isEdit || editedClass === 'normal');
     let categoryIdToSave =
       transactionType === 'income'
         ? incomeNeedsCategory && isSelectedCategoryValid
@@ -994,6 +1000,7 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
     isEdit,
     isSubmitting,
     isSaveEnabled,
+    missingCategory,
     showDatePicker,
     showVaultGuard,
     setShowVaultGuard,

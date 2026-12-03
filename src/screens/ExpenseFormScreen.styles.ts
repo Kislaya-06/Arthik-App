@@ -15,7 +15,7 @@ export const styles = StyleSheet.create({
   },
   amountContainer: {
     alignItems: 'center',
-    marginTop: Spacing.block,
+    marginTop: Spacing.element,
   },
   expressionText: {
     fontSize: FontSize.body,
@@ -41,7 +41,7 @@ export const styles = StyleSheet.create({
   },
   scrollSection: {
     flex: 1,
-    marginTop: Spacing.surface,
+    marginTop: Spacing.group,
   },
   scrollContent: {
     paddingBottom: Spacing.section,
@@ -157,16 +157,30 @@ export const styles = StyleSheet.create({
     lineHeight: LineHeight.body,
     fontFamily: FontFamily.medium,
   },
+  noteField: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.element,
+    height: ControlHeight.compact,
+    maxWidth: '88%',
+    marginTop: Spacing.element,
+    paddingHorizontal: Spacing.group,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+  },
   noteInput: {
-    flex: 1,
-    minHeight: 40,
-    fontSize: FontSize.body,
+    minWidth: 150,
+    flexShrink: 1,
+    height: ControlHeight.compact,
+    fontSize: FontSize.bodySmall,
     padding: 0,
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
   suggestionsScroll: {
-    marginTop: Spacing.group,
+    flexGrow: 0,
+    marginTop: Spacing.element,
   },
   suggestionsList: {
     flexDirection: 'row',
@@ -229,7 +243,7 @@ export const styles = StyleSheet.create({
   },
   keypadGrid: {
     flexDirection: 'column',
-    gap: 10,
+    gap: Spacing.element,
   },
   keypadRow: {
     flexDirection: 'row',

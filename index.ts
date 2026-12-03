@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Must stay above App: patches Reanimated before the first animated view mounts.
+import './src/lib/reanimatedSettledSync';
 import App from './App';
 // Automatic Logging: defines the background + headless tasks. Must run at startup (global scope).
 import './src/features/autoLog/background';

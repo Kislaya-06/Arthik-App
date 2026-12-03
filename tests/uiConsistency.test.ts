@@ -318,7 +318,9 @@ describe('Add Transaction details are one inset grouped card (FormGroup / FormRo
     const screen = read('src/screens/ExpenseFormScreen.tsx');
     expect(screen.match(/<FormGroup\b/g)).toHaveLength(1);
     expect(screen).toContain('title="Date"');
-    expect(screen).toContain('icon={PenLine}');
+    // The note sits right under the amount, not in the card (owner, 2026-12-03).
+    expect(screen).toContain('<PenLine');
+    expect(screen.indexOf('<PenLine')).toBeLessThan(screen.indexOf('<FormGroup'));
     expect(screen).toContain("{isIncome ? 'Added via' : 'Paid via'}");
     // What is this money? comes before the category (it decides whether a category is needed).
     expect(screen.indexOf('<MoneyBackExtras')).toBeLessThan(screen.indexOf('Category Selector'));

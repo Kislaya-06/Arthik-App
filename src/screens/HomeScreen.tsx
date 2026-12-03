@@ -61,7 +61,7 @@ import { isIncomeTransaction } from '../lib/transactionUtils';
 import { getDisplayName } from '../lib/profileUtils';
 import { useTheme } from '../store/themeStore';
 import { BouncyFilterToggle } from '../components/BouncyFilterToggle';
-import { FontFamily } from '../config/theme';
+import { FontFamily, Spacing } from '../config/theme';
 import { perfMark, perfSummary } from '../lib/perfMarks';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles } from './HomeScreen.styles';
@@ -300,16 +300,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     [profile, user?.user_metadata, user?.email]
   );
 
-  const nameFontSize = useMemo(() => {
-    const len = displayName.length;
-    // Three header buttons (Ledger, Notifications, Profile) leave a little less room for the name.
-    if (len <= 7) return 34;
-    if (len <= 10) return 28;
-    if (len <= 13) return 24;
-    if (len <= 17) return 22;
-    return 19;
-  }, [displayName]);
-
   // Dot on the Ledger button while someone still owes money (SPL-002).
   const hasUnsettledSplits = useMemo(() => hasUnsettledSplitExpenses(expenses), [expenses]);
 
@@ -490,27 +480,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <View
         style={[
           styles.topSection,
-          { paddingTop: insets.top + 10 },
+          { paddingTop: insets.top + Spacing.block },
         ]}
       >
         {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerGreeting}>
-            <Text style={[styles.helloText, { color: colors.textSecondary }]}>Hello</Text>
             <Text
-              style={[
-                styles.nameText,
-                {
-                  color: colors.textPrimary,
-                  fontSize: nameFontSize,
-                  lineHeight: Math.round(nameFontSize * 1.2),
-                },
-              ]}
+              accessibilityRole="header"
+              style={[styles.nameText, { color: colors.textPrimary }]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={0.6}
             >
-              {displayName}
+              Hi, {displayName}
             </Text>
           </View>
           <View style={styles.headerActions}>

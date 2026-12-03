@@ -6,11 +6,11 @@ describe('OPT-10: BottomNavBar Reanimated Tab Capsule Parity', () => {
   const navBarPath = path.resolve(__dirname, '../src/components/BottomNavBar.tsx');
   const source = fs.readFileSync(navBarPath, 'utf8');
 
-  it('imports Reanimated primitives for UI-thread animation', () => {
+  // A useAnimatedStyle capsule stayed lit after a busy JS thread: its resting look must come from React props.
+  it('animates the capsule with CSS transitions, never useAnimatedStyle', () => {
     expect(source).toMatch(/from 'react-native-reanimated'/);
-    expect(source).toMatch(/useSharedValue/);
-    expect(source).toMatch(/useAnimatedStyle/);
-    expect(source).toMatch(/interpolateColor/);
+    expect(source).not.toMatch(/useAnimatedStyle\(|useSharedValue\(/);
+    expect(source).toContain('transitionProperty: property');
   });
 
   it('completely eliminates useNativeDriver: false from CapsuleTabItem', () => {
@@ -23,11 +23,12 @@ describe('OPT-10: BottomNavBar Reanimated Tab Capsule Parity', () => {
   });
 
   it('uses 180ms out-cubic timing for active capsule transitions', () => {
-    expect(source).toMatch(/withTiming\(\s*active \? 1 : 0,\s*\{\s*duration:\s*180,\s*easing:\s*REasing\.out\(REasing\.cubic\)/);
+    expect(source).toContain('const CAPSULE_MS = 180;');
+    expect(source).toContain('cubicBezier(0.33, 1, 0.68, 1)');
   });
 
-  it('preserves exact capsule padding and margin interpolation ranges', () => {
-    expect(source).toContain('paddingHorizontal: interpolate(progress.value, [0, 1], [7, 11], Extrapolation.CLAMP)');
-    expect(source).toContain('marginLeft: interpolate(progress.value, [0, 1], [0, 5], Extrapolation.CLAMP)');
+  it('preserves exact capsule padding and margin values', () => {
+    expect(source).toContain('paddingHorizontal: active ? 11 : 7');
+    expect(source).toContain('marginLeft: showLabel ? 5 : 0');
   });
 });

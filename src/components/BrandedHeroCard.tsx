@@ -235,6 +235,10 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
     [isBudgetModeEnabled, activeFilter, effectivePrimaryAmount, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary]
   );
 
+  const columns = budgetCopy
+    ? budgetCopy.columns
+    : [{ label: 'Inflow', amount: pureMetrics.inflow }, { label: 'Outflow', amount: pureMetrics.outflow }];
+
   // Curated Card Colors (Mint Green signature card)
   // Contrast: Dark Navy typography on Mint Green (#B8E0C8) provides 9.8:1 AAA contrast
   const mintBase = colors.mintGreen; // #B8E0C8
@@ -257,11 +261,10 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   // native thread) whenever the value changes. Numbers render statically on screen entry without focus delay.
   const innerWidth = Math.max(0, (dimensions.width || DEFAULT_WIDTH) - 36); // cardInner: paddingHorizontal 18 x 2
   const metricAmountMaxWidth = Math.max(0, innerWidth / 2 - 30); // half the card minus (trend chip 24 + gap 6)
-  // Budget Mode: dark red, readable on mint in every theme (colors.danger is pale on Dark / AMOLED).
-  const overColor = isBudgetModeEnabled ? '#991B1B' : colors.danger;
+  // Dark red, readable on mint in every theme (colors.danger is pale on Dark / AMOLED).
+  const overColor = '#991B1B';
   const primaryAmountStyle = StyleSheet.flatten([
     styles.primaryAmount,
-    isBudgetModeEnabled && styles.primaryAmountBudget,
     { color: effectiveIsOver ? overColor : textColorPrimary },
   ]);
   const metricAmountStyle = StyleSheet.flatten([styles.metricAmount, { color: textColorPrimary }]);
@@ -367,13 +370,11 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
             ) : null}
           </View>
 
-          {/* ── Inflow & Outflow / Net Footer Row ── */}
-          {budgetCopy ? (
-            /* Budget Mode: what the big number is made of. No + / - signs: the labels say it. */
-            <View style={[styles.metricsRow, styles.metricsRowBudget]}>
-              {budgetCopy.columns.map((col, i) => (
-                <View key={i} style={styles.metricCol}>
-                  <Text style={[styles.metricColLabel, styles.metricColLabelBudget]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+          {/* What the big number is made of, same row in both modes. No + / - signs: the labels say it. */}
+          <View style={styles.metricsRow}>
+              {columns.map((col) => (
+                <View key={col.label} style={styles.metricCol}>
+                  <Text style={styles.metricColLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {col.label}
                   </Text>
                   <View style={styles.metricAmountRow}>
@@ -386,37 +387,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                   </View>
                 </View>
               ))}
-            </View>
-          ) : (
-            /* Pure Mode: 2-Column Footer Row (Inflow +₹, Outflow −₹) */
-            <View style={styles.metricsRow}>
-              {/* Inflow Column */}
-              <View style={styles.metricCol}>
-                <Text style={styles.metricColLabel}>Inflow</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`+${formatCurrency(pureMetrics.inflow)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
-                </View>
-              </View>
-
-              {/* Outflow Column */}
-              <View style={styles.metricCol}>
-                <Text style={styles.metricColLabel}>Outflow</Text>
-                <View style={styles.metricAmountRow}>
-                  <RollingText
-                    text={`−${formatCurrency(pureMetrics.outflow)}`}
-                    style={metricAmountStyle}
-                    fitWidth={metricAmountMaxWidth}
-                    minScale={0.6}
-                  />
-                </View>
-              </View>
-            </View>
-          )}
+          </View>
 
           {/* Daily Gullak Rollover Strip (Budget mode only) */}
           {budgetCopy?.strip ? (
@@ -430,7 +401,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                 text={budgetCopy.strip}
                 style={StyleSheet.flatten([styles.rolloverTextFont, { color: textColorPrimary }])}
                 containerStyle={styles.rolloverText}
-                fitWidth={Math.max(0, innerWidth - 70)}
+                fitWidth={Math.max(0, (dimensions.width || DEFAULT_WIDTH) - 32 - 46) /* card padding; icon, gaps, chevron */}
                 minScale={0.8}
               />
               <ChevronRight size={14} color={textColorSecondary} />
@@ -464,12 +435,12 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
             spent={ringSpent}
             total={isBudgetModeEnabled ? totalAvailable : pureMetrics.inflow}
             colors={colors}
-            trackColor={isBudgetModeEnabled ? 'rgba(26, 43, 76, 0.14)' : 'rgba(255, 255, 255, 0.65)'}
-            baseColor={isBudgetModeEnabled ? 'transparent' : 'rgba(255, 255, 255, 0.92)'}
-            label={isBudgetModeEnabled ? 'spent' : 'SPENT'}
+            trackColor="rgba(26, 43, 76, 0.14)"
+            baseColor="transparent"
+            label="spent"
             spentColor={effectiveIsOver ? '#EF4444' : '#E05A47'}
             overflowColor="#991B1B"
-            textColor={effectiveIsOver ? (isBudgetModeEnabled ? overColor : '#EF4444') : textColorPrimary}
+            textColor={effectiveIsOver ? overColor : textColorPrimary}
             subtextColor={textColorSecondary}
             triggerKey={activeFilter}
           />
@@ -519,16 +490,12 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   primaryAmount: {
-    fontSize: 32,
+    fontSize: 40,
+    letterSpacing: amountTracking(40),
     fontFamily: FontFamily.bold,
     marginTop: 0,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
-  },
-  // Budget Mode only: the amount is the one thing to read first.
-  primaryAmountBudget: {
-    fontSize: 40,
-    letterSpacing: amountTracking(40),
   },
   // Plain text, not a box: it is information, not a control.
   captionRow: {
@@ -543,33 +510,21 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     flexShrink: 1,
   },
-  // Inflow & Outflow unboxed layout matching user reference
   metricsRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginTop: Spacing.group,
-  },
-  metricsRowBudget: {
     marginTop: 20,
   },
   metricCol: {
     flex: 1,
     minWidth: 0,
   },
-  pureMetricCol: {
-    flex: 1,
-    minWidth: 0,
-  },
   metricColLabel: {
-    fontSize: 12,
-    fontFamily: FontFamily.medium,
-    color: 'rgba(26, 43, 76, 0.70)',
-    marginBottom: 2,
-  },
-  metricColLabelBudget: {
     fontSize: 13,
+    fontFamily: FontFamily.medium,
     color: 'rgba(26, 43, 76, 0.82)',
+    marginBottom: 2,
   },
   metricAmountRow: {
     flexDirection: 'row',
@@ -578,12 +533,6 @@ const styles = StyleSheet.create({
   },
   metricAmount: {
     fontSize: 18,
-    fontFamily: FontFamily.semibold,
-    includeFontPadding: false,
-    fontVariant: ['tabular-nums'],
-  },
-  pureMetricAmount: {
-    fontSize: 16,
     fontFamily: FontFamily.semibold,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],

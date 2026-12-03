@@ -13,8 +13,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // Same height as Home's greeting row, so the period pill sits at the same y on both tabs (no jump).
-    minHeight: 57,
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     marginBottom: Spacing.block,
   },
   periodSwitch: { marginBottom: Spacing.block },

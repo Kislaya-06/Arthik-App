@@ -1,6 +1,7 @@
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { subDays } from 'date-fns/subDays';
+import { formatCurrency } from './formatters';
 import type { Expense } from '../store/expense/types';
 import type { GullakDeposit } from '../store/dailyBudgetStore';
 
@@ -49,10 +50,42 @@ export function buildHeaderRowIndexes(sections: readonly HistorySection[]): numb
   return out;
 }
 
+/** Months that have entries, in list order, with how many entries each has. `key` is 'yyyy-MM'. */
+export function historyMonths(sections: readonly HistorySection[]): { key: string; count: number }[] {
+  const out: { key: string; count: number }[] = [];
+  for (const section of sections) {
+    const key = section.dateStr.slice(0, 7);
+    const last = out[out.length - 1];
+    if (last?.key === key) last.count += section.data.length;
+    else out.push({ key, count: section.data.length });
+  }
+  return out;
+}
+
+/** The day to scroll to for a month: its first day in list order (newest or oldest first). -1 = no such month. */
+export const monthSectionIndex = (sections: readonly HistorySection[], monthKey: string): number =>
+  sections.findIndex((s) => s.dateStr.startsWith(monthKey));
+
+/** The line above a search or filter result. The money is the sum of the day headings, never a second rule. */
+export function historyResultLine(sections: readonly HistorySection[]): string {
+  let count = 0;
+  let spent = 0;
+  let income = 0;
+  for (const s of sections) {
+    count += s.data.length;
+    spent += s.totalSpent;
+    income += s.totalIncome;
+  }
+  const parts = [`${count} ${count === 1 ? 'entry' : 'entries'}`];
+  if (spent > 0) parts.push(`${formatCurrency(spent)} spent`);
+  if (income > 0) parts.push(`${formatCurrency(income)} added`);
+  return parts.join(', ');
+}
+
 /**
- * Right-hand line of a History row. The day heading already names the date, so the row shows the time
- * it was logged, but only when it was logged on that same day (a back-dated entry's log time is not when
- * the money moved, so it shows nothing).
+ * When a History row was logged. The day heading already names the date, so the row shows only the time,
+ * and only when it was logged on that same day (a back-dated entry's log time is not when the money moved,
+ * so it shows nothing).
  */
 export function historyRowTimeLabel(expenseDate: string, createdAt: string | null | undefined): string {
   if (!createdAt) return '';

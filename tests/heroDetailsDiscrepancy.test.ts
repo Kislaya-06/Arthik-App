@@ -128,7 +128,7 @@ describe('HeroDetailsSheet All-time Money In unspent reproduction & resolution',
     expect(inGullakNow).toBe(271.28);
 
     const budgetRows = d.sections.find((s) => s.id === 'budget')!.rows;
-    const budgetLeft = budgetRows.find((r) => r.id === 'left')!.amount;
+    const budgetLeft = budgetRows.find((r) => r.id === 'left')?.amount ?? 0; // a ₹0 row is hidden
     expect(budgetLeft).toBe(0);
 
     // Full reconciliation: Budget left (0) + Gullak now (271.28) + Still unspent (100.00) = 371.28 (Total Remaining Balance)

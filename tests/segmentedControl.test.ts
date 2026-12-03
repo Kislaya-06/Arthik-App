@@ -271,10 +271,14 @@ describe('SegmentedControl Touch Reliability & Selection Invariant (Seam: src/co
     const dailyRendered = dailyItem.type(dailyItem.props);
     const weeklyRendered = weeklyItem.type(weeklyItem.props);
 
-    // OptionItem -> Pressable -> Animated.View -> [optional badge, labelRow] -> labelRow.children[1] = Animated.Text
-    const dailyLabelRow = dailyRendered.props.children.props.children[1];
+    // OptionItem -> Pressable -> Animated.View -> [optional badge, LabelLayers] -> first labelRow.children[1] = Text
+    const labelRowOf = (rendered: any) => {
+      const layers = rendered.props.children.props.children[1];
+      return layers.type(layers.props).props.children[0];
+    };
+    const dailyLabelRow = labelRowOf(dailyRendered);
     const dailyText = dailyLabelRow.props.children[1];
-    const weeklyLabelRow = weeklyRendered.props.children.props.children[1];
+    const weeklyLabelRow = labelRowOf(weeklyRendered);
     const weeklyText = weeklyLabelRow.props.children[1];
 
     const dailyFont = dailyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;

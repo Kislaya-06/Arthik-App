@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { View, Text, TextInput, LayoutChangeEvent, Alert, AppState, ScrollView } from 'react-native';
+import { View, Text, TextInput, LayoutChangeEvent, Alert, AppState, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { FlashListRef } from '@shopify/flash-list';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
@@ -57,16 +57,17 @@ type Props = CompositeScreenProps<
 export type { HistoryItem } from '../lib/historyRows';
 type Section = HistorySection;
 
-import { buildHistoryRows, buildHeaderRowIndexes } from '../lib/historyRows';
+import { buildHistoryRows, buildHeaderRowIndexes, historyMonths, historyResultLine, monthSectionIndex } from '../lib/historyRows';
 import type { HistoryItem, HistoryRow, HistorySection } from '../lib/historyRows';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles, SEARCH_CONTAINER_HEIGHT, EMPTY_STATE_TOP_MARGIN } from './HistoryScreen.styles';
 import { TransactionRowItem, GullakRowItem } from './history/HistoryRows';
 import { EmptyStateView } from './history/HistoryEmptyState';
 import { HistoryFilterSheet } from './history/HistoryFilterSheet';
+import { HistoryMonthSheet } from './history/HistoryMonthSheet';
 import { TourTarget } from '../components/tour/TourTarget';
 import { HistoryFilters, NO_FILTERS, activeFilterChips, applyHistoryFilters } from '../lib/historyFilters';
-import { getDateHeaderTitle, historyKeyExtractor, historyItemType } from './history/historyHelpers';
+import { getDateHeaderTitle, historyKeyExtractor, historyItemType, monthShortTitle, monthTitle } from './history/historyHelpers';
 
 const SEARCH_SECTION_HEIGHT = Spacing.block + SEARCH_CONTAINER_HEIGHT + (Spacing.element * 2);
 
@@ -165,6 +166,8 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
   const INITIAL_SECTION_COUNT = 4;
   const PAGE_SIZE_SECTIONS = 4;
   const [visibleSectionCount, setVisibleSectionCount] = useState(INITIAL_SECTION_COUNT);
+  // Month of the row at the top of the list ('' = the first month of the list).
+  const [topMonth, setTopMonth] = useState('');
 
   // Batched category filter change inside startTransition to prevent multi-pass layout churn
   const handleCategoryChange = useCallback((id: string | null) => {
@@ -188,6 +191,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
   // Reset pagination window whenever category or search filter changes
   useEffect(() => {
     setVisibleSectionCount(INITIAL_SECTION_COUNT);
+    setTopMonth('');
   }, [selectedCategoryId, searchQuery, filters]);
 
   const lastFetchTime = useRef<number>(0);
@@ -488,6 +492,38 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     const timer = setTimeout(tryPendingScroll, 60);
     return () => clearTimeout(timer);
   }, [rows, tryPendingScroll]);
+
+  // Month button in the header: it names the month at the top of the list and jumps to any month with entries.
+  const months = useMemo(() => historyMonths(filteredAndGroupedExpenses), [filteredAndGroupedExpenses]);
+  const shownMonth = months.some((m) => m.key === topMonth) ? topMonth : months[0]?.key;
+  const [isMonthSheetOpen, setIsMonthSheetOpen] = useState(false);
+  // The top row decides the month. At the very top of the list it is always the first month.
+  // Read when a scroll comes to rest, so the screen does not re-render while the list moves.
+  const readTopMonth = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = e.nativeEvent.contentOffset.y > 0 ? listRef.current?.getFirstVisibleIndex?.() ?? -1 : -1;
+    const row = rowsRef.current[index];
+    setTopMonth(row ? (row.type === 'header' ? row.section.dateStr : row.item.date).slice(0, 7) : '');
+  }, []);
+
+  const jumpToMonth = useCallback((monthKey: string) => {
+    setIsMonthSheetOpen(false);
+    const index = monthSectionIndex(filteredAndGroupedExpenses, monthKey);
+    if (index < 0) return;
+    // Enough days after the target to fill the screen, or the list stops before the target reaches the top.
+    setVisibleSectionCount((prev) => Math.max(prev, index + 10));
+    pendingScrollSectionRef.current = null;
+    // Instant, and aimed twice: the second aim runs when the new rows are measured.
+    const aim = () => {
+      const row = headerRowIndexRef.current[index];
+      if (row >= rowsRef.current.length) return;
+      listRef.current?.scrollToIndex({ index: row, animated: false }).catch(() => {});
+      setTopMonth(monthKey);
+    };
+    setTimeout(aim, 80);
+    setTimeout(aim, 500);
+  }, [filteredAndGroupedExpenses]);
+
+  const isNarrowed = Boolean(selectedCategoryId || debouncedQuery.trim() || filterChips.length > 0);
 
   const filteredAndGroupedExpensesRef = useRef(filteredAndGroupedExpenses);
   useEffect(() => {
@@ -831,10 +867,26 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Header Row */}
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             History
           </Text>
           <View style={styles.headerActions}>
+            {shownMonth ? (
+              <TourTarget id="history.month">
+                <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+                  style={[styles.monthButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  onPress={() => setIsMonthSheetOpen(true)}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Jump to month, showing ${monthTitle(shownMonth)}`}
+                >
+                  <Text style={[styles.monthButtonText, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {monthShortTitle(shownMonth)}
+                  </Text>
+                  <ChevronDown size={14} color={colors.textSecondary} />
+                </PressableOpacity>
+              </TourTarget>
+            ) : null}
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
               style={[styles.searchButton, { backgroundColor: colors.card, borderColor: colors.border }]}
               onPress={() => setIsSearchVisible(!isSearchVisible)}
@@ -933,6 +985,13 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
           </ScrollView>
         )}
 
+        {/* What the search, category or filters add up to */}
+        {isNarrowed && filteredAndGroupedExpenses.length > 0 && (
+          <Text style={[styles.resultLine, { color: colors.textSecondary }]}>
+            {historyResultLine(filteredAndGroupedExpenses)}
+          </Text>
+        )}
+
         {/* Transaction List */}
         <View style={styles.listArea} onLayout={handleListLayout}>
           <FlashList
@@ -956,6 +1015,8 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
             // not push the list down to keep the old first row in place.
             maintainVisibleContentPosition={{ disabled: true }}
             onScroll={handleScroll}
+            onScrollEndDrag={readTopMonth}
+            onMomentumScrollEnd={readTopMonth}
             scrollEventThrottle={32}
             ListFooterComponent={renderFooter}
             ListEmptyComponent={renderEmptyState}
@@ -964,6 +1025,13 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
 
       </View>
       <UndoDeleteBar bottom={navBarInset + 8} />
+      <HistoryMonthSheet
+        visible={isMonthSheetOpen}
+        months={months}
+        selected={shownMonth}
+        onSelect={jumpToMonth}
+        onClose={() => setIsMonthSheetOpen(false)}
+      />
       <HistoryFilterSheet
         visible={isFilterSheetOpen}
         filters={filters}

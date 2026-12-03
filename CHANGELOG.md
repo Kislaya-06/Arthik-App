@@ -13,6 +13,15 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Added
+- **Fits small and normal screens (OTA, fix)**: on Add Transaction "Paid via" shows above the keypad (48dp keys, tighter
+  gaps), and pressing "Choose a category" closes the keypad. On narrow phones tab names are never cut (icons only when
+  they cannot fit), and the Gullak line on Home and the Gullak filters shrink to fit.
+- **Switches, popups and fills stay correct (OTA, fix)**: after a slow screen load, popups could turn invisible and block taps, and switches, FAQ arrows, the category ring and the Insights top card could show an old state. The History swipe row and the Home ring are fixed too.
+- **Selected pill stays visible (OTA, fix)**: after a slow screen load, the green selected pill could disappear on Home,
+  History, Savings and Insights. It now stays on the selected option.
+- **Tab bar shows only the open tab (OTA, fix)**: after a slow screen load, an old tab could stay highlighted next to
+  the real one. The tab capsule now always follows the open tab.
+- **Calmer Home (OTA)**: the greeting is one line, so more transactions fit. The Pure Mode card now looks like the Budget card. The details sheet hides ₹0 rows.
 - **Insights match Home on uncounted days (OTA, fix)**: a past daily-budget day that the app never counted (no record) is
   now ₹0 in Insights too, so past budgets and yearly Inflow can be lower than before (`INS-004`).
 - **Same words and layout everywhere (OTA)**: the app says only "budget" and "balance" (no more allowance, vault, pool or
@@ -26,6 +35,16 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 - **Categories in two rows (OTA)**: Add Transaction shows about twice as many categories without scrolling.
 - **Background comes to rest (OTA)**: the moving light at the top and the wave on the filled card play when a screen opens
   and are still after 6 seconds. An idle Home, History or Insights now draws no frames, which saves battery.
+- **Note under the amount (OTA)**: on Add Transaction the note is now right under the amount, above the keypad.
+- **Save says what is missing (OTA)**: "Enter an amount", then "Choose a category", then "Save ₹250".
+- **Shorter funding card (OTA)**: Expense Detail says each source of the money once, in one line. No numbers changed.
+- **More from this name (OTA)**: Expense Detail shows the month's total and the last entries with the same note.
+- **History month jump (OTA)**: a button in the History header names the month you are looking at. Tap it to go to
+  any month that has entries. The "What's new" tour points to it.
+- **Totals for search and filters (OTA)**: with a search, category or filter on, History shows how many entries match,
+  what was spent and what was added (the same amounts as the day headings).
+- **Easier History rows (OTA)**: the time moved under the name, so the right side is only the amount. Gullak rows show
+  their time too.
 - **Filters in History (OTA)**: a new button next to search filters by type (expenses, income, split, money back, own transfers, Gullak), amount (up to, between, or your own minimum and maximum), date (today to this year, or your own dates) and how you paid, and can show the oldest first. You see how many entries match before you apply. Active filters show as chips you can remove one by one.
 - **Slide to confirm (OTA)**: a Gullak deposit, marking money as paid back, and changing the budget type now need a slide, so a stray tap cannot move money. Saving an expense is still one tap.
 - **Same space between buttons everywhere (OTA)**: buttons that sit together now have one gap on every screen and popup. Expense Detail shows Edit, Split and Delete as one group. Icons on green buttons are now dark in Dark and AMOLED.

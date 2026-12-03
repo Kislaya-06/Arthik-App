@@ -127,7 +127,9 @@ export function buildHeroDetails(i: HeroDetailsInput): HeroDetails {
     sections.push({ id: 'gullak', title: 'Gullak', rows: gullak });
   }
 
-  return { sections, totalSpent: round2(i.spent) };
+  // A ₹0 row says nothing: hide it, and a section with no row left.
+  const shown = sections.map((s) => ({ ...s, rows: s.rows.filter((r) => r.amount !== 0) })).filter((s) => s.rows.length > 0);
+  return { sections: shown, totalSpent: round2(i.spent) };
 }
 
 /** Title of the sheet, e.g. "This week" / "All time". */

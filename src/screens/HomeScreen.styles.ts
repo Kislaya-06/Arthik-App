@@ -19,6 +19,8 @@ export const styles = StyleSheet.create({
   // Header
   headerRow: {
     flexDirection: 'row',
+    // The same height on every main tab, so tab content starts at the same y (no jump).
+    minHeight: 44,
     justifyContent: 'space-between',
     alignItems: 'center',
   },
@@ -27,17 +29,10 @@ export const styles = StyleSheet.create({
     marginRight: 14,
     justifyContent: 'center',
   },
-  helloText: {
-    fontSize: FontSize.titleMedium,
-    lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.medium,
-  },
   nameText: {
-    fontSize: FontSize.display,
-    lineHeight: LineHeight.display,
+    fontSize: FontSize.titleLarge,
+    lineHeight: LineHeight.titleLarge,
     fontFamily: FontFamily.heading,
-    marginTop: -4,
-    includeFontPadding: false,
   },
   headerActions: {
     flexDirection: 'row',

@@ -39,6 +39,7 @@ import {
   createFenceOwner,
   setPendingSelection,
 } from '../lib/selectionCommitFence';
+import { useRestKey } from '../hooks/useRestKey';
 
 const PILL_PADDING = 4; // inset between outer pill edge and sliding highlight
 const TOGGLE_HEIGHT = ControlHeight.standard;
@@ -48,6 +49,10 @@ const HIGHLIGHT_RADIUS = pillRadiusFor(BorderRadius.pill, HIGHLIGHT_HEIGHT);
 const HIGHLIGHT_CAP_WIDTH = capWidthFor(HIGHLIGHT_RADIUS);
 /** Base width of the scaled flat middle piece (any positive number works; it is only scaled). */
 const BODY_BASE_WIDTH = 100;
+/** Extra wait after the computed landing time before the highlight is remounted at rest. */
+const REST_MARGIN_MS = 120;
+/** A snap has no glide: wait only until the shared values are written. */
+const SNAP_REST_MS = 32;
 
 /**
  * When the highlight will have LANDED for a move from `from` to `to` (both x and width ride SLIDE_SPRING,
@@ -100,42 +105,21 @@ interface FilterItemProps {
   onPress: () => void;
   isFirst: boolean;
   isLast: boolean;
+  /** Changes when the highlight has landed; remounts the label layers (useRestKey). */
+  restKey: number;
 }
 
-const FilterItem = React.memo<FilterItemProps>(({
-  opt,
-  isActive,
-  colors,
-  layout,
-  pillLeft,
-  pillWidth,
-  onLayout,
-  onPress,
-  isFirst,
-  isLast,
-}) => {
-  const scale = useSharedValue(1);
+interface FilterLabelsProps {
+  name: string;
+  isActive: boolean;
+  colors: ThemeColors;
+  layout?: { x: number; width: number };
+  pillLeft: SharedValue<number>;
+  pillWidth: SharedValue<number>;
+}
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const reduceMotion = useReducedMotion();
-
-  const handlePressIn = () => {
-    if (reduceMotion) return;
-    scale.value = withSpring(Motion.scale.chip, {
-      stiffness: 520,
-      damping: 32,
-      mass: 1,
-    });
-  };
-
-  const handlePressOut = () => {
-    if (reduceMotion) return;
-    scale.value = withSpring(1, Motion.springs.settle);
-  };
-
+/** The two cross-faded label copies. Own component so it can be remounted at rest (useRestKey). */
+const FilterLabels: React.FC<FilterLabelsProps> = ({ name, isActive, colors, layout, pillLeft, pillWidth }) => {
   // How "selected" this chip looks (0..1) from the highlight's live position (UI thread).
   // Drives an OPACITY cross-fade of two label copies. Animating Text `color` instead (the old way)
   // changes the text itself, so Android re-measured every nearby chip's text on every frame.
@@ -169,6 +153,130 @@ const FilterItem = React.memo<FilterItemProps>(({
   });
 
   return (
+    <>
+      {/* Same text twice, both semibold (identical size): inactive colour + active colour, cross-faded. */}
+      <Animated.Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+        style={[
+          styles.label,
+          styles.visibleLabel,
+          { color: colors.textSecondary, fontFamily: FontFamily.semibold },
+          inactiveLabelStyle,
+        ]}
+      >
+        {name}
+      </Animated.Text>
+      <Animated.Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.label,
+          styles.visibleLabel,
+          { color: colors.forestGreen, fontFamily: FontFamily.semibold },
+          activeLabelStyle,
+        ]}
+      >
+        {name}
+      </Animated.Text>
+    </>
+  );
+};
+
+interface HighlightProps {
+  pillX: SharedValue<number>;
+  pillWidth: SharedValue<number>;
+  shadowBase: number;
+  color: string;
+}
+
+/** The sliding highlight (transforms only). Own component so it can be remounted at rest (useRestKey). */
+const Highlight: React.FC<HighlightProps> = ({ pillX, pillWidth, shadowBase, color }) => {
+  const shadowStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
+    return { transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }] };
+  });
+  const leftCapStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
+    return { transform: [{ translateX: p.leftCapX }] };
+  });
+  const bodyStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
+    return { transform: [{ translateX: p.bodyX }, { scaleX: p.bodyScaleX }] };
+  });
+  const rightCapStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
+    return { transform: [{ translateX: p.rightCapX }] };
+  });
+
+  return (
+    <>
+      <Animated.View
+        style={[
+          styles.highlightPiece,
+          { width: shadowBase, borderRadius: HIGHLIGHT_RADIUS, boxShadow: PILL_BOX_SHADOW },
+          shadowStyle,
+        ]}
+      />
+      <Animated.View
+        style={[styles.highlightPiece, { width: BODY_BASE_WIDTH, backgroundColor: color }, bodyStyle]}
+      />
+      <Animated.View
+        style={[
+          styles.highlightPiece,
+          { width: HIGHLIGHT_CAP_WIDTH, borderRadius: HIGHLIGHT_RADIUS, backgroundColor: color },
+          leftCapStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.highlightPiece,
+          { width: HIGHLIGHT_CAP_WIDTH, borderRadius: HIGHLIGHT_RADIUS, backgroundColor: color },
+          rightCapStyle,
+        ]}
+      />
+    </>
+  );
+};
+
+const FilterItem = React.memo<FilterItemProps>(({
+  opt,
+  isActive,
+  colors,
+  layout,
+  pillLeft,
+  pillWidth,
+  onLayout,
+  onPress,
+  isFirst,
+  isLast,
+  restKey,
+}) => {
+  const scale = useSharedValue(1);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const reduceMotion = useReducedMotion();
+
+  const handlePressIn = () => {
+    if (reduceMotion) return;
+    scale.value = withSpring(Motion.scale.chip, {
+      stiffness: 520,
+      damping: 32,
+      mass: 1,
+    });
+  };
+
+  const handlePressOut = () => {
+    if (reduceMotion) return;
+    scale.value = withSpring(1, Motion.springs.settle);
+  };
+
+  return (
     <Pressable
       onLayout={onLayout}
       accessibilityRole="tab"
@@ -197,33 +305,15 @@ const FilterItem = React.memo<FilterItemProps>(({
           >
             {opt.name}
           </Text>
-          {/* Same text twice, both semibold (identical size): inactive colour + active colour, cross-faded. */}
-          <Animated.Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-            style={[
-              styles.label,
-              styles.visibleLabel,
-              { color: colors.textSecondary, fontFamily: FontFamily.semibold },
-              inactiveLabelStyle,
-            ]}
-          >
-            {opt.name}
-          </Animated.Text>
-          <Animated.Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              styles.label,
-              styles.visibleLabel,
-              { color: colors.forestGreen, fontFamily: FontFamily.semibold },
-              activeLabelStyle,
-            ]}
-          >
-            {opt.name}
-          </Animated.Text>
+          <FilterLabels
+            key={`${restKey}|${colors.forestGreen}|${colors.textSecondary}`}
+            name={opt.name}
+            isActive={isActive}
+            colors={colors}
+            layout={layout}
+            pillLeft={pillLeft}
+            pillWidth={pillWidth}
+          />
         </View>
       </Animated.View>
     </Pressable>
@@ -280,6 +370,15 @@ export const BouncyCategoryFilter = React.memo<Props>(({
 
   const activeKey = value ?? 'all';
 
+  // 0 = not placed yet, so no highlight is drawn.
+  const [restKey, restAfter] = useRestKey();
+  const landHighlight = useCallback(() => {
+    const target = lastActiveLayout.current;
+    if (!target) return;
+    pillX.value = target.x;
+    pillWidth.value = target.width;
+  }, [pillX, pillWidth]);
+
   // Smoothly center the active item in the ScrollView if outside comfortable visible bounds (Apple UX standard)
   const centerCategory = useCallback((targetKey: string, force = false) => {
     const targetLayout = layoutsRef.current[targetKey];
@@ -307,6 +406,7 @@ export const BouncyCategoryFilter = React.memo<Props>(({
     const targetLayout = layoutsRef.current[targetKey];
     if (!targetLayout) return;
 
+    const glideMs = reduceMotion ? 0 : categoryPillLandingMs(lastActiveLayout.current, targetLayout);
     prevKey.current = targetKey;
     lastActiveLayout.current = { x: targetLayout.x, width: targetLayout.width };
 
@@ -321,8 +421,9 @@ export const BouncyCategoryFilter = React.memo<Props>(({
       pillWidth.value = withSpring(targetLayout.width, SLIDE_SPRING);
     }
 
+    restAfter(glideMs + REST_MARGIN_MS, landHighlight);
     centerCategory(targetKey);
-  }, [centerCategory, pillX, pillWidth, reduceMotion]); // stable: shared values never change identity
+  }, [centerCategory, pillX, pillWidth, reduceMotion, restAfter, landHighlight]); // stable: shared values never change identity
 
   // Hand the pending tap to the parent. viaTransition = normal timer path; false = touch fence / unmount.
   const deliverPending = useCallback((viaTransition: boolean) => {
@@ -406,6 +507,7 @@ export const BouncyCategoryFilter = React.memo<Props>(({
       lastActiveLayout.current = { x: activeLayout.x, width: activeLayout.width };
       pillX.value = activeLayout.x;
       pillWidth.value = activeLayout.width;
+      restAfter(SNAP_REST_MS, landHighlight);
       centerCategory(activeKey, true);
       return;
     }
@@ -425,37 +527,16 @@ export const BouncyCategoryFilter = React.memo<Props>(({
       lastActiveLayout.current = { x: activeLayout.x, width: activeLayout.width };
       pillX.value = activeLayout.x;
       pillWidth.value = activeLayout.width;
+      restAfter(SNAP_REST_MS, landHighlight);
       centerCategory(activeKey);
     }
-  }, [activeKey, layouts, animateTo, centerCategory, pillX, pillWidth]);
+  }, [activeKey, layouts, animateTo, centerCategory, pillX, pillWidth, restAfter, landHighlight]);
 
   // Shadow box base width: the narrowest chip, so at rest the blurred shadow is (almost) unscaled.
   const shadowBase = useMemo(() => {
     const widths = Object.values(layouts).map((l) => l.width).filter((w) => w > 0);
     return widths.length > 0 ? Math.max(HIGHLIGHT_CAP_WIDTH, Math.min(...widths)) : HIGHLIGHT_CAP_WIDTH;
   }, [layouts]);
-
-  // TRANSFORM / OPACITY ONLY (no `width`, no `left`): nothing here needs Yoga layout or a shadow-tree
-  // commit, so the highlight glides even while the list below is busy. Same springs, same path as before.
-  const highlightGroupStyle = useAnimatedStyle(() => ({
-    opacity: pillWidth.value > 1 ? 1 : 0,
-  }));
-  const shadowStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
-    return { transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }] };
-  });
-  const leftCapStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
-    return { transform: [{ translateX: p.leftCapX }] };
-  });
-  const bodyStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
-    return { transform: [{ translateX: p.bodyX }, { scaleX: p.bodyScaleX }] };
-  });
-  const rightCapStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillX.value, pillX.value + pillWidth.value, HIGHLIGHT_RADIUS, BODY_BASE_WIDTH, shadowBase);
-    return { transform: [{ translateX: p.rightCapX }] };
-  });
 
   return (
     // ── Outer pill: FIXED visual shape, both ends rounded, clips its children ──
@@ -493,34 +574,18 @@ export const BouncyCategoryFilter = React.memo<Props>(({
           updateEdgeFade();
         }}
       >
-        {/* Sliding highlight — absolute in scroll-content space, so it travels with items.
-            Shadow box first (under), then flat middle, then the two round caps. */}
-        <Animated.View pointerEvents="none" style={[styles.highlightLayer, highlightGroupStyle]}>
-          <Animated.View
-            style={[
-              styles.highlightPiece,
-              { width: shadowBase, borderRadius: HIGHLIGHT_RADIUS, boxShadow: PILL_BOX_SHADOW },
-              shadowStyle,
-            ]}
-          />
-          <Animated.View
-            style={[styles.highlightPiece, { width: BODY_BASE_WIDTH, backgroundColor: colors.mintGreen }, bodyStyle]}
-          />
-          <Animated.View
-            style={[
-              styles.highlightPiece,
-              { width: HIGHLIGHT_CAP_WIDTH, borderRadius: HIGHLIGHT_RADIUS, backgroundColor: colors.mintGreen },
-              leftCapStyle,
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.highlightPiece,
-              { width: HIGHLIGHT_CAP_WIDTH, borderRadius: HIGHLIGHT_RADIUS, backgroundColor: colors.mintGreen },
-              rightCapStyle,
-            ]}
-          />
-        </Animated.View>
+        {/* Sliding highlight — absolute in scroll-content space, so it travels with items. */}
+        <View pointerEvents="none" style={styles.highlightLayer}>
+          {restKey > 0 ? (
+            <Highlight
+              key={`${restKey}|${colors.mintGreen}`}
+              pillX={pillX}
+              pillWidth={pillWidth}
+              shadowBase={shadowBase}
+              color={colors.mintGreen}
+            />
+          ) : null}
+        </View>
 
         {/* Items */}
         {options.map((opt, idx) => {
@@ -536,6 +601,7 @@ export const BouncyCategoryFilter = React.memo<Props>(({
               layout={layouts[key]}
               pillLeft={pillX}
               pillWidth={pillWidth}
+              restKey={restKey}
               isFirst={idx === 0}
               isLast={idx === options.length - 1}
               onPress={() => handleSelect(opt.id)}

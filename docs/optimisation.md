@@ -29,7 +29,7 @@ After Phase 1: 6.01 MB, 2,074 modules (−25.5 %). Dev-only timing marks live in
 ### Phase 2 — Animations off the JS thread (23–25 Oct 2026)
 | ID | What changed |
 |---|---|
-| OPT-10 | Bottom nav capsule → Reanimated |
+| OPT-10 | Bottom nav capsule → Reanimated (CSS transitions since 3 Dec 2026, no `useAnimatedStyle`) |
 | OPT-11 | Add Transaction keypad, drag-to-dismiss (RNGH) and Save button morph → Reanimated |
 | OPT-12 | Insights period dots → Reanimated |
 | OPT-13 | Budget progress bar → Reanimated (now `FillSurface` on Insights, transform only, ADR 0027; Savings no longer has one) |

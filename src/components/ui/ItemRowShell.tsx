@@ -60,7 +60,7 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
   // The line is on the outer view: inside the rounded press area its ends were cut into little curves.
   const dividerStyle = [styles.divider, { borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }];
 
-  const a11yLabel = `${title}, ${direction} ${formatCurrency(amount)}${dateStr ? `, ${dateStr}` : ''}`;
+  const a11yLabel = `${title}, ${direction} ${formatCurrency(amount)}, ${subtitle}${dateStr ? `, ${dateStr}` : ''}`;
 
   const isPhaseAActive = phaseAOpacity !== undefined || phaseATranslateY !== undefined;
 

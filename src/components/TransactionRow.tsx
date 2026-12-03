@@ -41,8 +41,10 @@ const TransactionRowBase: React.FC<TxRowProps> = ({
   const IconComp = category ? (getCategoryIcon(category.icon) ?? IndianRupee) : (isIncome ? Wallet : IndianRupee);
   const catColor = category?.color ?? (isIncome ? '#ADEBB3' : '#FFD3AC');
 
+  // History: the time sits in the subtitle, so the right side of every row is only the amount.
+  const loggedTime = dateMode === 'historyTime' ? historyRowTimeLabel(expense.expense_date, expense.created_at) : '';
   const dateStr = useMemo(() => {
-    if (dateMode === 'historyTime') return historyRowTimeLabel(expense.expense_date, expense.created_at);
+    if (dateMode === 'historyTime') return '';
     return recentRowDateLabel(expense.expense_date, expense.created_at, format(new Date(), 'yyyy-MM-dd'));
   }, [expense.expense_date, expense.created_at, dateMode]);
 
@@ -58,6 +60,7 @@ const TransactionRowBase: React.FC<TxRowProps> = ({
   const hasNote = Boolean(expense.note && expense.note.trim().length > 0);
   const mainTitle = hasNote ? expense.note!.trim() : categoryName;
   let subtitle = hasNote ? `${categoryName}, ${modeLabel}` : modeLabel;
+  if (loggedTime) subtitle += `, ${loggedTime.replace(' ', String.fromCharCode(160))}`; // "9:15 PM" never breaks across lines
 
   // The row shows what was PAID. If part of it came back, or it is split, say so (SPL-001 / SPL-003).
   const paid = grossAmountOf(expense);

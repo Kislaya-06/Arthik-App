@@ -37,6 +37,13 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     });
   });
 
+  it('nothing spent: the card keeps both columns, like every other day', () => {
+    const r = heroCardCopy({ ...daily, primaryAmount: 250, periodSpent: 0, totalAvailable: 250, budgetPool: 250, todayRemaining: 250 });
+    expect(r.columns).toEqual([{ label: 'Spent', amount: 0 }, { label: 'Budget', amount: 250 }]);
+    // A weekly pill of a daily budget has no Gullak row.
+    expect(heroCardCopy({ ...daily, filter: 'Weekly', primaryAmount: 1000, totalAvailable: 1000, budgetPool: 1000, periodSpent: 0 }).strip).toBeNull();
+  });
+
   it('budget gone but income left: says why', () => {
     const r = heroCardCopy({ ...daily, primaryAmount: 1290, periodSpent: 460, totalAvailable: 1750, periodIncome: 1500, remainingIncome: 1290, todayRemaining: 0 });
     expect(r).toMatchObject({ title: 'Left today', caption: { text: 'Budget used up' }, strip: 'Nothing goes to Gullak tonight' });

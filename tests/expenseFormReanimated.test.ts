@@ -37,8 +37,8 @@ describe('OPT-11: ExpenseForm & useFormKeyboard Reanimated + RNGH Parity', () =>
     // Drag-cancel spring: 338.8 stiffness / 25 damping (matches tension 70 / friction 8)
     expect(hookSource).toContain('stiffness: 338.8');
     expect(hookSource).toContain('damping: 25');
-    // Keypad height 258 interpolation
-    expect(screenSource).toContain('[0, 258]');
+    // Keypad height 236 interpolation (48dp keys, 8dp row gaps)
+    expect(screenSource).toContain('[0, 236]');
   });
 
   it('preserves exact save button morph timing and tick spring physics', () => {

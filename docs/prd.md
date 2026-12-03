@@ -101,9 +101,12 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 
 | Feature | Detail |
 |---|---|
-| Transaction list | All transactions grouped by date, descending. |
+| Transaction list | All transactions grouped by date, descending. A row shows the time it was logged under its name. |
+| Month jump | A header button names the month in view and opens the list of months with entries. |
+| Result total | With a search, category or filter on: number of entries, money spent and added. Display only. |
 | Search & filter | Search, category pills, and a filter sheet: type, amount (minimum / maximum), date, payment mode and order. Shows the number of matches before it applies; display only. |
 | Inline edit | Tap any transaction to open ExpenseDetail → Edit. |
+| Same name | Expense Detail shows the month's total and the last entries with the same note. Display only. |
 
 ### 4.6 Insights Screen ✅ Shipped
 

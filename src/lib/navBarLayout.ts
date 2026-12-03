@@ -7,6 +7,9 @@
  * SAME numbers, so nothing is hidden behind the bar and nothing leaves a random gap.
  */
 
+import { measureTextWidth } from './fontMetrics';
+import { FontFamily } from '../config/theme';
+
 /** Budget-mode pill height (the tallest state; Home's clip line and screen paddings use it). */
 export const NAV_BAR_HEIGHT = 68;
 /** Pure-mode pill height: same 68dp as budget mode. */
@@ -37,6 +40,8 @@ export const NAV_LABEL_MARGIN = 4;
 export const NAV_LABEL_MAX = 54;
 /** Largest system font scale the labels follow. */
 export const NAV_LABEL_MAX_FONT_SCALE = 1.15;
+/** Font size of the active tab's name. */
+export const NAV_LABEL_FONT_SIZE = 13.5;
 /** Extra breathing room between the last content row and the top of the bar. */
 export const NAV_CONTENT_CLEARANCE = 16;
 
@@ -128,4 +133,19 @@ export function getNavBarTop(m: NavBarMetrics): number {
 /** Bottom padding a scrolling screen needs so its last row clears the bar. */
 export function getNavContentInset(m: NavBarMetrics, extra = 0): number {
   return getNavBarTop(m) + NAV_CONTENT_CLEARANCE + extra;
+}
+
+const NAV_LABELS = ['Home', 'History', 'Savings', 'Insights'];
+/** The smallest the tab labels may shrink; below it every tab shows its icon only. */
+export const NAV_LABEL_MIN_SCALE = 0.85;
+
+/**
+ * One label size for every tab, so a narrow phone never shows a cut name ("Ho..."): 1 when the longest name
+ * fits in `labelMax`, a little smaller when it nearly fits, 0 (icon only) when it does not.
+ */
+export function navLabelScale(labelMax: number, fontScale = 1): number {
+  const widest = Math.max(...NAV_LABELS.map((l) => measureTextWidth(l, FontFamily.semibold, NAV_LABEL_FONT_SIZE)));
+  const scale = labelMax / (widest * Math.min(fontScale, NAV_LABEL_MAX_FONT_SCALE));
+  if (scale >= 1) return 1;
+  return scale >= NAV_LABEL_MIN_SCALE ? scale : 0;
 }

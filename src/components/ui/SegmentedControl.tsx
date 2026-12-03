@@ -42,6 +42,7 @@ import {
   createFenceOwner,
   setPendingSelection,
 } from '../../lib/selectionCommitFence';
+import { useRestKey } from '../../hooks/useRestKey';
 import { BorderRadius, FontSize, FontFamily, LineHeight, Spacing, ControlHeight, Motion } from '../../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 
@@ -52,6 +53,10 @@ import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
  * stretched across every option (seen on the Savings history filter).
  */
 const PILL_PIECE_BASE = 100;
+/** Extra wait after the computed landing time before the pill is remounted at rest. */
+const REST_MARGIN_MS = 120;
+/** A snap has no glide: wait only until the shared values are written. */
+const SNAP_REST_MS = 32;
 
 export interface SegmentedOption {
   key: string;
@@ -99,6 +104,8 @@ interface OptionItemProps {
   pillLeft?: SharedValue<number>;
   pillRight?: SharedValue<number>;
   optionWidth?: number;
+  /** Changes when the pill has landed; remounts the label layers (useRestKey). */
+  restKey?: number;
 }
 
 // Soft "arrived" tick. iOS only: Android has no soft tick and would buzz twice ~320ms apart.
@@ -117,6 +124,7 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
   pillLeft,
   pillRight,
   optionWidth = 0,
+  restKey = 0,
 }) => {
   const { colors } = useTheme();
   const pressScale = useSharedValue(1);
@@ -124,23 +132,6 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pressScale.value }],
   }));
-
-  // Active-colour copy of the label fades in as the pill slides under it (UI thread, no re-render),
-  // so text colour and pill always move together.
-  const activeLayerStyle = useAnimatedStyle(() => {
-    if (!pillLeft || !pillRight || !(optionWidth > 0)) {
-      return { opacity: isSelected ? 1 : 0 };
-    }
-    return { opacity: labelActiveProgress(pillLeft.value, pillRight.value, index, optionWidth) };
-  });
-  const inactiveLayerStyle = useAnimatedStyle(() => {
-    if (!pillLeft || !pillRight || !(optionWidth > 0)) {
-      return { opacity: isSelected ? 0 : 1 };
-    }
-    return {
-      opacity: inactiveLabelOpacity(labelActiveProgress(pillLeft.value, pillRight.value, index, optionWidth)),
-    };
-  });
 
   const reduceMotion = useReducedMotion();
 
@@ -162,6 +153,9 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
     <Text
         key="text"
         numberOfLines={1}
+        // A narrow phone shrinks a long name ("This Month") instead of cutting it.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
         style={[
           styles.optionLabel,
@@ -203,14 +197,159 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
             </View>
           </View>
         ) : null}
-        <Animated.View style={[styles.labelRow, inactiveLayerStyle]}>{renderLabel(inactiveColor)}</Animated.View>
-        <Animated.View style={[styles.labelRow, styles.activeLabelLayer, activeLayerStyle]} pointerEvents="none">
-          {renderLabel(activeColor)}
-        </Animated.View>
+        <LabelLayers
+          key={`${restKey}|${activeColor}|${inactiveColor}`}
+          renderLabel={renderLabel}
+          isSelected={isSelected}
+          activeColor={activeColor}
+          inactiveColor={inactiveColor}
+          index={index}
+          pillLeft={pillLeft}
+          pillRight={pillRight}
+          optionWidth={optionWidth}
+        />
       </Animated.View>
     </Pressable>
   );
 });
+
+interface LabelLayersProps {
+  renderLabel: (color: string) => React.ReactNode;
+  isSelected: boolean;
+  activeColor: string;
+  inactiveColor: string;
+  index: number;
+  pillLeft?: SharedValue<number>;
+  pillRight?: SharedValue<number>;
+  optionWidth: number;
+}
+
+/** The two cross-faded label copies. Own component so it can be remounted at rest (useRestKey). */
+const LabelLayers: React.FC<LabelLayersProps> = ({
+  renderLabel, isSelected, activeColor, inactiveColor, index, pillLeft, pillRight, optionWidth,
+}) => {
+  // Active-colour copy of the label fades in as the pill slides under it (UI thread, no re-render),
+  // so text colour and pill always move together.
+  const activeLayerStyle = useAnimatedStyle(() => {
+    if (!pillLeft || !pillRight || !(optionWidth > 0)) {
+      return { opacity: isSelected ? 1 : 0 };
+    }
+    return { opacity: labelActiveProgress(pillLeft.value, pillRight.value, index, optionWidth) };
+  });
+  const inactiveLayerStyle = useAnimatedStyle(() => {
+    if (!pillLeft || !pillRight || !(optionWidth > 0)) {
+      return { opacity: isSelected ? 0 : 1 };
+    }
+    return {
+      opacity: inactiveLabelOpacity(labelActiveProgress(pillLeft.value, pillRight.value, index, optionWidth)),
+    };
+  });
+
+  return (
+    <>
+      <Animated.View style={[styles.labelRow, inactiveLayerStyle]}>{renderLabel(inactiveColor)}</Animated.View>
+      <Animated.View style={[styles.labelRow, styles.activeLabelLayer, activeLayerStyle]} pointerEvents="none">
+        {renderLabel(activeColor)}
+      </Animated.View>
+    </>
+  );
+};
+
+interface PillLayerProps {
+  pillLeft: SharedValue<number>;
+  pillRight: SharedValue<number>;
+  optionWidth: number;
+  pillHeight: number;
+  pillRadius: number;
+  trackInset: number;
+  usePieces: boolean;
+  resolvedPillBg: string;
+  hasOptionColors: boolean;
+  colorInputRange: number[];
+  colorOutputRange: string[];
+}
+
+/** The moving pill. Own component so it can be remounted at rest (useRestKey). */
+const PillLayer: React.FC<PillLayerProps> = ({
+  pillLeft, pillRight, optionWidth, pillHeight, pillRadius, trackInset, usePieces,
+  resolvedPillBg, hasOptionColors, colorInputRange, colorOutputRange,
+}) => {
+  const capWidth = capWidthFor(pillRadius);
+
+  // Pill colour at the pill's live centre (UI thread). Same formula as before (centre-anchored).
+  const pillColorAt = (left: number, right: number): string => {
+    'worklet';
+    if (!hasOptionColors || !(optionWidth > 0)) return resolvedPillBg;
+    const pillCenter = (left + right) / 2;
+    const centerSlot = (pillCenter - optionWidth / 2) / optionWidth;
+    return interpolateColor(centerSlot, colorInputRange, colorOutputRange) as string;
+  };
+
+  // TRANSFORM / OPACITY / COLOUR ONLY. No `width`: nothing here needs Yoga layout or a shadow-tree commit.
+  const shadowStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
+    return { transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }] };
+  });
+  const singleStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
+    return {
+      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
+      transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }],
+    };
+  });
+  const leftCapStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
+    return {
+      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
+      transform: [{ translateX: p.leftCapX }],
+    };
+  });
+  const bodyStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
+    return {
+      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
+      transform: [{ translateX: p.bodyX }, { scaleX: p.bodyScaleX }],
+    };
+  });
+  const rightCapStyle = useAnimatedStyle(() => {
+    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
+    return {
+      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
+      transform: [{ translateX: p.rightCapX }],
+    };
+  });
+
+  const pieceFrame = { top: trackInset, left: trackInset, height: pillHeight };
+
+  return (
+    <>
+      {/* Shadow only (no fill): one blurred box, drawn first so it always sits UNDER the pill. */}
+      <Animated.View
+        style={[
+          styles.piece,
+          pieceFrame,
+          { width: PILL_PIECE_BASE, borderRadius: pillRadius, boxShadow: PILL_BOX_SHADOW },
+          shadowStyle,
+        ]}
+      />
+      {usePieces ? (
+        <>
+          <Animated.View style={[styles.piece, pieceFrame, { width: PILL_PIECE_BASE }, bodyStyle]} />
+          <Animated.View
+            style={[styles.piece, pieceFrame, { width: capWidth, borderRadius: pillRadius }, leftCapStyle]}
+          />
+          <Animated.View
+            style={[styles.piece, pieceFrame, { width: capWidth, borderRadius: pillRadius }, rightCapStyle]}
+          />
+        </>
+      ) : (
+        <Animated.View
+          style={[styles.piece, pieceFrame, { width: PILL_PIECE_BASE, borderRadius: pillRadius }, singleStyle]}
+        />
+      )}
+    </>
+  );
+};
 
 /**
  * Standardized SegmentedControl primitive for Arthik (see lib/segmentedMotion.ts for the why).
@@ -273,6 +412,14 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  const [restKey, restAfter] = useRestKey();
+  const landPill = useCallback(() => {
+    const target = targetEdgesRef.current;
+    if (!target) return;
+    pillLeft.value = target.left;
+    pillRight.value = target.right;
+  }, [pillLeft, pillRight]);
+
   const trackInset = Spacing.micro;
   const optionWidth = optionWidthFor(containerWidth, normalizedOptions.length, trackInset);
 
@@ -284,12 +431,14 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
     landingAtRef.current = 0;
     pillLeft.value = edges.left;
     pillRight.value = edges.right;
-  }, [pillLeft, pillRight]);
+    restAfter(SNAP_REST_MS, landPill);
+  }, [pillLeft, pillRight, restAfter, landPill]);
 
   const animateTo = useCallback((targetIndex: number, optWidth: number) => {
     if (optWidth <= 0) return;
     prevIndexRef.current = targetIndex;
     const target = pillEdgesFor(targetIndex, optWidth);
+    const from = targetEdgesRef.current ?? target;
     targetEdgesRef.current = target;
     if (reduceMotion) {
       // OS "reduce motion": no glide, no stretch.
@@ -300,7 +449,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
     const springs = edgeSpringsFor(pillLeft.value, target.left, optWidth);
     pillLeft.value = withSpring(target.left, springs.left);
     pillRight.value = withSpring(target.right, springs.right);
-  }, [pillLeft, pillRight, reduceMotion, snapTo]);
+    restAfter(pillLandingMs(from.left, from.right, targetIndex, optWidth) + REST_MARGIN_MS, landPill);
+  }, [pillLeft, pillRight, reduceMotion, snapTo, restAfter, landPill]);
 
   // Deliver the pending tap to the parent. `viaTransition` = normal timer path (interruptible render);
   // false = touch fence / unmount (must be applied before the next press handler runs).
@@ -469,61 +619,11 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
   const resolvedHeight = containerHeight > 0 ? containerHeight : height;
   const pillHeight = Math.max(0, resolvedHeight - 2 * BORDER - 2 * trackInset);
   const pillRadius = pillRadiusFor(Math.max(4, borderRadius - 2), pillHeight);
-  const capWidth = capWidthFor(pillRadius);
   // Pieces overlap inside the pill, so they need opaque colours. Otherwise: one scaled box.
   const usePieces = useMemo(
     () => isOpaqueColor(resolvedPillBg) && normalizedOptions.every((o) => !o.activePillColor || isOpaqueColor(o.activePillColor)),
     [resolvedPillBg, normalizedOptions]
   );
-
-  // Pill colour at the pill's live centre (UI thread). Same formula as before (centre-anchored).
-  const pillColorAt = (left: number, right: number): string => {
-    'worklet';
-    if (!hasOptionColors || !(optionWidth > 0)) return resolvedPillBg;
-    const pillCenter = (left + right) / 2;
-    const centerSlot = (pillCenter - optionWidth / 2) / optionWidth;
-    return interpolateColor(centerSlot, colorInputRange, colorOutputRange) as string;
-  };
-
-  // TRANSFORM / OPACITY / COLOUR ONLY. No `width`: nothing here needs Yoga layout or a shadow-tree commit.
-  const pillGroupStyle = useAnimatedStyle(() => ({
-    // Hidden until placed (both edges still at their initial 0), so it can never flash as a dot.
-    opacity: pillRight.value - pillLeft.value > 1 ? 1 : 0,
-  }));
-  const shadowStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
-    return { transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }] };
-  });
-  const singleStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
-    return {
-      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
-      transform: [{ translateX: p.shadowX }, { scaleX: p.shadowScaleX }],
-    };
-  });
-  const leftCapStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
-    return {
-      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
-      transform: [{ translateX: p.leftCapX }],
-    };
-  });
-  const bodyStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
-    return {
-      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
-      transform: [{ translateX: p.bodyX }, { scaleX: p.bodyScaleX }],
-    };
-  });
-  const rightCapStyle = useAnimatedStyle(() => {
-    const p = pillPiecesFor(pillLeft.value, pillRight.value, pillRadius, PILL_PIECE_BASE, PILL_PIECE_BASE);
-    return {
-      backgroundColor: pillColorAt(pillLeft.value, pillRight.value),
-      transform: [{ translateX: p.rightCapX }],
-    };
-  });
-
-  const pieceFrame = { top: trackInset, left: trackInset, height: pillHeight };
 
   return (
     <View
@@ -553,32 +653,22 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
         pointerEvents="none"
       >
         {optionWidth > 0 && pillHeight > 0 && (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pillGroupStyle]}>
-            {/* Shadow only (no fill): one blurred box, drawn first so it always sits UNDER the pill. */}
-            <Animated.View
-              style={[
-                styles.piece,
-                pieceFrame,
-                { width: PILL_PIECE_BASE, borderRadius: pillRadius, boxShadow: PILL_BOX_SHADOW },
-                shadowStyle,
-              ]}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <PillLayer
+              key={`${restKey}|${resolvedPillBg}`}
+              pillLeft={pillLeft}
+              pillRight={pillRight}
+              optionWidth={optionWidth}
+              pillHeight={pillHeight}
+              pillRadius={pillRadius}
+              trackInset={trackInset}
+              usePieces={usePieces}
+              resolvedPillBg={resolvedPillBg}
+              hasOptionColors={hasOptionColors}
+              colorInputRange={colorInputRange}
+              colorOutputRange={colorOutputRange}
             />
-            {usePieces ? (
-              <>
-                <Animated.View style={[styles.piece, pieceFrame, { width: PILL_PIECE_BASE }, bodyStyle]} />
-                <Animated.View
-                  style={[styles.piece, pieceFrame, { width: capWidth, borderRadius: pillRadius }, leftCapStyle]}
-                />
-                <Animated.View
-                  style={[styles.piece, pieceFrame, { width: capWidth, borderRadius: pillRadius }, rightCapStyle]}
-                />
-              </>
-            ) : (
-              <Animated.View
-                style={[styles.piece, pieceFrame, { width: PILL_PIECE_BASE, borderRadius: pillRadius }, singleStyle]}
-              />
-            )}
-          </Animated.View>
+          </View>
         )}
       </View>
 
@@ -599,6 +689,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
             pillLeft={pillLeft}
             pillRight={pillRight}
             optionWidth={optionWidth}
+            restKey={restKey}
           />
         ))}
       </View>

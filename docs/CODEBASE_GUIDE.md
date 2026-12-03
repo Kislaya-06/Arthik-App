@@ -282,7 +282,7 @@ queued before the request, removed when the server confirms.
 
 ## 10. Screens, components, hooks
 
-**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, category pills, filter sheet `history/HistoryFilterSheet` + `lib/historyFilters.ts`, swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
+**Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, category pills, filter sheet `history/HistoryFilterSheet` + `lib/historyFilters.ts`, month jump `history/HistoryMonthSheet` and the result total (`lib/historyRows.ts`), swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
 `SavingsScreen` (Gullak + budget "Change", scheduled changes, streak, history), `InsightsScreen` + `insights/` (`PeriodNavigator`,
 `periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `highlightTiles`, `InsightBreakdownCard`, `SpendCalendarCard`, `CategoryPills`, `YearStory`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
 `ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
@@ -306,6 +306,7 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 - *Charts*: `CashFlowChart`, `YearlyCashFlowChart`, `SpendingFlowChart`, `AnimatedCategoryDonut`, `BreathingStripShell`
   + `WeeklyBreathingStrip` / `MonthlyBreathingStrip` / `YearlyBreathingStrip`,
   `InsightTile` (one number per tile, + `InsightGrid` and `TileRing`), `ui/FillSurface` (card that fills, ADR 0027).
+- *Detail*: `ExpenseFundingCard` (one line for each source), `MoreFromNameCard` + `lib/moreFromName.ts`; the Save label rule is `lib/saveButtonLabel.ts`.
 - *Form*: `BudgetLeftText` (budget left while typing), `BouncyTypeToggle`, `BouncyPaymentToggle`, `BouncyCategoryFilter`, `KeyButton`, `CustomDatePickerModal`,
   `CategoryRowItem`, `GradientIconBadge`, `SwipeableHistoryRow`, `AnimatedToggle` (the one on/off switch), `ui/SlideToConfirm` (last step of a rare money move).
 - *App-wide*: `BottomNavBar`, `AmbientBackground`, `AppLockOverlay`, `SplashCover`, `OfflineBanner`,
@@ -319,7 +320,7 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 
 **Hooks** — `useExpenseForm` (+ `expenseForm/types`), `useSavingsDashboard`, `useFormKeyboard`, `useFocusEntry`,
 `useScrollDirection`, `useReduceMotion` (one live source in `lib/reduceMotionStore.ts`, `OPT-43`), `useAppActive` (stops ambient motion in the background), `useNavBarMetrics`, `usePullRefresh`,
-`useRingSweep`, `useStoreWhileVisible` (hidden popups keep their last store value, `OPT-74`), `useScrimColor`.
+`useRingSweep`, `useStoreWhileVisible` (hidden popups keep their last store value, `OPT-74`), `useScrimColor`, `useRestKey` (remounts animated layers once landed: pills, switches, popups, fills, ADR 0020). `src/lib/reanimatedSettledSync.ts` (imported first in `index.ts`) turns off Reanimated's settled-value sync app-wide.
 
 ---
 

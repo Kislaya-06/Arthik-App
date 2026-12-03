@@ -65,6 +65,10 @@
         "version": "2.1.0",
         "title": "Insights at a Glance",
         "highlights": [
+          "Steadier screen: after a slow moment, popups, switches, rings and swiped rows no longer vanish or show an old state. Small screens fit better, and Paid via shows above the keypad",
+          "Adding is clearer: the note sits under the amount and Save says what is missing. A detail page says where the money came from in one line and shows other entries with the same name",
+          "Calmer Home: a one-line greeting, a matching Pure Mode card, and no zero rows in details",
+          "History is easier to read: the time sits under each name, a month button jumps to older months, and search and filters show a total",
           "Insights match Home: a past day the app never counted no longer adds its budget, so past Insights totals can be lower",
           "Same words everywhere: the app now says budget, balance and Gullak, big amounts show the rupee sign in one style, and tab headers line up",
           "Insights in tiles: every tab is shorter, with the same facts as small number tiles, rings and bars. Expense Detail shows the name and amount first, and Add Transaction shows your categories in two rows",
