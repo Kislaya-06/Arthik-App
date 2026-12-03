@@ -8,9 +8,9 @@ import {
 } from '../src/lib/profileUtils';
 
 describe('profileUtils (Name & Guardrails)', () => {
-  it('has benchmark maximum length of 15 matching "Kislaya Agarwal"', () => {
-    expect(MAX_PROFILE_NAME_LENGTH).toBe(15);
-    expect('Kislaya Agarwal'.length).toBe(15);
+  it('allows 30 characters for first and last name together (owner, 2026-12-03)', () => {
+    expect(MAX_PROFILE_NAME_LENGTH).toBe(30);
+    expect(validateProfileName('Venkatesh', 'Subramanian').isValid).toBe(true);
   });
 
   describe('calculateNameLength', () => {
@@ -62,40 +62,24 @@ describe('profileUtils (Name & Guardrails)', () => {
   });
 
   describe('clampNameInput', () => {
-    it('allows text when total length is strictly within 15 characters', () => {
-      const res = clampNameInput('Agarwal', 'Kislaya', 'last');
-      expect(res.text).toBe('Agarwal');
+    const long = 'a'.repeat(22); // with "Kislaya" and the space this is exactly 30
+
+    it('allows text up to 30 characters in all', () => {
+      const res = clampNameInput(long, 'Kislaya', 'last');
+      expect(res.text).toBe(long);
       expect(res.limitReached).toBe(false);
     });
 
-    it('clamps text and reports limitReached when user attempts to exceed 15 characters in last name', () => {
-      // First is "Kislaya" (7 chars). Space is 1 char. Max allowed for last is 15 - 8 = 7 chars.
-      const res = clampNameInput('Agarwala', 'Kislaya', 'last');
-      expect(res.text).toBe('Agarwal');
-      expect(res.limitReached).toBe(true);
+    it('clamps either field and reports limitReached past 30', () => {
+      expect(clampNameInput(`${long}x`, 'Kislaya', 'last')).toEqual({ text: long, limitReached: true });
+      expect(clampNameInput(`${long}x`, 'Kislaya', 'first')).toEqual({ text: long, limitReached: true });
     });
 
-    it('clamps text and reports limitReached when user attempts to exceed 15 characters in first name', () => {
-      // Last is "Agarwal" (7 chars). Space is 1 char. Max allowed for first is 15 - 8 = 7 chars.
-      const res = clampNameInput('Kislayas', 'Agarwal', 'first');
-      expect(res.text).toBe('Kislaya');
-      expect(res.limitReached).toBe(true);
-    });
-
-    it('allows single name up to 15 characters when other field is empty', () => {
-      const res = clampNameInput('123456789012345', '', 'first');
-      expect(res.text).toBe('123456789012345');
-      expect(res.limitReached).toBe(false);
-
-      const overflow = clampNameInput('1234567890123456', '', 'first');
-      expect(overflow.text).toBe('123456789012345');
-      expect(overflow.limitReached).toBe(true);
-    });
-
-    it('disallows adding any last name when first name already consumes all 15 characters', () => {
-      const res = clampNameInput('A', '123456789012345', 'last');
-      expect(res.text).toBe('');
-      expect(res.limitReached).toBe(true);
+    it('allows a single name up to 30 characters, then no second name', () => {
+      const full = 'b'.repeat(30);
+      expect(clampNameInput(full, '', 'first')).toEqual({ text: full, limitReached: false });
+      expect(clampNameInput(`${full}b`, '', 'first')).toEqual({ text: full, limitReached: true });
+      expect(clampNameInput('A', full, 'last')).toEqual({ text: '', limitReached: true });
     });
   });
 
@@ -112,10 +96,10 @@ describe('profileUtils (Name & Guardrails)', () => {
       expect(res.error).toBe('First name is required.');
     });
 
-    it('rejects name exceeding 15 characters', () => {
-      const res = validateProfileName('Kislaya', 'Agarwalji');
+    it('rejects a name over 30 characters', () => {
+      const res = validateProfileName('Kislaya', 'a'.repeat(23));
       expect(res.isValid).toBe(false);
-      expect(res.error).toContain('Maximum 15 characters allowed');
+      expect(res.error).toBe('Use 30 characters or fewer.');
     });
   });
 });

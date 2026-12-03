@@ -73,6 +73,8 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // A problem with one field is shown under it; wrong email or password stays a banner (it must not say which).
+  const [fieldError, setFieldError] = useState<{ name?: string; email?: string; password?: string }>({});
   const [authLoading, setAuthLoading] = useState(false);
   // Enter on one field moves to the next; Enter on the password submits the form.
   const emailInputRef = useRef<TextInput>(null);
@@ -91,6 +93,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
   const toggleMode = () => {
     const nextMode = mode === 'signup' ? 'login' : 'signup';
     setErrorMessage(null);
+    setFieldError({});
     errorOpacity.setValue(0);
 
     Animated.parallel([
@@ -126,7 +129,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
   const handleForgotPassword = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
-      showBanner('Please enter your email address first, then tap Forgot Password.', 'error');
+      setFieldError({ email: 'Enter your email first, then tap Forgot Password.' });
       return;
     }
     setForgotLoading(true);
@@ -172,24 +175,13 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
     if (authLoading || googleLoading || forgotLoading) return;
     const cleanEmail = email.trim().toLowerCase();
     // Client-side validation first
-    if (!cleanEmail) {
-      showBanner("Please enter your email address.", 'error');
-      return;
-    }
-    if (!password) {
-      showBanner("Please enter your password.", 'error');
-      return;
-    }
-    if (mode === 'signup') {
-      if (!fullName.trim()) {
-        showBanner("Please enter your full name.", 'error');
-        return;
-      }
-      if (password.length < 8) {
-        showBanner("Password must be at least 8 characters long.", 'error');
-        return;
-      }
-    }
+    const missing: typeof fieldError = {};
+    if (mode === 'signup' && !fullName.trim()) missing.name = 'Enter your full name.';
+    if (!cleanEmail) missing.email = 'Enter your email address.';
+    if (!password) missing.password = 'Enter your password.';
+    else if (mode === 'signup' && password.length < 8) missing.password = 'Use at least 8 characters.';
+    setFieldError(missing);
+    if (Object.keys(missing).length > 0) return;
 
     setAuthLoading(true);
     dismissError();
@@ -204,7 +196,10 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
         },
       });
       if (error) {
-        showBanner(getFriendlyError(error.message, 'signup'), 'error');
+        const text = getFriendlyError(error.message, 'signup');
+        if (/email/i.test(error.message) && !/rate limit/i.test(error.message)) setFieldError({ email: text });
+        else if (/password/i.test(error.message)) setFieldError({ password: text });
+        else showBanner(text, 'error');
       } else if (!data.session) {
         showBanner('Please check your email to verify your account before logging in.', 'success');
         setMode('login');
@@ -368,7 +363,8 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
                   label="Full name"
                   placeholder="Your name"
                   value={fullName}
-                  onChangeText={setFullName}
+                  onChangeText={(t) => { setFullName(t); setFieldError((e) => ({ ...e, name: undefined })); }}
+                  errorText={fieldError.name}
                   isFocused={focusedField === 'name'}
                   onFocus={() => setFocusedField('name')}
                   onBlur={() => setFocusedField(null)}
@@ -388,7 +384,8 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
                 label="Email"
                 placeholder="you@example.com"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(t) => { setEmail(t); setFieldError((e) => ({ ...e, email: undefined })); }}
+                errorText={fieldError.email}
                 isFocused={focusedField === 'email'}
                 onFocus={() => setFocusedField('email')}
                 onBlur={() => setFocusedField(null)}
@@ -409,7 +406,8 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
                 label="Password"
                 placeholder={isSignUp ? 'Create a password (min 8 chars)' : 'Enter password'}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(t) => { setPassword(t); setFieldError((e) => ({ ...e, password: undefined })); }}
+                errorText={fieldError.password}
                 isFocused={focusedField === 'password'}
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
@@ -433,6 +431,21 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
                 </PressableOpacity>
               )}
 
+              <AnimatedButton
+                disabled={authLoading || googleLoading}
+                style={[
+                  styles.btn,
+                  styles.primaryBtn,
+                  { backgroundColor: colors.mint, opacity: (authLoading || googleLoading) ? 0.7 : 1 },
+                  authLoading && styles.primaryBtnLoading
+                ]}
+                onPress={handleAuth}
+              >
+                <Text style={[styles.primaryBtnText, { color: colors.forestGreen }]}>
+                  {authLoading ? 'Please wait...' : (isSignUp ? 'Sign Up' : 'Log In')}
+                </Text>
+              </AnimatedButton>
+
               <View style={styles.dividerContainer}>
                 <View style={[styles.dividerLine, { backgroundColor: colors.borderSubtle }]} />
                 <Text style={[styles.dividerText, { color: colors.textSecondary }]}>or</Text>
@@ -455,21 +468,6 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
                 <GoogleIcon size={20} />
                 <Text style={[styles.googleBtnText, { color: colors.textPrimary }]}>
                   {googleLoading ? 'Connecting...' : 'Continue with Google'}
-                </Text>
-              </AnimatedButton>
-
-              <AnimatedButton
-                disabled={authLoading || googleLoading}
-                style={[
-                  styles.btn,
-                  styles.primaryBtn,
-                  { backgroundColor: colors.mint, opacity: (authLoading || googleLoading) ? 0.7 : 1 },
-                  authLoading && styles.primaryBtnLoading
-                ]}
-                onPress={handleAuth}
-              >
-                <Text style={[styles.primaryBtnText, { color: colors.forestGreen }]}>
-                  {authLoading ? 'Please wait...' : (isSignUp ? 'Sign Up' : 'Log In')}
                 </Text>
               </AnimatedButton>
             </View>

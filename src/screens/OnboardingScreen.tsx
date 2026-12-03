@@ -10,166 +10,73 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
-import { Spacing, BorderRadius, ControlHeight, FontSize, FontFamily, Motion } from '../config/theme';
+import { Spacing, BorderRadius, ControlHeight, FontSize, FontFamily, Motion, amountTracking } from '../config/theme';
+import { GradientIconBadge } from '../components/GradientIconBadge';
+import { PiggyBankCoinIcon } from '../components/PiggyBankCoinIcon';
 import { useTheme } from '../store/themeStore';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import IndianRupee from 'lucide-react-native/icons/indian-rupee';
-import Check from 'lucide-react-native/icons/check';
-import Svg, { Circle, G } from 'react-native-svg';
+import ArrowDown from 'lucide-react-native/icons/arrow-down';
+import Wallet from 'lucide-react-native/icons/wallet';
+import Utensils from 'lucide-react-native/icons/utensils';
+import Users from 'lucide-react-native/icons/users';
+import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 type ThemeColors = ReturnType<typeof useTheme>['colors'];
 
-// --- SLIDE 1 ILLUSTRATION ---
-const Slide1Illustration = ({ isDark, colors }: { isDark: boolean; colors: ThemeColors }) => (
-  <View style={styles.illContainer}>
-    {/* Concentric Circles */}
-    <View style={[styles.circleOuter, { opacity: isDark ? 0.12 : 0.2 }]} />
-    <View style={[styles.circleMiddle, { opacity: isDark ? 0.25 : 0.4 }]} />
-    <View style={styles.circleInner}>
-      <IndianRupee size={32} color={colors.forestGreen} />
-    </View>
+/** Sample figures only: the slides draw the real parts of the app, not decoration. */
+const RING = 168;
+const RING_STROKE = 18;
 
-
-    {/* Dots */}
-    <View style={[styles.dotAccent, { bottom: 30, right: 30, backgroundColor: colors.coral }]} />
-    <View style={[styles.dotAccent, { bottom: 40, left: 20, backgroundColor: colors.mint }]} />
-
-    {/* Rupee Badges */}
-    <View style={[styles.rupeeBadge, { bottom: 45, left: -10, backgroundColor: colors.card }]}>
-      <Text style={[styles.rupeeBadgeText, { color: colors.textPrimary }]}>₹</Text>
-    </View>
-    <View style={[styles.rupeeBadge, { bottom: 20, right: -10, backgroundColor: colors.card }]}>
-      <Text style={[styles.rupeeBadgeText, { color: colors.textPrimary }]}>₹</Text>
-    </View>
-  </View>
-);
-
-// --- SLIDE 2 ILLUSTRATION ---
-const Slide2Illustration = ({ colors }: { colors: ThemeColors }) => {
-  const size = 150;
-  const strokeWidth = 20;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-
-  // Segments: Food (38%), Travel (27%), Shopping (20%), Other (15%)
-  const segments = [
-    { percentage: 0.38, color: colors.mint },
-    { percentage: 0.27, color: colors.coral },
-    { percentage: 0.20, color: '#F5D98B' },
-    { percentage: 0.15, color: '#C9B8E8' },
-  ];
-
-  let accumulatedPercent = 0;
-
+/** 1: today's budget ring, as on Home. */
+const BudgetRing = ({ colors }: { colors: ThemeColors }) => {
+  const r = (RING - RING_STROKE) / 2;
+  const length = 2 * Math.PI * r;
   return (
-    <View style={styles.donutWrapper}>
-      <Svg width={size} height={size}>
-        <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
-          {segments.map((segment, index) => {
-            const strokeDashoffset = circumference - circumference * segment.percentage;
-            const rotationAngle = accumulatedPercent * 360;
-            accumulatedPercent += segment.percentage;
-
-            return (
-              <Circle
-                key={index}
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={segment.color}
-                strokeWidth={strokeWidth}
-                strokeDasharray={`${circumference} ${circumference}`}
-                strokeDashoffset={strokeDashoffset}
-                fill="transparent"
-                rotation={rotationAngle}
-                origin={`${size / 2}, ${size / 2}`}
-              />
-            );
-          })}
-        </G>
+    <View style={styles.ring}>
+      <Svg width={RING} height={RING}>
+        <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.borderSubtle} strokeWidth={RING_STROKE} fill="none" />
+        <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.mint} strokeWidth={RING_STROKE} fill="none" strokeLinecap="round"
+          strokeDasharray={`${length * 0.6} ${length}`} rotation={-90} origin={`${RING / 2}, ${RING / 2}`} />
       </Svg>
-      {/* Inner circle with Rupee icon */}
-      <View style={[styles.donutCenter, { backgroundColor: colors.card }]}>
-        <IndianRupee size={22} color={colors.textPrimary} />
+      <View style={styles.ringCenter}>
+        <Text style={[styles.sampleAmount, { color: colors.textPrimary }]}>₹150</Text>
+        <Text style={[styles.sampleLabel, { color: colors.textSecondary }]}>left today</Text>
       </View>
     </View>
   );
 };
 
-// --- SLIDE 2 LEGEND ---
-const Slide2Legend = ({ colors }: { colors: ThemeColors }) => (
-  <View style={styles.legendContainer}>
-    <View style={styles.legendCol}>
-      <View style={styles.legendRow}>
-        <View style={styles.legendLeft}>
-          <View style={[styles.legendDot, { backgroundColor: colors.mint }]} />
-          <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>Food</Text>
-        </View>
-        <Text style={[styles.legendPercent, { color: colors.textSecondary }]}>38%</Text>
-      </View>
-      <View style={styles.legendRow}>
-        <View style={styles.legendLeft}>
-          <View style={[styles.legendDot, { backgroundColor: '#F5D98B' }]} />
-          <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>Shopping</Text>
-        </View>
-        <Text style={[styles.legendPercent, { color: colors.textSecondary }]}>20%</Text>
-      </View>
-    </View>
-    <View style={styles.legendCol}>
-      <View style={styles.legendRow}>
-        <View style={styles.legendLeft}>
-          <View style={[styles.legendDot, { backgroundColor: colors.coral }]} />
-          <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>Travel</Text>
-        </View>
-        <Text style={[styles.legendPercent, { color: colors.textSecondary }]}>27%</Text>
-      </View>
-      <View style={styles.legendRow}>
-        <View style={styles.legendLeft}>
-          <View style={[styles.legendDot, { backgroundColor: '#C9B8E8' }]} />
-          <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>Other</Text>
-        </View>
-        <Text style={[styles.legendPercent, { color: colors.textSecondary }]}>15%</Text>
-      </View>
-    </View>
+const SampleRow = ({ colors, isDark, color, icon: Icon, title, value, valueColor }: {
+  colors: ThemeColors; isDark: boolean; color: string; icon: React.FC<{ size: number; color: string }>; title: string; value: string; valueColor?: string;
+}) => (
+  <View style={[styles.sampleRow, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}>
+    <GradientIconBadge size={40} color={color} isDark={isDark}>
+      {({ iconColor }) => <Icon size={20} color={iconColor} />}
+    </GradientIconBadge>
+    <Text style={[styles.sampleTitle, { color: colors.textPrimary }]} numberOfLines={1}>{title}</Text>
+    <Text style={[styles.sampleValue, { color: valueColor || colors.textPrimary }]}>{value}</Text>
   </View>
 );
 
-// --- SLIDE 3 ILLUSTRATION ---
-const Slide3Illustration = ({ isDark, colors }: { isDark: boolean; colors: ThemeColors }) => (
-  <View style={styles.illContainer}>
-    {/* Concentric Circles */}
-    <View style={[styles.circleOuterSlide3, { opacity: isDark ? 0.15 : 0.25 }]} />
-    <View style={styles.circleInnerSlide3}>
-      <Check size={48} color={colors.forestGreen} strokeWidth={3} />
-    </View>
+const Gullak: React.FC<{ size: number; color: string }> = ({ size, color }) => <PiggyBankCoinIcon size={size} color={color} />;
 
-    {/* Bubble shapes */}
-    <View style={[styles.bubbleCard, { top: 30, left: -10, backgroundColor: colors.card }]}>
-      <View style={[styles.bubbleLine, { width: 24, backgroundColor: '#EF4444' }]} />
-      <View style={[styles.bubbleLine, { backgroundColor: colors.borderSubtle }]} />
-    </View>
-
-    <View style={[styles.bubbleCard, { top: 25, right: -10, width: 40, backgroundColor: colors.card }]}>
-      <View style={[styles.bubbleLine, { width: 20, backgroundColor: '#10B981' }]} />
-      <View style={[styles.bubbleLine, { backgroundColor: colors.borderSubtle }]} />
-    </View>
-
-    <View style={[styles.bubbleCard, { bottom: 35, left: -5, backgroundColor: colors.card }]}>
-      <View style={[styles.bubbleLine, { width: 16, backgroundColor: '#FCD34D' }]} />
-      <View style={[styles.bubbleLine, { backgroundColor: colors.borderSubtle }]} />
-    </View>
-
-    {/* Dot */}
-    <View style={[styles.dotAccent, { bottom: 25, right: 20, backgroundColor: colors.coral }]} />
+/** 2: what is not spent moves to Gullak at night. */
+const NightlySaving = ({ colors, isDark }: { colors: ThemeColors; isDark: boolean }) => (
+  <View style={styles.sampleStack}>
+    <SampleRow colors={colors} isDark={isDark} color="#FED9B7" icon={Wallet} title="Left tonight" value="₹150" />
+    <ArrowDown size={22} color={colors.textSecondary} />
+    <SampleRow colors={colors} isDark={isDark} color="#ADEBB3" icon={Gullak} title="Gullak" value="+₹150" valueColor={colors.mintText} />
   </View>
 );
 
-const Slide2Combined = ({ colors }: { colors: ThemeColors }) => (
-  <View style={styles.slide2Wrapper}>
-    <Slide2Illustration colors={colors} />
-    <Slide2Legend colors={colors} />
+/** 3: a split bill and who owes you. */
+const SplitBill = ({ colors, isDark }: { colors: ThemeColors; isDark: boolean }) => (
+  <View style={styles.sampleStack}>
+    <SampleRow colors={colors} isDark={isDark} color="#E8A29A" icon={Utensils} title="Team dinner" value="₹900" />
+    <ArrowDown size={22} color={colors.textSecondary} />
+    <SampleRow colors={colors} isDark={isDark} color="#B8D4F4" icon={Users} title="Asha owes you" value="₹450" valueColor={colors.coralText} />
   </View>
 );
 
@@ -225,23 +132,23 @@ export const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 
   const slides = [
     {
-      title: 'Track Every Rupee',
-      subtitle: 'Log your daily expenses in seconds',
-      illustration: <Slide1Illustration isDark={isDark} colors={colors} />,
+      title: 'Set a daily budget',
+      subtitle: 'See what is left for today at a glance',
+      illustration: <BudgetRing colors={colors} />,
       showSkip: true,
       buttonLabel: 'Next',
     },
     {
-      title: 'See Where It Goes',
-      subtitle: 'Understand your spending with clear insights',
-      illustration: <Slide2Combined colors={colors} />,
+      title: 'Save what you don’t spend',
+      subtitle: 'Every night the unspent budget goes to your Gullak',
+      illustration: <NightlySaving colors={colors} isDark={isDark} />,
       showSkip: true,
       buttonLabel: 'Next',
     },
     {
-      title: 'Simple. Fast. Yours.',
-      subtitle: 'Start your journey to smarter spending',
-      illustration: <Slide3Illustration isDark={isDark} colors={colors} />,
+      title: 'Split bills with friends',
+      subtitle: 'Know who owes you and mark it paid',
+      illustration: <SplitBill colors={colors} isDark={isDark} />,
       showSkip: false,
       buttonLabel: 'Get Started',
     },
@@ -420,172 +327,15 @@ const styles = StyleSheet.create({
     color: '#1A2B4C',
     fontFamily: FontFamily.bold,
   },
-  // Custom Illustrations
-  illContainer: {
-    width: 220,
-    height: 220,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  circleOuter: {
-    position: 'absolute',
-    width: 224,
-    height: 224,
-    borderRadius: 112,
-    backgroundColor: '#B8E0C8',
-    opacity: 0.2,
-  },
-  circleMiddle: {
-    position: 'absolute',
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: '#B8E0C8',
-    opacity: 0.4,
-  },
-  circleInner: {
-    position: 'absolute',
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: '#B8E0C8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  absolutePos: {
-    position: 'absolute',
-  },
-  dotAccent: {
-    position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  rupeeBadge: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  rupeeBadgeText: {
-    fontSize: FontSize.caption,
-    color: '#1A2B4C',
-    fontFamily: FontFamily.semibold,
-  },
-  // Slide 2 Specifics
-  slide2Wrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  donutWrapper: {
-    width: 150,
-    height: 150,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  donutCenter: {
-    position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#1A2B4C',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  legendContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    width: '100%',
-    maxWidth: 290,
-    marginTop: Spacing.block,
-    paddingHorizontal: Spacing.element,
-  },
-  legendCol: {
-    flex: 1,
-    paddingHorizontal: Spacing.element,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginVertical: Spacing.micro,
-  },
-  legendLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 6,
-  },
-  legendDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    marginRight: Spacing.element,
-  },
-  legendText: {
-    fontSize: FontSize.bodySmall,
-    color: '#1A2B4C',
-    fontFamily: FontFamily.semibold,
-  },
-  legendPercent: {
-    fontSize: FontSize.bodySmall,
-    color: '#8A8FA3',
-    fontFamily: FontFamily.medium,
-  },
-  // Slide 3 Specifics
-  circleOuterSlide3: {
-    position: 'absolute',
-    width: 208,
-    height: 208,
-    borderRadius: 104,
-    backgroundColor: '#B8E0C8',
-    opacity: 0.25,
-  },
-  circleInnerSlide3: {
-    position: 'absolute',
-    width: 144,
-    height: 144,
-    borderRadius: 72,
-    backgroundColor: '#B8E0C8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bubbleCard: {
-    position: 'absolute',
-    width: 48,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 6,
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  bubbleLine: {
-    height: 2,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 1,
-    marginVertical: 1,
-  },
+  // Slide drawings
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
+  ringCenter: { position: 'absolute', alignItems: 'center' },
+  sampleAmount: { fontSize: FontSize.titleLarge, letterSpacing: amountTracking(FontSize.titleLarge), fontFamily: FontFamily.bold },
+  sampleLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
+  sampleStack: { width: '100%', maxWidth: 320, alignItems: 'center', gap: Spacing.element },
+  sampleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: Spacing.group, padding: Spacing.surface, borderRadius: BorderRadius.card, borderWidth: 1 },
+  sampleTitle: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.semibold },
+  sampleValue: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
 });
 
 

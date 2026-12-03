@@ -2,12 +2,12 @@
  * Profile Utilities & Name Guardrails
  *
  * Enforces business limits on user names:
- * - Maximum combined length across first and last name is 15 characters
- *   (benchmark: "Kislaya Agarwal" = 15 characters).
- * - Prevents UI overflow and font degradation on HomeScreen header greeting.
+ * - Maximum combined length across first and last name is 30 characters (owner, 2026-12-03; the database takes
+ *   50 per field). The Home greeting shrinks, then cuts, a long name.
  */
 
-export const MAX_PROFILE_NAME_LENGTH = 15;
+export const MAX_PROFILE_NAME_LENGTH = 30;
+export const NAME_TOO_LONG = `Use ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`;
 
 /**
  * Calculates the combined character length of first and last name as displayed.
@@ -96,7 +96,7 @@ export function validateProfileName(
   if (totalLength > MAX_PROFILE_NAME_LENGTH) {
     return {
       isValid: false,
-      error: `Maximum ${MAX_PROFILE_NAME_LENGTH} characters allowed. Cannot write more.`,
+      error: NAME_TOO_LONG,
     };
   }
   return { isValid: true, error: null };
