@@ -42,9 +42,9 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
       },
       {
         tag: 'Real Money',
-        title: 'Full Budget Without Cuts',
+        title: 'You choose the first budget',
         description:
-          'A new budget gives its full amount, even mid-week or mid-month. Whatever you do not spend goes to Gullak when it ends.',
+          'If the new budget starts inside a week or month, give it an amount for only the days left, or the full amount. What you do not spend goes to Gullak when it ends.',
         iconName: 'calendar',
       },
       {
@@ -56,9 +56,9 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
       },
       {
         tag: 'Fresh Start',
-        title: 'Full cycle begins on schedule',
+        title: 'You choose the start',
         description:
-          'Your full new budget starts when the next period starts: Monday for a weekly budget, the 1st for a monthly one.',
+          'Start tomorrow, or wait for Monday or the 1st. Until then your budget of now continues.',
         iconName: 'clock',
       },
       {
@@ -69,7 +69,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         iconName: 'lock',
       },
     ],
-    footerTip: 'Tip: You can cancel or adjust pending plan changes anytime before midnight from budget settings.',
+    footerTip: 'Tip: You can cancel a planned switch on Savings any time before it starts.',
   },
 
   budget_pause: {

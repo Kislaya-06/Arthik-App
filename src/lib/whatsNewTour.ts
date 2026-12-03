@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-12-02-insights-cards';
+export const TOUR_ID = '2026-12-04-budget-switch';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -18,8 +18,14 @@ export interface TourStep {
   body: string;
 }
 
-// Insights is a tab in both Pure Mode and Budget Mode.
+// Savings is a tab only in Budget Mode: in Pure Mode that card shows without a spotlight.
 export const TOUR_STEPS: readonly TourStep[] = [
+  {
+    target: 'savings.budget',
+    tab: 'Savings',
+    title: 'Switch your budget your way',
+    body: 'Tap Change and pick Daily, Weekly or Monthly. You choose when it starts, the first amount and what happens to the money left.',
+  },
   {
     target: 'insights.hero',
     tab: 'Insights',
