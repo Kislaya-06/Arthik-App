@@ -311,10 +311,15 @@ describe('Add Transaction details are one inset grouped card (FormGroup / FormRo
     const screen = read('src/screens/ExpenseFormScreen.tsx');
     expect(screen.match(/<FormGroup\b/g)).toHaveLength(1);
     expect(screen).toContain('title="Date"');
-    // The note sits right under the amount, not in the card (owner, 2026-12-03).
-    expect(screen).toContain('<PenLine');
-    expect(screen.indexOf('<PenLine')).toBeLessThan(screen.indexOf('<FormGroup'));
-    expect(screen).toContain("{isIncome ? 'Added via' : 'Paid via'}");
+    // The note is the last row of the card again (owner, 2026-12-03, evening).
+    expect(screen.indexOf('icon={PenLine}')).toBeGreaterThan(screen.indexOf('<TransferExtras'));
+    expect(screen.indexOf('icon={PenLine}')).toBeLessThan(screen.indexOf('</FormGroup>'));
+    // Cash / UPI / Card carry no heading; only income says "Added via".
+    expect(screen).toContain('>Added via</Text>');
+    expect(screen).not.toContain("'Paid via'");
+    // A payment tap keeps the keypad, and the grey button brings it back.
+    expect(screen).toContain('onChange={setPaymentMode}');
+    expect(screen).toContain('handleAmountPress(); // "Enter an amount" brings the keypad back');
     // What is this money? comes before the category (it decides whether a category is needed).
     expect(screen.indexOf('<MoneyBackExtras')).toBeLessThan(screen.indexOf('Category Selector'));
     // Rows use a plain line icon, no tile per row.

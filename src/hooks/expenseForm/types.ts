@@ -23,6 +23,7 @@ export interface UseExpenseFormReturn {
   selectedDate: Date;
   formattedDate: string;
   paymentMode: 'cash' | 'upi' | 'card';
+  pinnedCategoryId: string | null;
 
   // Form / UI Status
   isEdit: boolean;
