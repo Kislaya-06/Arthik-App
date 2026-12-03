@@ -42,6 +42,8 @@ export type BrandedHeroCardProps = {
   remainingIncome?: number;
   remainingDeposits?: number;
   gullakDrawnAmount?: number;
+  /** Gullak total now (Savings card number), named in the Gullak row. */
+  gullakBalance?: number;
   cadencePeriodSummary?: PeriodSummaryInfo | null;
   /** e.g. "Add only ₹50 today": part of today's budget is money carried over from the last plan. */
   carryNote?: string | null;
@@ -122,6 +124,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   remainingIncome = 0,
   remainingDeposits = 0,
   gullakDrawnAmount = 0,
+  gullakBalance = 0,
   carryNote = null,
   onOpenDetails,
 }) => {
@@ -218,7 +221,6 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
       isBudgetModeEnabled
         ? heroCardCopy({
             filter: activeFilter,
-            primaryAmount: round2(effectivePrimaryAmount),
             totalAvailable,
             budgetPool: periodBudgetPool,
             periodSpent,
@@ -227,12 +229,13 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
             remainingDeposits,
             isOver: effectiveIsOver,
             gullakDrawn: gullakDrawnAmount,
+            gullakBalance,
             todayBudget,
             todayRemaining,
             cadence: isCadenceMode ? cadencePeriodSummary ?? null : null,
           })
         : null,
-    [isBudgetModeEnabled, activeFilter, effectivePrimaryAmount, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary]
+    [isBudgetModeEnabled, activeFilter, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, gullakBalance, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary]
   );
 
   const columns = budgetCopy
@@ -359,19 +362,25 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
               minScale={0.55}
             />
 
-            {/* One line of news (Gullak paid, budget used up), inside topSection so it clears the chart pod. Usually absent. */}
-            {budgetCopy?.caption ? (
-              <View style={styles.captionRow}>
-                {budgetCopy.caption.fromGullak ? <PiggyBankCoinIcon size={14} color={textColorPrimary} /> : null}
-                <Text style={[styles.captionText, { color: textColorPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {budgetCopy.caption.text}
-                </Text>
+            {/* One line of news (Gullak paid, budget used up), inside topSection so it clears the chart pod. Its place is always
+                kept (the blank text follows the phone's font size), so the card has one height on every pill. */}
+            {budgetCopy ? (
+              <View style={styles.captionSlot}>
+                <Text style={styles.captionText}>{' '}</Text>
+                {budgetCopy.caption ? (
+                  <View style={[StyleSheet.absoluteFill, styles.captionRow]}>
+                    {budgetCopy.caption.fromGullak ? <PiggyBankCoinIcon size={14} color={textColorPrimary} /> : null}
+                    <Text style={[styles.captionText, { color: textColorPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                      {budgetCopy.caption.text}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
 
           {/* What the big number is made of, same row in both modes. No + / - signs: the labels say it. */}
-          <View style={styles.metricsRow}>
+          <View style={[styles.metricsRow, budgetCopy && styles.metricsRowAfterCaption]}>
               {columns.map((col) => (
                 <View key={col.label} style={styles.metricCol}>
                   <Text style={styles.metricColLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
@@ -389,7 +398,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
               ))}
           </View>
 
-          {/* Daily Gullak Rollover Strip (Budget mode only) */}
+          {/* Gullak row (Budget mode only), the same on every pill */}
           {budgetCopy?.strip ? (
             <PressableOpacity
               activeOpacity={0.75}
@@ -402,7 +411,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
                 style={StyleSheet.flatten([styles.rolloverTextFont, { color: textColorPrimary }])}
                 containerStyle={styles.rolloverText}
                 fitWidth={Math.max(0, (dimensions.width || DEFAULT_WIDTH) - 32 - 46) /* card padding; icon, gaps, chevron */}
-                minScale={0.8}
+                minScale={0.75}
               />
               <ChevronRight size={14} color={textColorSecondary} />
             </PressableOpacity>
@@ -498,11 +507,13 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   // Plain text, not a box: it is information, not a control.
+  captionSlot: {
+    marginTop: Spacing.micro,
+  },
   captionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: Spacing.micro,
   },
   captionText: {
     fontSize: FontSize.bodySmall,
@@ -515,6 +526,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     marginTop: 20,
+  },
+  metricsRowAfterCaption: {
+    marginTop: Spacing.element,
   },
   metricCol: {
     flex: 1,

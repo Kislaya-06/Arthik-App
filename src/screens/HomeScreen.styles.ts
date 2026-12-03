@@ -119,8 +119,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: Spacing.block,
-    paddingBottom: Spacing.element,
+    marginTop: Spacing.gutter,
     zIndex: 10,
   },
   sectionTitle: {
@@ -141,14 +140,20 @@ export const styles = StyleSheet.create({
     lineHeight: LineHeight.caption,
     fontFamily: FontFamily.semibold,
   },
-  viewportSlotLine: {
-    height: StyleSheet.hairlineWidth,
-    marginBottom: Spacing.micro,
-  },
 
   // Rows block (clips row shadows/edges to the block, same as before)
   recentTxViewport: {
     overflow: 'hidden',
+  },
+  // Same look as a History day heading
+  dayHeading: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.semibold,
+    marginTop: Spacing.group, // clears the fade at the top of the list
+  },
+  dayHeadingNext: {
+    marginTop: Spacing.block,
   },
 
   // Empty state
