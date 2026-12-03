@@ -71,7 +71,7 @@ Log expenses and income without typing them.
 - 🤝 **Split Expenses & Money Back** — split expenses with one or more friends (`SPL-001`), see live breakdown, track who owes what on the Ledger screen (`SPL-002`), and record money back or refunds without inflating income (`SPL-003..SPL-006`).
 - 🐷 **Gullak** — unspent budget goes into your savings jar whenever a budget ends; away 7+ days with nothing logged, you choose whether those days count; add manual deposits too.
 - 🔥 **Streaks & calendar** — scaled to your cadence; paused periods never break a streak.
-- 🔄 **Next-day cadence switching** — save the leftover to Gullak or carry it forward into the new budget.
+- 🔄 **Switch between Daily, Weekly and Monthly** — choose when it starts, the first amount, and whether the leftover goes to Gullak or into the new budget.
 - 🛡️ **Vault Spending Guard** — real-money discipline: overspending past allowances draws from unspent Income and Gullak; when account liquidity is depleted (`accountRemaining <= 0`), in-sheet Add Money & Save allows adding funds without losing typed expense data (`SEC-001`). Pure Mode spending is never blocked.
 - 📈 **Insights** — weekly, monthly, yearly and custom date range breakdowns, cash-flow and savings charts.
 - 📶 **Offline-first** — everything works offline; changes sync automatically with retries and a failed-sync recovery list.
