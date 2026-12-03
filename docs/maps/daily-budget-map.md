@@ -335,6 +335,7 @@ graph TD
 7. **`src/screens/NotificationsScreen.tsx`**:
    - Budget threshold alert preferences, evening rollover nudges, and notification status sync.
    - Inbox is shown in date sections (TODAY / YESTERDAY / THIS WEEK / THIS MONTH / month names), one card each (`src/lib/notificationGroups.ts`).
+   - Budget alerts read `dailyRecords` / `budgetPeriods` and the money waterfall to show the amounts of now (`src/lib/budgetAlertView.ts`, display only) and open History at their day.
 7a. **`src/components/savings/SavingsHistorySection.tsx` + `SavingsRecordRow.tsx`**:
    - Savings history grouped by week (daily budget) or month (weekly / monthly), with each group's total in its header. Row amounts and group totals both come from `savingsRowValue` (`src/lib/savingsHistoryGroups.ts`); display only, no new money math. "From Gullak" amounts come from the money waterfall (`GUL-008`): `byDate[date].gullakDrawn` for a day, `overspendFundingBetweenDates(...).coveredByGullak` for a period; a day inside a listed period shows none, so nothing counts twice. "Saved in Dec" and "Deposited in Dec" on the Gullak card are `autoSaved` and `manualDeposits` of `computeMonthlyGullakSavings(...)` (`INS-002`).
 8. **`src/screens/GullakDepositDetailScreen.tsx`**:
@@ -350,7 +351,7 @@ graph TD
 13. **`src/components/StreakCalendarModal.tsx`**:
     - `savingsStreak`, `bestStreak`, `dailyRecords`, `bestStreakByCadence`.
 14. **`src/components/BudgetEditModal.tsx` & `src/components/DepositGullakModal.tsx`**:
-    - Mutates allowance amounts and registers manual Gullak deposits.
+    - Mutates allowance amounts and registers manual Gullak deposits. Both are plain `BottomSheetModal`s.
 15. **`src/hooks/useSavingsDashboard.ts`**:
     - Encapsulates reactive dashboard selectors and cadence metrics. (The Money Waterfall is computed by `src/lib/moneyWaterfall.ts`, called by `src/money/scopeMoney.ts` (Home and Savings cards), `metrics.ts` and others; the unused `useMoneyWaterfall` hook was removed in OPT-50.)
 16. **`src/store/expenseStore.ts` & `src/store/expense/syncPending.ts`**:

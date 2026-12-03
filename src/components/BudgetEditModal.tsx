@@ -1,24 +1,12 @@
 import { fewDaysLeftNotice } from '../lib/absence';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  Alert,
-  Animated,
-  ScrollView,
-  useAnimatedValue,
-} from 'react-native';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import { PressableOpacity } from './ui/PressableOpacity';
-import X from 'lucide-react-native/icons/x';
-import Check from 'lucide-react-native/icons/check';
 import Clock from 'lucide-react-native/icons/clock';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { addDays } from 'date-fns/addDays';
 import { eachDayOfInterval } from 'date-fns/eachDayOfInterval';
-import Svg, { Defs, Rect, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 
 import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { useExpenseStore } from '../store/expenseStore';
@@ -41,10 +29,13 @@ import { isCountedExpense } from '../lib/transactionUtils';
 import { MoneyExplainerTopic } from '../lib/moneyExplainerContent';
 import { MoneyHelpBadge, MoneyExplainerModal } from './MoneyExplainerModal';
 import { CadenceSwitchModal } from './CadenceSwitchModal';
-import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, Motion, ScreenHue } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, ScreenHue } from '../config/theme';
+import { useTheme } from '../store/themeStore';
+import { BottomSheetModal } from './ui/BottomSheetModal';
+import { AppButton } from './ui/AppButton';
+import { GradientIconBadge } from './GradientIconBadge';
+import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { SegmentedControl } from './ui/SegmentedControl';
-import { useReduceMotion } from '../hooks/useReduceMotion';
-import { useScrimColor } from '../hooks/useScrimColor';
 import { useStoreWhileVisible } from '../hooks/useStoreWhileVisible';
 import { saveSuccessHaptic } from '../lib/saveFeedback';
 import { KeypadGrid } from './ui/KeypadGrid';
@@ -70,9 +61,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   initialCadence,
   onClose,
 }) => {
-  const scrim = useScrimColor();
-  const sheetAnim = useAnimatedValue(0);
-  const reduceMotion = useReduceMotion();
+  const { colors, isDark } = useTheme();
 
   // Store state
   const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
@@ -102,7 +91,6 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   const [amountStr, setAmountStr] = useState('');
   const [showMoneyExplainer, setShowMoneyExplainer] = useState(false);
   const [showCadenceSwitchModal, setShowCadenceSwitchModal] = useState(false);
-  const [modalSize, setModalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
 
   const expenses = useStoreWhileVisible(useExpenseStore, (s) => s.expenses, visible);
 
@@ -126,20 +114,6 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
           : dailyBudgetAmount;
 
       setAmountStr(defaultAmount > 0 ? String(defaultAmount) : '');
-
-      if (reduceMotion) {
-        sheetAnim.setValue(1);
-        return;
-      }
-
-      sheetAnim.setValue(0);
-      Animated.spring(sheetAnim, {
-        toValue: 1,
-        stiffness: Motion.springs.sheet.stiffness,
-        damping: Motion.springs.sheet.damping,
-        mass: Motion.springs.sheet.mass,
-        useNativeDriver: true,
-      }).start();
     }
   }, [
     visible,
@@ -149,8 +123,6 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
     dailyBudgetAmount,
     weeklyBudgetAmount,
     monthlyBudgetAmount,
-    sheetAnim,
-    reduceMotion,
   ]);
 
   // When cadence segment changes, prefill that cadence's existing configured budget
@@ -433,237 +405,74 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
 
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: scrim }]}>
-        <Animated.View
-          style={[
-            styles.modalContent,
-            {
-              backgroundColor: ScreenHue.gullak.to,
-              borderColor: 'rgba(255, 255, 255, 0.15)',
-              borderWidth: 1,
-              opacity: sheetAnim,
-              transform: [
-                {
-                  translateY: sheetAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [36, 0],
-                  }),
-                },
-                {
-                  scale: sheetAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.95, 1],
-                  }),
-                },
-              ],
-            },
-          ]}
-          onLayout={(e) => {
-            const { width, height } = e.nativeEvent.layout;
-            if (width > 0 && height > 0 && (width !== modalSize.width || height !== modalSize.height)) {
-              setModalSize({ width, height });
-            }
-          }}
-        >
-          {/* Violet Gradient Backdrop matching Gullak Hero Card */}
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Svg
-              key={`budget_modal_${modalSize.width}_${modalSize.height}`}
-              width={modalSize.width || '100%'}
-              height={modalSize.height ? modalSize.height + 6 : '100%'}
-              style={StyleSheet.absoluteFill}
-            >
-              <Defs>
-                <SvgLinearGradient id="budgetModalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <Stop offset="0%" stopColor={ScreenHue.gullak.from} />
-                  <Stop offset="100%" stopColor={ScreenHue.gullak.to} />
-                </SvgLinearGradient>
-              </Defs>
-              <Rect
-                x="0"
-                y="0"
-                width={modalSize.width || '100%'}
-                height={modalSize.height ? modalSize.height + 6 : '100%'}
-                fill="url(#budgetModalGrad)"
-              />
-            </Svg>
-          </View>
+    <>
+      {/* The same plain sheet as Deposit: the only violet is the Gullak badge. */}
+      <BottomSheetModal
+        visible={visible}
+        onClose={onClose}
+        title={isBudgetModeEnabled ? 'Change budget' : 'Set a budget'}
+        colors={colors}
+        isDark={isDark}
+        avoidKeyboard
+        headerLeft={
+          <GradientIconBadge size={36} color={ScreenHue.gullak.from} isDark={isDark}>
+            {({ iconColor }) => <PiggyBankCoinIcon size={20} color={iconColor} />}
+          </GradientIconBadge>
+        }
+        footer={<AppButton label="Save Budget" onPress={handleSave} disabled={evaluatedAmount <= 0} size="cta" />}
+      >
+        <View style={styles.subtitleRow}>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{effectiveFromLabel}</Text>
+          <MoneyHelpBadge size={18} onPress={() => setShowMoneyExplainer(true)} />
+        </View>
 
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            {/* Header */}
-            <View style={styles.modalHeader}>
-              <View style={styles.modalTitleRow}>
-                <Text style={[styles.modalTitle, { color: '#FFFFFF' }]}>
-                  {isBudgetModeEnabled ? 'Change Budget Plan' : 'Set Smart Budget'}
-                </Text>
-                <MoneyHelpBadge
-                  color="rgba(255, 255, 255, 0.8)"
-                  style={{ marginLeft: Spacing.element }}
-                  onPress={() => setShowMoneyExplainer(true)}
-                />
-              </View>
-              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                accessibilityRole="button" accessibilityLabel="Close"
-                onPress={onClose}
-                hitSlop={12}
-                style={[
-                  styles.closeBtn,
-                  {
-                    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  },
-                ]}
-              >
-                <X size={18} color="#FFFFFF" />
-              </PressableOpacity>
-            </View>
-
-            {/* Subtitle / Effective From Notice */}
-            <Text style={[styles.modalSubtitle, { color: 'rgba(255, 255, 255, 0.75)' }]}>
-              {effectiveFromLabel}
-            </Text>
-
-            {/* Pending Plan Change Banner (if exists) */}
-            {pendingChange && (
-              <View
-                style={[
-                  styles.pendingBanner,
-                  {
-                    backgroundColor: 'rgba(251, 191, 36, 0.15)',
-                    borderColor: 'rgba(251, 191, 36, 0.35)',
-                  },
-                ]}
-              >
-                <Clock size={16} color="#FDE68A" style={{ marginRight: 8 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.pendingBannerTitle, { color: '#FDE68A' }]}>
-                    Scheduled Change Pending
-                  </Text>
-                  <Text style={[styles.pendingBannerSubtitle, { color: 'rgba(255, 255, 255, 0.85)' }]}>
-                    {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)} (${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)})`}
-                  </Text>
-                </View>
-                <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                  style={styles.cancelPendingBtn}
-                  onPress={() => {
-                    Alert.alert(
-                      'Cancel Scheduled Change?',
-                      'Do you want to discard this pending budget change?',
-                      [
-                        { text: 'Keep', style: 'cancel' },
-                        {
-                          text: 'Yes, Cancel',
-                          style: 'destructive',
-                          onPress: cancelPendingPlanChange,
-                        },
-                      ]
-                    );
-                  }}
-                  hitSlop={6}
-                >
-                  <Text style={styles.cancelPendingText}>Cancel</Text>
-                </PressableOpacity>
-              </View>
-            )}
-
-            {/* 3-Segment Cadence Toggle (Unified SegmentedControl) */}
-            <View style={{ marginBottom: Spacing.block }}>
-              <SegmentedControl
-                options={CADENCE_OPTIONS.map((opt) => ({ key: opt.key, label: opt.label }))}
-                selectedKey={selectedCadence}
-                onChange={(key) => handleSelectCadence(key as BudgetCadence)}
-                height={ControlHeight.standard}
-                backgroundColor="rgba(255, 255, 255, 0.12)"
-                borderColor="rgba(255, 255, 255, 0.2)"
-                activePillColor="#FFFFFF"
-                activeTextColor={ScreenHue.gullak.to}
-                inactiveTextColor="rgba(255, 255, 255, 0.85)"
-              />
-            </View>
-
-            {/* Prominent Amount Display Row */}
-            <View
-              style={[
-                styles.modalInputRow,
-                {
-                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                  borderColor: 'rgba(255, 255, 255, 0.2)',
-                },
-              ]}
-            >
-              <Text style={[styles.modalCurrencySign, { color: '#FFFFFF' }]}>₹</Text>
-              <Text
-                style={[
-                  styles.modalAmountDisplay,
-                  {
-                    color: amountStr ? '#FFFFFF' : 'rgba(255, 255, 255, 0.4)',
-                  },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {amountStr ? formatAmountWithCommas(amountStr) : '0'}
+        {pendingChange && (
+          <View style={[styles.pendingBanner, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}>
+            <Clock size={16} color={colors.textSecondary} />
+            <View style={styles.pendingBody}>
+              <Text style={[styles.pendingBannerTitle, { color: colors.textPrimary }]}>Scheduled change</Text>
+              <Text style={[styles.pendingBannerSubtitle, { color: colors.textSecondary }]}>
+                {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)} (${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)})`}
               </Text>
             </View>
+            <PressableOpacity
+              activeOpacity={PRESS_DIM_OPACITY}
+              onPress={() => {
+                Alert.alert('Cancel Scheduled Change?', 'Do you want to discard this pending budget change?', [
+                  { text: 'Keep', style: 'cancel' },
+                  { text: 'Yes, Cancel', style: 'destructive', onPress: cancelPendingPlanChange },
+                ]);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel scheduled change"
+            >
+              <Text style={[styles.cancelPendingText, { color: colors.coralText }]}>Cancel</Text>
+            </PressableOpacity>
+          </View>
+        )}
 
-            {/* Tactile Keypad */}
-            <KeypadGrid
-              onKeyPress={handleKeyPress}
-              buttonHeight={ControlHeight.standard}
-              fontSize={20}
-              gap={6}
-              style={{ marginBottom: Spacing.group }}
-            />
+        <SegmentedControl
+          options={CADENCE_OPTIONS.map((opt) => ({ key: opt.key, label: opt.label }))}
+          selectedKey={selectedCadence}
+          onChange={(key) => handleSelectCadence(key as BudgetCadence)}
+          height={ControlHeight.standard}
+          style={styles.cadence}
+        />
 
-            {/* Actions: Cancel & Save */}
-            <View style={styles.modalActionRow}>
-              <PressableOpacity
-                style={[
-                  styles.modalCancelBtn,
-                  {
-                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    borderColor: 'rgba(255, 255, 255, 0.2)',
-                  },
-                ]}
-                onPress={onClose}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.modalCancelText, { color: '#FFFFFF' }]}>
-                  Cancel
-                </Text>
-              </PressableOpacity>
+        <View style={[styles.modalInputRow, { backgroundColor: colors.inputBg, borderColor: colors.borderSubtle }]}>
+          <Text style={[styles.modalCurrencySign, { color: colors.textPrimary }]}>₹</Text>
+          <Text
+            style={[styles.modalAmountDisplay, { color: amountStr ? colors.textPrimary : colors.textMuted }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {amountStr ? formatAmountWithCommas(amountStr) : '0'}
+          </Text>
+        </View>
 
-              <PressableOpacity
-                style={[
-                  styles.modalSaveBtn,
-                  {
-                    backgroundColor: evaluatedAmount > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.15)',
-                    borderColor: evaluatedAmount > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.2)',
-                    opacity: evaluatedAmount > 0 ? 1 : 0.6,
-                  },
-                ]}
-                onPress={handleSave}
-                disabled={evaluatedAmount <= 0}
-                activeOpacity={0.8}
-              >
-                <Check
-                  size={18}
-                  color={evaluatedAmount > 0 ? ScreenHue.gullak.to : 'rgba(255, 255, 255, 0.4)'}
-                  style={{ marginRight: 6 }}
-                />
-                <Text
-                  style={[
-                    styles.modalSaveText,
-                    { color: evaluatedAmount > 0 ? ScreenHue.gullak.to : 'rgba(255, 255, 255, 0.4)' },
-                  ]}
-                >
-                  Save Budget
-                </Text>
-              </PressableOpacity>
-            </View>
-          </ScrollView>
-        </Animated.View>
-      </View>
+        <KeypadGrid onKeyPress={handleKeyPress} buttonHeight={ControlHeight.standard} fontSize={20} gap={6} />
+      </BottomSheetModal>
 
       <MoneyExplainerModal
         visible={showMoneyExplainer}
@@ -691,114 +500,50 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         }}
         onClose={() => setShowCadenceSwitchModal(false)}
       />
-    </Modal>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.gutter,
-  },
-  modalContent: {
-    width: '100%',
-    maxHeight: '92%',
-    borderRadius: BorderRadius.cardLarge,
-    padding: 20,
-    borderWidth: 1,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.nano,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalTitleRow: {
+  subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    marginRight: Spacing.element,
-  },
-  modalTitle: {
-    fontSize: FontSize.cta,
-    fontFamily: FontFamily.heading,
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    fontFamily: FontFamily.medium,
+    gap: Spacing.element,
     marginBottom: Spacing.group,
-    lineHeight: 18,
+  },
+  subtitle: {
+    flex: 1,
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
   },
   pendingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    gap: Spacing.element,
+    padding: Spacing.group,
     borderRadius: BorderRadius.input,
     borderWidth: 1,
     marginBottom: Spacing.group,
   },
+  pendingBody: {
+    flex: 1,
+  },
   pendingBannerTitle: {
-    fontSize: 12,
+    fontSize: FontSize.caption,
     fontFamily: FontFamily.semibold,
   },
   pendingBannerSubtitle: {
-    fontSize: 11,
+    fontSize: FontSize.caption,
     fontFamily: FontFamily.medium,
-    marginTop: 1,
-  },
-  cancelPendingBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.pill,
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-    marginLeft: 8,
+    marginTop: Spacing.nano,
   },
   cancelPendingText: {
-    fontSize: 11,
+    fontSize: FontSize.bodySmall,
     fontFamily: FontFamily.semibold,
-    color: '#DC2626',
   },
-  cadenceToggleContainer: {
-    flexDirection: 'row',
-    borderRadius: BorderRadius.pill,
-    padding: 4,
-    borderWidth: 1,
-    position: 'relative',
-    marginBottom: Spacing.surface,
-  },
-  cadenceSlidingPill: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    bottom: 4,
-    borderRadius: BorderRadius.pill,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  cadenceSegment: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1,
-  },
-  cadenceSegmentText: {
-    fontSize: 13,
+  cadence: {
+    marginBottom: Spacing.block,
   },
   modalInputRow: {
     flexDirection: 'row',
@@ -818,34 +563,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 26,
     letterSpacing: amountTracking(26),
-    fontFamily: FontFamily.bold,
-  },
-  modalActionRow: {
-    flexDirection: 'row',
-    gap: Spacing.group,
-  },
-  modalCancelBtn: {
-    flex: 1,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCancelText: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
-  },
-  modalSaveBtn: {
-    flex: 1,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalSaveText: {
-    fontSize: FontSize.body,
     fontFamily: FontFamily.bold,
   },
 });

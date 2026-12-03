@@ -4,9 +4,6 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
 import X from 'lucide-react-native/icons/x';
 import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
-import ArrowRight from 'lucide-react-native/icons/arrow-right';
-import Calendar from 'lucide-react-native/icons/calendar';
-import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
@@ -21,10 +18,11 @@ import {
 } from '../lib/cadenceSwitch';
 import { getPeriodBounds } from '../lib/budgetPeriods';
 import { formatCurrency } from '../lib/formatters';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 import { useScrimColor } from '../hooks/useScrimColor';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { SlideToConfirm } from './ui/SlideToConfirm';
+import { ChevronRotator } from './ui/ChevronRotator';
 import { runSheetTransition } from '../lib/sheetTransition';
 
 export interface CadenceSwitchModalProps {
@@ -61,12 +59,14 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
   const activeBg = isDark ? 'rgba(184, 224, 200, 0.12)' : 'rgba(27, 77, 62, 0.07)';
 
   const [carryForward, setCarryForward] = useState(false);
+  const [showHow, setShowHow] = useState(false);
   const [targetAmount, setTargetAmount] = useState<number>(initialTargetAmount);
 
   useEffect(() => {
     if (visible) {
       setTargetAmount(initialTargetAmount);
       setCarryForward(false);
+      setShowHow(false);
     }
   }, [visible, initialTargetAmount]);
 
@@ -191,19 +191,6 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
           {/* Header */}
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
-              <View style={styles.badgeRow}>
-                <View
-                  style={styles.transitionBadge}
-                >
-                  <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
-                    {currentLabel}
-                  </Text>
-                  <ArrowRight size={12} color={colors.textSecondary} style={{ marginHorizontal: 4 }} />
-                  <Text style={[styles.badgeText, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
-                    {targetLabel}
-                  </Text>
-                </View>
-              </View>
               <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
                 Switch to {targetLabel}
               </Text>
@@ -235,32 +222,6 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Compact Gullak Card */}
-            <View
-              style={[
-                styles.gullakCard,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8F9FA',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                },
-              ]}
-            >
-              <View style={styles.gullakHeaderRow}>
-                <PiggyBankCoinIcon size={16} color={colors.mintText} style={{ marginRight: 6 }} />
-                <Text style={[styles.gullakTitle, { color: colors.textPrimary }]}>Gullak</Text>
-              </View>
-              <Text style={[styles.gullakRowText, { color: colors.textPrimary }]}>
-                {isFromDaily
-                  ? "Today's unspent money is saved at midnight"
-                  : carryForward || !(plan.unspentAmount > 0)
-                  ? '₹0 added on this switch'
-                  : `${formatCurrency(plan.unspentAmount)} will be saved at midnight`}
-              </Text>
-              <Text style={[styles.gullakRowSubtext, { color: colors.textSecondary }]}>
-                Next deposit: at the end of the {targetLabel} cycle ({targetPeriodInfo.endDateFormatted})
-              </Text>
-            </View>
-
             {/* Over-Capacity Warning Banner (Audio Clip 2 Edge Case) */}
             {plan.validation.isExceeding && (
               <View
@@ -311,19 +272,9 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
             {/* Carry-Forward Mode Options */}
             {plan.unspentAmount > 0 && (
               <View style={styles.modeSection}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                    What should happen to {formatCurrency(plan.unspentAmount)}?
-                  </Text>
-                  <View
-                    style={styles.datePill}
-                  >
-                    <Calendar size={12} color={colors.textSecondary} />
-                    <Text style={[styles.datePillText, { color: colors.textSecondary }]}>
-                      {targetPeriodInfo.dateRange}{isToDaily ? '' : ` (${targetPeriodInfo.remainingDays} days)`}
-                    </Text>
-                  </View>
-                </View>
+                <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                  What should happen to {formatCurrency(plan.unspentAmount)}?
+                </Text>
 
                 <PressableOpacity
                   style={[
@@ -419,25 +370,44 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
               </View>
             )}
 
-            {/* Compact Activation Note */}
-            <View
-              style={[
-                styles.activationCard,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
-                },
-              ]}
-            >
+            <View style={styles.notes}>
               <Text style={[styles.activationText, { color: colors.textSecondary }]}>
                 Starts tomorrow. Unspent money goes to Gullak at the end.
               </Text>
               {!isFromDaily && (
-                <Text style={[styles.activationText, { color: colors.textSecondary, marginTop: 4 }]}>
+                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
                   If you come back to {currentLabel} in the same {currentCadence === 'weekly' ? 'week' : 'month'}, there is no new {currentLabel} budget until the next one starts.
                 </Text>
               )}
             </View>
+
+            <PressableOpacity
+              activeOpacity={PRESS_DIM_OPACITY}
+              onPress={() => setShowHow((v) => !v)}
+              style={styles.howRow}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showHow }}
+            >
+              <Text style={[styles.howTitle, { color: colors.textPrimary }]}>How this works</Text>
+              <ChevronRotator isOpen={showHow} color={colors.textSecondary} reduceMotion={reduceMotion} />
+            </PressableOpacity>
+            {showHow && (
+              <View style={styles.notes}>
+                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
+                  New {targetLabel.toLowerCase()} budget: {targetPeriodInfo.dateRange}{isToDaily ? '' : ` (${targetPeriodInfo.remainingDays} days)`}.
+                </Text>
+                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
+                  Gullak: {isFromDaily
+                    ? "today's unspent money is saved at midnight."
+                    : carryForward || !(plan.unspentAmount > 0)
+                    ? '₹0 added on this switch.'
+                    : `${formatCurrency(plan.unspentAmount)} will be saved at midnight.`}
+                </Text>
+                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
+                  Next deposit: at the end of the {targetLabel} cycle ({targetPeriodInfo.endDateFormatted}).
+                </Text>
+              </View>
+            )}
           </ScrollView>
 
           {/* Close, back or a tap outside cancels */}
@@ -471,6 +441,21 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  notes: {
+    gap: Spacing.micro,
+    paddingHorizontal: Spacing.micro,
+  },
+  howRow: {
+    minHeight: ControlHeight.standard,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.micro,
+  },
+  howTitle: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+  },
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -500,19 +485,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.surface,
     marginBottom: Spacing.block,
   },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.micro,
-  },
-  transitionBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  badgeText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-  },
   sheetTitle: {
     fontSize: FontSize.titleMedium,
     lineHeight: LineHeight.titleMedium,
@@ -537,30 +509,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.surface,
     paddingBottom: Spacing.surface,
-  },
-  gullakCard: {
-    borderRadius: BorderRadius.card,
-    borderWidth: 1,
-    padding: Spacing.block,
-    marginBottom: Spacing.block,
-  },
-  gullakHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  gullakTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  gullakRowText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  gullakRowSubtext: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
   },
   warningCard: {
     borderRadius: BorderRadius.card,
@@ -599,21 +547,6 @@ const styles = StyleSheet.create({
   },
   modeSection: {
     marginBottom: Spacing.block,
-  },
-  sectionHeaderRow: {
-    marginBottom: Spacing.group,
-    gap: 4,
-  },
-  datePill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.micro,
-    marginTop: 2,
-  },
-  datePillText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
   },
   sectionTitle: {
     fontSize: FontSize.bodySmall,
@@ -656,12 +589,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-  },
-  activationCard: {
-    borderRadius: BorderRadius.card,
-    borderWidth: 1,
-    padding: Spacing.block,
-    marginBottom: Spacing.block,
   },
   activationText: {
     fontSize: FontSize.caption,
