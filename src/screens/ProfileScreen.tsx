@@ -159,7 +159,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     if (val && !isSupported && !isEnrolled) {
       Alert.alert(
         'Not Supported',
-        'Device lock (Biometric/PIN/Pattern) is not set up on this device. Please enable screen lock in your device settings.'
+        'This phone has no screen lock. Set a fingerprint, PIN or pattern in your phone settings first.'
       );
       return;
     }

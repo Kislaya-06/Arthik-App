@@ -404,7 +404,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation }) => {
 
               <AuthFormField
                 label="Password"
-                placeholder={isSignUp ? 'Create a password (min 8 chars)' : 'Enter password'}
+                placeholder={isSignUp ? 'At least 8 characters' : 'Enter password'}
                 value={password}
                 onChangeText={(t) => { setPassword(t); setFieldError((e) => ({ ...e, password: undefined })); }}
                 errorText={fieldError.password}

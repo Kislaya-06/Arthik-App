@@ -55,10 +55,10 @@ const FAQ_DATA = [
   ['bm_1', 'Budget Modes', 'What is Pure mode?',
    'Pure Mode only tracks spending and income, without budgets or Gullak. Day, Week and Month show that time only; All shows the money you have left. Switch in Profile.'],
   ['bm_2', 'Budget Modes', 'How do weekly and monthly budgets work?',
-   'You set one budget for a week (Monday to Sunday) or a calendar month. What you do not spend goes to your Gullak when it ends.'],
+   'You set one budget for a week, Monday to Sunday, or for a calendar month. What you do not spend goes to your Gullak when it ends.'],
   ['bm_3', 'Budget Modes', 'When does money go to Gullak?',
    'When a budget ends: daily at midnight, weekly on Sunday night, monthly on the last day. You can also deposit from the Savings screen anytime.'],
-  ['bm_4', 'Budget Modes', 'What happens when I switch cadence mid-week?',
+  ['bm_4', 'Budget Modes', 'What happens when I change my budget type mid-week?',
    'The new budget starts tomorrow with its full amount. You choose: save the unspent money to Gullak, or carry it forward to pay part of the new budget.'],
   ['bm_5', 'Budget Modes', 'Is my Gullak safe if I turn Budget Mode off?',
    'Yes, it stays real money, only hidden. A weekly or monthly budget moves its leftover to Gullak at midnight. Spending more than your income in Pure Mode comes out of Gullak.'],
@@ -96,8 +96,8 @@ const FAQ_DATA = [
    'Yes. Pick the date on Add Transaction. Budgets, savings and streaks update by themselves.'],
 
   // Automatic Logging
-  ['al_1', 'Automatic Logging', 'What is Automatic Logging (Beta)?',
-   'A Beta feature on Android, off until you turn it on in Profile. It reads bank SMS (and bank emails, if you allow) on your phone and logs them for accounts you choose. Payment app notifications are not used.'],
+  ['al_1', 'Automatic Logging', 'What is Automatic Logging?',
+   'A Beta feature on Android, off until you turn it on in Profile. It reads bank SMS, and bank emails if you allow, on your phone and logs them for accounts you choose. Payment app notifications are not used.'],
   ['al_2', 'Automatic Logging', 'Will my old messages be added as transactions?',
    'No. Old messages only teach Arthik your banks, accounts and formats. Nothing from before setup is added.'],
   ['al_3', 'Automatic Logging', 'Are my SMS uploaded anywhere?',
@@ -109,7 +109,7 @@ const FAQ_DATA = [
   ['al_6', 'Automatic Logging', 'Transactions are not detected when the app is closed',
    'Your phone may be limiting Arthik. Open Automatic Logging, Background access, Fix, and set Battery usage to Unrestricted. Some phones also need Autostart.'],
   ['al_7', 'Automatic Logging', 'Can Arthik detect transactions from bank emails?',
-   'Yes (Arthik 2.1+): turn on Email notifications. Only bank and payment email notifications are read, and only a known bank can log on its own. Old, personal, OTP and promo emails are not used.'],
+   'Yes. Turn on Email notifications. Only bank and payment email notifications are read, and only a known bank can log on its own. Old, personal, OTP and promo emails are not used.'],
   ['al_8', 'Automatic Logging', 'Will the same payment be added twice if I get both an SMS and an email?',
    'No. Arthik matches them by reference, or by amount, account and merchant, and keeps one transaction. If it is not sure, it asks you.'],
 
@@ -128,7 +128,7 @@ const FAQ_DATA = [
 const STREAK_DOTS = [
   { tone: 'mintGreenDark', text: 'Green: within budget, and saved money' },
   { tone: 'coralText', text: 'Red: spent more than the budget' },
-  { tone: 'textMuted', text: 'Gray: no budget (Pure Mode, or days not counted)' },
+  { tone: 'textMuted', text: 'Grey: no budget, like Pure Mode or days not counted' },
 ] as const;
 
 /** Topic filter options: "All" + every category, in the order above (same pill filter as History). */

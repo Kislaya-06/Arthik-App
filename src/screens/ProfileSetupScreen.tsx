@@ -189,7 +189,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
           {/* Last Name */}
           <AuthFormField
             label="Last name"
-            placeholder="Last Name (optional)"
+            placeholder="Optional"
             value={lastName}
             onChangeText={handleLastNameChange}
             isFocused={focusedField === 'lastName'}

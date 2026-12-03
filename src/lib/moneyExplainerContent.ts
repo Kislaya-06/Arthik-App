@@ -58,7 +58,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Fresh Start',
         title: 'Full cycle begins on schedule',
         description:
-          'Your full new budget amount automatically takes effect on the next natural boundary (Monday for Weekly, 1st for Monthly).',
+          'Your full new budget starts when the next period starts: Monday for a weekly budget, the 1st for a monthly one.',
         iconName: 'clock',
       },
       {
@@ -116,16 +116,16 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
     items: [
       {
         tag: 'Existing Money',
-        title: 'From Income (Tracked Earnings)',
+        title: 'From income',
         description:
-          'Transfers money you have already logged as income into your Gullak. This ring-fences your money for savings without inflating your total balance.',
+          'Moves money you already logged as income into your Gullak. Your total balance stays the same.',
         iconName: 'wallet',
       },
       {
         tag: 'Fresh Money',
-        title: 'Add New Money (External Funds)',
+        title: 'Add new money',
         description:
-          'Records fresh funds received from outside (e.g. cash gift, festival bonus, cash in hand). This increases both your Gullak and your total available funds.',
+          'For money that is not in Arthik yet, like a cash gift or a bonus. Your Gullak and your total balance both go up.',
         iconName: 'coins',
       },
       {
@@ -148,7 +148,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Midnight Rollover',
         title: 'Unspent budget becomes savings',
         description:
-          'At the end of each cycle (Daily at 12:00 AM, Weekly on Sunday night, Monthly at month-end), whatever you did not spend automatically rolls into your Gullak.',
+          'When a budget ends, what you did not spend moves to your Gullak. Daily ends at midnight, weekly on Sunday night, monthly on the last day.',
         iconName: 'sparkles',
       },
       {
@@ -183,16 +183,16 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
     items: [
       {
         tag: 'Money In',
-        title: 'Total Inflow (+₹)',
+        title: 'Total inflow',
         description:
-          'All your recorded incomes, plus daily budgets from past days when Budget Mode was active (which were real money added to your balance).',
+          'All your income, plus the daily budgets of past days in Budget Mode. They were real money added to your balance.',
         iconName: 'wallet',
       },
       {
         tag: 'Money Out',
-        title: 'Total Outflow (−₹)',
+        title: 'Total outflow',
         description:
-          'The total amount of all expenses logged across the selected timeframe (Daily, Weekly, Monthly, or All).',
+          'All your expenses in the time you selected.',
         iconName: 'coins',
       },
       {
