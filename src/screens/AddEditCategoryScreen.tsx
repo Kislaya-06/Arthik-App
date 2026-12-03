@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     height: ControlHeight.cta,
     borderRadius: BorderRadius.pill,
-    marginTop: Spacing.section,
+    marginTop: Spacing.gutter,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,46 +1,13 @@
 /**
- * heroDetails.ts — what the Home card shows (ONE chip) and what its tap-to-open details sheet shows.
+ * heroDetails.ts — what the Home card's tap-to-open details sheet shows.
  *
- * The card stays calm: one most-important chip. The sheet holds the full story of the same period, using the
+ * The card stays calm (its words: heroCardCopy.ts). The sheet holds the full story of the same period, using the
  * SAME numbers the card already shows (no second calculation of budget, income or Gullak draw), so the two can
  * never disagree. Pure functions only.
  */
 import { periodSavedDateKey } from '../money/gullakSaved';
 import { round2 } from './formatters';
 import { isRecoveryClass } from './transactionUtils';
-import type { HeroSubtextChip } from './homeCalculations';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// The one chip on the card
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** "Exceeded daily limit by ₹210": the card's title ("Daily Budget Exceeded") and big red amount already say it. */
-const REPEATS_TITLE = /^exceeded (daily|weekly|monthly|total) limit by /i;
-
-/**
- * Priority, most important first:
- *  1. Money drawn from Gullak
- *  2. Over the limit (only when it is NOT the card title said again)
- *  3. Budget used up
- *  4. Budget left
- *  5. Anything else (income, deposits)
- * Returns null when there is nothing new to say.
- */
-export function pickPrimaryChip(allChips: HeroSubtextChip[]): HeroSubtextChip | null {
-  const chips = allChips.filter((c) => c.badgeText || !REPEATS_TITLE.test(c.text));
-  if (chips.length === 0) return null;
-  const rank = (c: HeroSubtextChip): number => {
-    const t = c.text.toLowerCase();
-    if (c.badgeText || c.id === 'gullak_only') return 0;
-    if (/exceeded|over limit|over budget/.test(t)) return 1;
-    if (/used up/.test(t)) return 2;
-    if (/budget|allowance/.test(t) && !/income|deposit/.test(t)) return 3;
-    return 4;
-  };
-  let best = chips[0];
-  for (const c of chips) if (rank(c) < rank(best)) best = c;
-  return best;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Numbers for the sheet

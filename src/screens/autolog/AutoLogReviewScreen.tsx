@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.micro },
   chip: { alignSelf: 'flex-start', marginTop: Spacing.element },
   chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
-  row2: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
+  row2: { flexDirection: 'row', gap: Spacing.element, marginTop: Spacing.group },
   empty: { paddingTop: EMPTY_STATE_TOP_OFFSET },
   toast: { textAlign: 'center', fontSize: FontSize.caption, fontFamily: FontFamily.semibold, marginBottom: Spacing.element },
   headerClearBtn: { padding: Spacing.element },

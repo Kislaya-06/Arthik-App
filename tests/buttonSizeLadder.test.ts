@@ -56,9 +56,34 @@ describe('Button size ladder: centered dialogs are 48', () => {
   });
 });
 
+describe('Button gaps: 12 between buttons, 8 between pills', () => {
+  it.each([
+    ['src/screens/ExpenseDetailScreen.tsx', 'actionsContainer', 'group'],
+    ['src/components/WelcomeBackGapModal.tsx', 'actionsContainer', 'group'],
+    ['src/components/VaultSpendingGuardModal.tsx', 'actionsContainer', 'group'],
+    ['src/components/ui/AppAlertModal.tsx', 'actionsColumn', 'group'],
+    ['src/components/profile/PauseBudgetModal.tsx', 'modalActions', 'group'],
+    ['src/components/PeriodRenewalModal.tsx', 'actionButtonsWrap', 'group'],
+    ['src/components/autolog/ReviewSheet.styles.ts', 'footerCol', 'group'],
+    ['src/components/CustomDatePickerModal.tsx', 'shortcutsRow', 'element'],
+    ['src/components/DepositGullakModal.styles.ts', 'presetsRow', 'element'],
+  ])('%s %s uses Spacing.%s', (file, style, token) => {
+    const m = read(file).match(new RegExp(`\\b${style}:\\s*\\{([^{}]*)\\}`));
+    expect(m, `${style} not found`).toBeTruthy();
+    expect(m![1]).toContain(`gap: Spacing.${token}`);
+  });
+
+  it('rare money moves end with a slide, everyday saves do not', () => {
+    for (const f of ['DepositGullakModal', 'CadenceSwitchModal', 'split/SettleExpenseSheet', 'split/MoneyBackSheet']) {
+      expect(read(`src/components/${f}.tsx`)).toContain('<SlideToConfirm');
+    }
+    expect(read('src/screens/ExpenseFormScreen.tsx')).not.toContain('SlideToConfirm');
+  });
+});
+
 describe('Button size ladder: small pill actions are 36', () => {
   it.each([
-    ['src/screens/SavingsScreen.styles.ts', 'ucChangeBtn'],
+    ['src/screens/SavingsScreen.styles.ts', 'heroChangeBtn'],
     ['src/screens/SavingsScreen.styles.ts', 'seeMoreBtn'],
     ['src/screens/HistoryScreen.styles.ts', 'seeMoreBtn'],
     ['src/screens/ProfileScreen.styles.ts', 'editProfileBtn'],

@@ -145,7 +145,7 @@ describe('Button heights: 48 in centered dialogs, 60 in bottom sheets and screen
 
   it('bottom-sheet footers use ControlHeight.cta', () => {
     expect(read('src/components/BudgetEditModal.tsx')).toMatch(/modalSaveBtn: \{\s*flex: 1,\s*height: ControlHeight\.cta/);
-    expect(read('src/components/CadenceSwitchModal.tsx')).toMatch(/confirmBtn: \{\s*flex: 1,\s*height: ControlHeight\.cta/);
+    expect(read('src/components/ui/SlideToConfirm.tsx')).toMatch(/track: \{\s*height: ControlHeight\.cta/);
     expect(read('src/components/DepositGullakModal.styles.ts')).not.toMatch(/height: 52/);
     expect(ControlHeight.cta).toBe(60);
   });

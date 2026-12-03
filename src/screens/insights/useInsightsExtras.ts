@@ -111,7 +111,7 @@ export function useInsightsExtras(p: Params) {
       const to = addDaysToDateKey(todayKey, -1);
       gullakEta = computeGullakEta(gullak, gullakInBetween(from, to).totalSaved, gullakDrawnBetween(from, to));
     }
-    return { projection, runway, gullakEta, isPureMode: !isBudgetModeEnabled };
+    return { projection, runway, gullakEta, gullak, isPureMode: !isBudgetModeEnabled };
   }, [period, offset, range, todayKey, expenses, spentByDate, budgetPool, isBudgetModeEnabled, gullak, getTotalAccountRemaining, userCreatedKey, waterfall, dailyRecords, gullakDeposits, budgetPeriods]);
 
   // ─── Your habits ────────────────────────────────────────────────────────

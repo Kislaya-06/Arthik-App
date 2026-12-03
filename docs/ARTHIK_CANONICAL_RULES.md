@@ -414,19 +414,20 @@ This document is the **single authoritative canonical source of truth** for all 
 ### Domain 6: INS — Insights Analytics & Intelligence Engine (Tier 6)
 
 #### `INS-001`: Safe Daily Spending Pace (Weekly & Monthly Breathing Strip)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
+- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; budget-only pace and over-budget text approved 2026-12-03)
 - **Canonical Definition:**
   The breathing strip across Weekly and Monthly Insights dynamically computes the safe spending cushion per remaining day:
   1. **Weekly Safe Daily Pace:** `Math.round(remainingWeeklyBudget / Math.max(1, remainingDaysThroughSunday))`, where `remainingDaysThroughSunday = 7 - elapsedDays + 1` explicitly includes the current active day (e.g. 7 days on Monday through Sunday).
   2. **Monthly Safe Daily Pace:** `Math.round(remainingMonthlyBudget / Math.max(1, remainingDaysInMonth))`, where `remainingDaysInMonth = totalDaysInMonth - elapsedDays + 1` explicitly includes the current active day.
-  3. **Display:** Rendered on both `WeeklyBreathingStrip` and `MonthlyBreathingStrip` as:
-     *"Safe daily spending pace: ₹X per day with Y days remaining."*
-  4. **Finished Periods (owner decision 2026-11-21):** The safe pace is shown only for the current week / month. A finished week or month has nothing left to pace, so its left tile shows **Daily Burn** instead: `Math.round(periodSpent / daysInPeriod)` (7 for a week, the month's day count for a month), the same number Pure Mode shows, with the note "Finalized · Within budget" or "Finalized · Over budget".
-- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx` (`showSafePace`)
-- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace")
+  3. **Display:** Both `WeeklyBreathingStrip` and `MonthlyBreathingStrip` show the days left with the note *"₹X/day is safe"* under it.
+     - **Budget alone (owner decision 2026-12-03):** `remainingWeeklyBudget` / `remainingMonthlyBudget` is budget minus spending. Income of the period never raises the pace.
+     - **No "safe" pace once the budget is gone (owner decision 2026-12-03):** spending above the budget but within budget + income shows *"Over budget, within income"* (also on a finished period) and the summary line *"₹X over budget, but within this week's / month's income."*. Spending above budget + income shows *"Over budget, spend with care"* (finished period: *"Over budget"*). Budget used to the last rupee shows *"Budget used up"*.
+  4. **Finished Periods (owner decision 2026-11-21):** The safe pace is shown only for the current week / month. A finished week or month has nothing left to pace, so its left tile shows **Daily Burn** instead: `Math.round(periodSpent / daysInPeriod)` (7 for a week, the month's day count for a month), the same number Pure Mode shows, with the note "Within budget", "Over budget, within income" or "Over budget".
+- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/lib/insightsCommon.ts` (`budgetPaceNote`, `overWithinIncomeText`), `src/screens/insights/useInsightsData.ts` (`safeDailyPace`, `monthlySafeDailyPace`, `overWithinIncome`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx` (`showSafePace`)
+- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it")
 
 #### `INS-002`: Auto-Saved to Gullak Metrics & Multi-Cadence Savings Cards (Weekly & Monthly Insights)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19)
+- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19; tile name "Added to Gullak" approved 2026-12-03)
 - **Canonical Definition:**
   Both Weekly and Monthly Insights calculate and present exact savings performance across all cadences:
   1. **Multi-Cadence Auto-Saved Sum:**
@@ -438,6 +439,7 @@ This document is the **single authoritative canonical source of truth** for all 
        "best savings month") and the Home card details all use this one date (`periodSavedDateKey`).
      - **Mid-Interval Cadence Switches:** Slices are additive (`autoSaved = dailySaved + periodSaved`) ensuring zero data loss and exact reconciliation.
   2. **Manual Deposits:** Sums all manual Gullak deposits made within the interval.
+     - **Tile name (owner decision 2026-12-03):** the tile shows auto-saved + manual deposits, so it is called **"Added to Gullak"**, never "Auto-saved to Gullak".
   3. **Cadence-Aware Saved Counts & Dynamic Badges** (badges show the Gullak piggy-bank icon `PiggyBankCoinIcon` before the text, never an emoji; owner decision 2026-11-20):
      - Daily: Tallies `savedDaysCount` with badge `X Saved Days`.
      - Weekly (on Weekly tab or Monthly tab with weekly periods): Tallies `savedWeeksCount` with badge `X Saved Weeks`.
@@ -735,11 +737,11 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `schema.sql`, `src/lib/amountKeypad.ts`, `src/screens/ExpenseFormScreen.tsx`
 
 #### `UX-004`: Home Spent Ring Shows the Real Percentage
-- **Status:** `APPROVED` (Owner approved on 2026-11-21)
+- **Status:** `APPROVED` (Owner approved on 2026-11-21; label wording updated 2026-12-03, same calculation)
 - **Canonical Definition:**
-  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is the card's own "Available" figure: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
+  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income" or "Budget + money added"), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
   2. Above 100% the ring draws a second, darker lap over the first, from the top. It draws at most two laps (200% and above = both laps full); the text keeps the real percent up to 999% and shows `999%+` above that.
-  3. When the period has no money at all (Available ₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
+  3. When the period has no money at all (₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
   4. Display only. It never changes any balance, budget, Gullak or status; it reads the same numbers the card already shows (`MNY-001`).
 - **Code Enforcement:** `src/lib/heroRing.ts` (`heroRingProgress`), `src/components/DonutChart.tsx`, `src/components/BrandedHeroCard.tsx`
 - **Tests:** `tests/heroRing.test.ts`

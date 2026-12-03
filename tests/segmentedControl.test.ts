@@ -280,8 +280,8 @@ describe('SegmentedControl Touch Reliability & Selection Invariant (Seam: src/co
     const dailyFont = dailyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
     const weeklyFont = weeklyText.props.style.find((s: any) => s && s.fontFamily)?.fontFamily;
 
-    expect(dailyFont).toBe('Figtree_600SemiBold');
-    expect(weeklyFont).toBe('Figtree_600SemiBold');
+    expect(dailyFont).toBe('Quicksand_600SemiBold');
+    expect(weeklyFont).toBe('Quicksand_600SemiBold');
   });
 
   it('commitOnSettle: reports only the LAST tap, and only after the pill has landed (PILL_COMMIT_MS fallback when unmeasured)', async () => {

@@ -258,8 +258,8 @@ describe('Yearly Insights Pure Analytics & Engine', () => {
 
     it('isolates annual capital outlier meeting threshold of >= ₹500 and >= 5% of year', () => {
       const expenses: ExpenseLike[] = [
-        { id: '1', amount: 45000, expense_date: '2026-08-14', category_id: 'cat-flight', notes: 'Flight to London' },
-        { id: '2', amount: 2000, expense_date: '2026-03-10', category_id: 'cat-food', notes: 'Dinner' },
+        { id: '1', amount: 45000, expense_date: '2026-08-14', category_id: 'cat-flight', note: 'Flight to London' },
+        { id: '2', amount: 2000, expense_date: '2026-03-10', category_id: 'cat-food', note: 'Dinner' },
       ];
       const annualSpend = 500000; // 45,000 / 500,000 = 9% (qualifies)
 

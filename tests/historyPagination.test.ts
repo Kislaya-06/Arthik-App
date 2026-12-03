@@ -16,7 +16,7 @@ describe('HistoryScreen 4-Day Progressive Pagination & "See More" Behavior', () 
   });
 
   it('resets visibleSectionCount on search query or category filter changes via useEffect', () => {
-    expect(historySrc).toMatch(/useEffect\(\(\)\s*=>\s*\{[\s\S]*?setVisibleSectionCount\(INITIAL_SECTION_COUNT\);[\s\S]*?\}, \[selectedCategoryId, searchQuery\]\)/);
+    expect(historySrc).toMatch(/useEffect\(\(\)\s*=>\s*\{[\s\S]*?setVisibleSectionCount\(INITIAL_SECTION_COUNT\);[\s\S]*?\}, \[selectedCategoryId, searchQuery, filters]\)/);
   });
 
   it('derives hasMoreSections by checking if total days exceed visibleSectionCount', () => {

@@ -68,13 +68,14 @@ export const styles = StyleSheet.create({
   categoryScrollContainer: {
     position: 'relative',
     minHeight: 44,
-    marginBottom: Spacing.gutter,
+    marginBottom: Spacing.block,
   },
   categoryList: {
-    flexDirection: 'row',
-    gap: Spacing.group,
+    flexDirection: 'column',
+    gap: Spacing.element,
     paddingHorizontal: Spacing.gutter,
   },
+  categoryRow: { flexDirection: 'row', gap: Spacing.element },
   categoryFadeLeft: {
     position: 'absolute',
     left: 0,

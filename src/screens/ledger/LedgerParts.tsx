@@ -39,11 +39,11 @@ const colorForName = (name: string): string => {
   return CATEGORY_PALETTE[h % CATEGORY_PALETTE.length];
 };
 
-/** The person's first letter in a gradient badge (design-system §9.9: badges are GradientIconBadge). */
+/** The person's first letter in a round badge: people are circles, things are rounded squares (design-system §9.9). */
 export const PersonInitial: React.FC<{ name: string; isDark: boolean; size?: number }> = ({ name, isDark, size = 40 }) => {
   const initial = (name.trim().charAt(0) || '?').toUpperCase();
   return (
-    <GradientIconBadge size={size} color={colorForName(name.trim().toLowerCase())} isDark={isDark}>
+    <GradientIconBadge size={size} color={colorForName(name.trim().toLowerCase())} isDark={isDark} style={{ borderRadius: size / 2 }}>
       {({ iconColor }) => (
         <Text
           maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}

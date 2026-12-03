@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
-import { Spacing, BorderRadius, FontSize, FontFamily, Motion } from '../config/theme';
+import { Spacing, BorderRadius, ControlHeight, FontSize, FontFamily, Motion } from '../config/theme';
 import { useTheme } from '../store/themeStore';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import IndianRupee from 'lucide-react-native/icons/indian-rupee';
@@ -406,7 +406,8 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: BorderRadius.pill,
     backgroundColor: '#B8E0C8',
-    paddingVertical: 18,
+    height: ControlHeight.cta,
+    justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#1A2B4C',
     shadowOffset: { width: 0, height: 4 },

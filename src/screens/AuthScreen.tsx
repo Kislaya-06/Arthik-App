@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     backgroundColor: '#B8E0C8',
-    marginTop: Spacing.block,
+    marginTop: Spacing.group,
   },
   primaryBtnText: {
     fontSize: FontSize.titleSmall,

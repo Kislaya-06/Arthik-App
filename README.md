@@ -95,7 +95,7 @@ Log expenses and income without typing them.
 | Native (Android) | Local Expo module `modules/arthik-autolog` (Kotlin): SMS receiver, notification listener, headless task |
 | Background | `expo-task-manager`, `expo-background-task` |
 | Updates | EAS Build (APK), EAS Update (OTA), in-app APK updater (`expo-file-system`, `expo-intent-launcher`) |
-| UI | `lucide-react-native`, Figtree + Quicksand, `react-native-svg`, Reanimated, Gesture Handler |
+| UI | `lucide-react-native`, Quicksand, `react-native-svg`, Reanimated, Gesture Handler |
 | Dates | `date-fns`, Indian number formatting (₹) |
 | Tests | Vitest (`npm test`), Kotlin JUnit (`npm run test:native`) |
 

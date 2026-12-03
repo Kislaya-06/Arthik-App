@@ -18,13 +18,13 @@ describe('Pill Smoothness Invariant 1: HistoryScreen "All" Category Fast-Path (Z
   it('uses an instant O(1) fast-path return when "All" category is selected with no search query', () => {
     // Fast path: When showing "All" without search filter, return pre-computed cached sections directly
     expect(historySrc).toMatch(
-      /if \(!selectedCategoryId && !debouncedQuery\.trim\(\)\) \{\s*return allUnfilteredSections;\s*\}/
+      /if \(!selectedCategoryId && !debouncedQuery\.trim\(\) && filterChips\.length === 0\) \{\s*return allUnfilteredSections;\s*\}/
     );
   });
 
   it('bypasses date-splitting and sorting loops during "All" category selection', () => {
     // Fast path must occur BEFORE filteredExpenses.forEach or deposit processing
-    const fastPathIdx = historySrc.indexOf('if (!selectedCategoryId && !debouncedQuery.trim())');
+    const fastPathIdx = historySrc.indexOf('if (!selectedCategoryId && !debouncedQuery.trim() && filterChips.length === 0)');
     const groupingLoopIdx = historySrc.indexOf('filteredExpenses.forEach((expense) => {', fastPathIdx);
 
     expect(fastPathIdx).toBeGreaterThan(0);

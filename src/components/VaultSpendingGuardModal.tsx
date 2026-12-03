@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     width: '100%',
-    gap: Spacing.element,
+    gap: Spacing.group,
   },
   primaryButton: {
     width: '100%',

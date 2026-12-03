@@ -17,6 +17,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import * as Haptics from 'expo-haptics';
 import { Spacing, FontSize, FontFamily } from '../../config/theme';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { useTheme } from '../../store/themeStore';
 
 export interface PeriodNavigatorProps {
   dateLabel: string;
@@ -33,6 +34,10 @@ export interface PeriodNavigatorProps {
 export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
   dateLabel, subLabel, offset, minOffset, dotCount, activeDotIndex, hasPrevData, onPrev, onNext,
 }) => {
+  const { colors } = useTheme();
+  // It sits on the coral top card, which is bright in every theme.
+  const ink = colors.forestGreen;
+  const arrowBg = 'rgba(26, 43, 76, 0.10)';
   const isAtCurrent = offset === 0;
   // Block going back if at oldest period with data
   const isAtOldest = offset <= minOffset || hasPrevData === false;
@@ -108,6 +113,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
           hitSlop={12}
           style={({ pressed }) => [
             navStyles.arrowBtn,
+            { backgroundColor: arrowBg },
             isAtOldest && navStyles.arrowDisabled,
             pressed && !isAtOldest && {
               opacity: 0.7,
@@ -115,12 +121,12 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
             },
           ]}
         >
-          <ChevronLeft size={16} color={isAtOldest ? 'rgba(60,35,35,0.25)' : '#2D1E1E'} />
+          <ChevronLeft size={16} color={ink} />
         </Pressable>
 
         <View style={navStyles.labelBlock}>
           <Text
-            style={[navStyles.dateLabel, { fontFamily: FontFamily.semibold }]}
+            style={[navStyles.dateLabel, { color: ink, fontFamily: FontFamily.semibold }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
@@ -129,7 +135,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
           </Text>
           {!!subLabel && (
             <Text
-              style={[navStyles.subLabel, { fontFamily: FontFamily.medium }]}
+              style={[navStyles.subLabel, { color: ink, fontFamily: FontFamily.medium }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
@@ -149,6 +155,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
           hitSlop={12}
           style={({ pressed }) => [
             navStyles.arrowBtn,
+            { backgroundColor: arrowBg },
             isAtCurrent && navStyles.arrowDisabled,
             pressed && !isAtCurrent && {
               opacity: 0.7,
@@ -156,7 +163,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
             },
           ]}
         >
-          <ChevronRight size={16} color={isAtCurrent ? 'rgba(60,35,35,0.25)' : '#2D1E1E'} />
+          <ChevronRight size={16} color={ink} />
         </Pressable>
       </View>
 
@@ -177,7 +184,8 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
                   navStyles.dot,
                   { width: i === activeDotIndex ? 16 : 6 },
                   {
-                    backgroundColor: `rgba(60,35,35,${dotOpacity.toFixed(2)})`,
+                    backgroundColor: ink,
+                    opacity: dotOpacity,
                     transform: [{ scale: dotScale }],
                   },
                 ]}
@@ -189,6 +197,7 @@ export const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
             style={[
               navStyles.dot,
               navStyles.activePill,
+              { backgroundColor: ink },
               pillStyle,
             ]}
           />
@@ -207,12 +216,11 @@ export const navStyles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(60,35,35,0.06)',
   },
   arrowDisabled: { opacity: 0.35 },
   labelBlock: { alignItems: 'center', minWidth: 160, maxWidth: 220, flexShrink: 1 },
-  dateLabel: { fontSize: FontSize.cta, color: '#2D1E1E' },
-  subLabel: { fontSize: FontSize.bodySmall, color: 'rgba(60,35,35,0.6)', marginTop: Spacing.nano },
+  dateLabel: { fontSize: FontSize.cta },
+  subLabel: { fontSize: FontSize.bodySmall, marginTop: Spacing.nano },
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -228,6 +236,5 @@ export const navStyles = StyleSheet.create({
     left: 0,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#2D1E1E',
   },
 });

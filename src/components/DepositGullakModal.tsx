@@ -16,7 +16,6 @@ import {
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
 import X from 'lucide-react-native/icons/x';
-import Check from 'lucide-react-native/icons/check';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import Wallet from 'lucide-react-native/icons/wallet';
 import PlusCircle from 'lucide-react-native/icons/circle-plus';
@@ -43,6 +42,7 @@ import { styles } from './DepositGullakModal.styles';
 import { useScrimColor } from '../hooks/useScrimColor';
 import { useStoreWhileVisible } from '../hooks/useStoreWhileVisible';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
+import { SlideToConfirm } from './ui/SlideToConfirm';
 
 export interface DepositGullakModalProps {
   visible: boolean;
@@ -700,38 +700,14 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                   style={{ marginBottom: Spacing.surface }}
                 />
 
-                {/* Single Full-Width Primary Action */}
-                <PressableOpacity
-                  style={[
-                    styles.fullWidthSaveBtn,
-                    {
-                      backgroundColor: isValidAmount ? '#FFFFFF' : 'rgba(255, 255, 255, 0.15)',
-                      borderColor: isValidAmount ? '#FFFFFF' : 'rgba(255, 255, 255, 0.2)',
-                      opacity: isValidAmount ? 1 : 0.6,
-                    },
-                  ]}
-                  onPress={handleDeposit}
+                <SlideToConfirm
+                  label={isValidAmount ? `Slide to deposit ${formatCurrency(evaluatedAmount)}` : 'Slide to deposit'}
+                  onConfirm={handleDeposit}
                   disabled={!isValidAmount}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isValidAmount
-                      ? `Deposit ${formatCurrency(evaluatedAmount)} to Gullak`
-                      : 'Deposit to Gullak'
-                  }
-                >
-                  <Check size={18} color={isValidAmount ? ScreenHue.gullak.to : 'rgba(255, 255, 255, 0.4)'} />
-                  <Text
-                    style={[
-                      styles.fullWidthSaveText,
-                      { color: isValidAmount ? ScreenHue.gullak.to : 'rgba(255, 255, 255, 0.4)' },
-                    ]}
-                  >
-                    {isValidAmount
-                      ? `Deposit ${formatCurrency(evaluatedAmount)}`
-                      : 'Deposit to Gullak'}
-                  </Text>
-                </PressableOpacity>
+                  trackColor="rgba(255, 255, 255, 0.18)"
+                  labelColor="#FFFFFF"
+                  thumbIconColor={ScreenHue.gullak.to}
+                />
               </ScrollView>
             </Animated.View>
           )}

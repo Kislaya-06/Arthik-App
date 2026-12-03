@@ -9,7 +9,7 @@ import { budgetAllowedBetweenDates, allowanceFromHistory, AllowanceHistory } fro
 import { calculateBudgetStatus } from '../money/budgetStatus';
 import { periodSavedDateKey } from '../money/gullakSaved';
 import { formatCurrency, formatAmountWithCommas, round2, formatSignedPercent } from './formatters';
-import { ExpenseLike, toDateStr, isDateInBounds } from './insightsCommon';
+import { ExpenseLike, toDateStr, isDateInBounds, overWithinIncomeText } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
 import type { Category } from '../store/categoryStore';
 import type { BudgetCadence, BudgetPeriodRecord } from '../types';
@@ -275,6 +275,8 @@ export interface TakeawayEngineParams {
   topCategory?: { name: string; percentage: number } | null;
   isCurrentWeek: boolean;
   safeDailyPace: number;
+  /** Rupees over the budget while budget + income still covers the spending (INS-001). */
+  overWithinIncome?: number;
   transactionCount: number;
   dailyAverageBurn: number;
   cadence?: BudgetCadence;
@@ -298,6 +300,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
     topCategory,
     isCurrentWeek,
     safeDailyPace,
+    overWithinIncome = 0,
     transactionCount,
     dailyAverageBurn,
     cadence,
@@ -337,6 +340,11 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
       text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} this week.${peakText}`,
       status: 'coral',
     };
+  }
+
+  // Over the budget alone, covered by income: coral, never "on track".
+  if (isBudgetMode && overWithinIncome > 0) {
+    return { text: overWithinIncomeText(overWithinIncome, 'week'), status: 'coral' };
   }
 
   // 3. High Savings Discipline (weekly budget under budget OR 5+ saved daily records)

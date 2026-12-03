@@ -183,9 +183,9 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
   describe('Ticket 2: Insight Engine (Largest Outflow, Category Shift & Peak Week)', () => {
     it('detects largest single outflow and sets pill threshold at >= 15%', () => {
       const expenses: ExpenseLike[] = [
-        { id: '1', amount: 500, expense_date: '2026-10-02', category_id: 'cat-food', notes: 'Dinner' },
-        { id: '2', amount: 8000, expense_date: '2026-10-05', category_id: 'cat-rent', notes: 'House Rent' },
-        { id: '3', amount: 1500, expense_date: '2026-10-12', category_id: 'cat-grocery', notes: 'Weekly haul' },
+        { id: '1', amount: 500, expense_date: '2026-10-02', category_id: 'cat-food', note: 'Dinner' },
+        { id: '2', amount: 8000, expense_date: '2026-10-05', category_id: 'cat-rent', note: 'House Rent' },
+        { id: '3', amount: 1500, expense_date: '2026-10-12', category_id: 'cat-grocery', note: 'Weekly haul' },
       ];
       const total = 10000;
 

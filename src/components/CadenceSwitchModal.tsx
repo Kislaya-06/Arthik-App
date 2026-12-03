@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { View, Text, StyleSheet, Modal, Animated, Pressable, ScrollView, useAnimatedValue } from 'react-native';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
-import Check from 'lucide-react-native/icons/check';
 import X from 'lucide-react-native/icons/x';
 import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
@@ -22,9 +21,10 @@ import {
 } from '../lib/cadenceSwitch';
 import { getPeriodBounds } from '../lib/budgetPeriods';
 import { formatCurrency } from '../lib/formatters';
-import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
+import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { useScrimColor } from '../hooks/useScrimColor';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
+import { SlideToConfirm } from './ui/SlideToConfirm';
 import { runSheetTransition } from '../lib/sheetTransition';
 
 export interface CadenceSwitchModalProps {
@@ -440,68 +440,13 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
             </View>
           </ScrollView>
 
-          {/* Action Buttons */}
+          {/* Close, back or a tap outside cancels */}
           <View style={styles.actionRow}>
-            <PressableOpacity
-              style={[
-                styles.cancelBtn,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                },
-              ]}
-              onPress={onClose}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-            >
-              <Text style={[styles.cancelText, { color: colors.textPrimary }]}>Cancel</Text>
-            </PressableOpacity>
-
-            <PressableOpacity
-              style={[
-                styles.confirmBtn,
-                {
-                  backgroundColor: plan.validation.isExceeding
-                    ? isDark
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : 'rgba(0, 0, 0, 0.08)'
-                    : activeAccent,
-                },
-              ]}
-              onPress={handleConfirm}
+            <SlideToConfirm
+              label={`Slide to switch to ${targetLabel}`}
+              onConfirm={handleConfirm}
               disabled={plan.validation.isExceeding}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: plan.validation.isExceeding }}
-              accessibilityLabel={`Switch to ${targetLabel}`}
-            >
-              <Check
-                size={18}
-                color={
-                  plan.validation.isExceeding
-                    ? colors.textSecondary
-                    : isDark
-                    ? colors.forestGreen
-                    : colors.white
-                }
-                style={{ marginRight: 6 }}
-              />
-              <Text
-                style={[
-                  styles.confirmText,
-                  {
-                    color: plan.validation.isExceeding
-                      ? colors.textSecondary
-                      : isDark
-                      ? colors.forestGreen
-                      : colors.white,
-                  },
-                ]}
-              >
-                Switch to {targetLabel}
-              </Text>
-            </PressableOpacity>
+            />
           </View>
 
           {/* Bleed skirt: anchors the bottom of the sheet so spring overshoot never exposes the background underneath */}
@@ -724,33 +669,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
   },
   actionRow: {
-    flexDirection: 'row',
     paddingHorizontal: Spacing.surface,
-    gap: Spacing.group,
-  },
-  cancelBtn: {
-    flex: 1,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelText: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
-  },
-  confirmBtn: {
-    flex: 1,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmText: {
-    color: '#FFFFFF',
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
   },
 });

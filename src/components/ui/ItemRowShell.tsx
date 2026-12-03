@@ -57,6 +57,9 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
     }).start();
   };
 
+  // The line is on the outer view: inside the rounded press area its ends were cut into little curves.
+  const dividerStyle = [styles.divider, { borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }];
+
   const a11yLabel = `${title}, ${direction} ${formatCurrency(amount)}${dateStr ? `, ${dateStr}` : ''}`;
 
   const isPhaseAActive = phaseAOpacity !== undefined || phaseATranslateY !== undefined;
@@ -66,7 +69,6 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
       style={[
         styles.txRow,
         {
-          borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
           transform: [{ scale: pressScale }],
         },
       ]}
@@ -100,36 +102,39 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
           signed={signed}
           fit
         />
-        <Text style={[styles.txDate, { color: colors.textMuted }]}>{dateStr}</Text>
+        {dateStr ? <Text style={[styles.txDate, { color: colors.textMuted }]}>{dateStr}</Text> : null}
       </View>
     </Animated.View>
   );
 
   if (onPress) {
     return (
-      <Pressable
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        style={({ pressed }) => [
-          styles.pressableContainer,
-          {
-            backgroundColor: pressed
-              ? (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)')
-              : 'transparent',
-          },
-        ]}
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel={a11yLabel}
-      >
-        {rowContent}
-      </Pressable>
+      <View style={dividerStyle}>
+        <Pressable
+          onPress={onPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          style={({ pressed }) => [
+            styles.pressableContainer,
+            {
+              backgroundColor: pressed
+                ? (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)')
+                : 'transparent',
+            },
+          ]}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={a11yLabel}
+        >
+          {rowContent}
+        </Pressable>
+      </View>
     );
   }
 
   return (
     <View
+      style={dividerStyle}
       accessible
       accessibilityLabel={a11yLabel}
     >
@@ -141,6 +146,9 @@ const ItemRowShellBase: React.FC<ItemRowShellProps> = ({
 export const ItemRowShell = React.memo(ItemRowShellBase);
 
 const styles = StyleSheet.create({
+  divider: {
+    borderBottomWidth: 1,
+  },
   pressableContainer: {
     borderRadius: BorderRadius.card,
     overflow: 'hidden',
@@ -150,7 +158,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 4,
-    borderBottomWidth: 1,
   },
   badgeAndMiddle: {
     flex: 1,

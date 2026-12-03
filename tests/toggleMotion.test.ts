@@ -116,7 +116,6 @@ describe('AnimatedToggle: one component, whole-app coverage', () => {
   it('no screen uses a native <Switch/> (so every on/off gets the squish)', () => {
     const files = [
       'src/screens/ProfileScreen.tsx',
-      'src/components/savings/BudgetHubSection.tsx',
       'src/components/split/SplitExtras.tsx',
       'src/components/transfer/TransferExtras.tsx',
       'src/screens/autolog/AutoLogAccountsScreen.tsx',

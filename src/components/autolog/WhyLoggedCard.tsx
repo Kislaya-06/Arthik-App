@@ -76,7 +76,7 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
     const r = await reportProblem(main, reason, { ignoreSimilar });
     if (userId) useAutoLogStore.getState().refresh(userId);
     if (r === 'deleted') onDeleted();
-    else setDone(r === 'type_flipped' ? 'Type changed. Thanks — Arthik will remember this.' : 'Thanks — your feedback is saved on this device.');
+    else setDone(r === 'type_flipped' ? 'Type changed. Thanks. Arthik will remember this.' : 'Thanks. Your feedback is saved on this device.');
   };
 
   const pick = (reason: ProblemReason) => {
@@ -156,7 +156,7 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
       </PressableOpacity>
 
       <BottomSheetModal visible={reporting} onClose={() => setReporting(false)} title="What's wrong?" colors={colors} isDark={isDark}>
-        <View style={{ gap: Spacing.element }}>
+        <View style={{ gap: Spacing.group }}>
           {REASONS.map(([k, label]) => (
             <AppButton key={k} label={label} variant="outline" onPress={() => pick(k)} />
           ))}

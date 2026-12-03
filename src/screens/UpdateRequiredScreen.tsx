@@ -179,7 +179,7 @@ export const UpdateRequiredScreen: React.FC<UpdateRequiredScreenProps> = ({
 
         <Text style={[styles.title, { color: colors.textPrimary }]}>{title || 'Update Required'}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          A new version of Arthik is required to continue. Your data is safe — it stays in your account.
+          A new version of Arthik is required to continue. Your data is safe. It stays in your account.
         </Text>
 
         <View style={[styles.versionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>

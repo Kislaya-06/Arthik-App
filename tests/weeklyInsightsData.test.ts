@@ -194,12 +194,14 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
   describe('Ticket 04: Largest Single Outflow & Threshold', () => {
     it('identifies max expense and shows pill when >= 15% and >= 100', () => {
       const expenses: ExpenseLike[] = [
-        { id: '1', amount: 300, expense_date: '2026-09-22', category_id: 'cat-food', payment_mode: 'upi', notes: 'Dinner' },
-        { id: '2', amount: 1500, expense_date: '2026-09-25', category_id: 'cat-grocery', payment_mode: 'card', notes: 'Monthly Restock' },
+        { id: '1', amount: 300, expense_date: '2026-09-22', category_id: 'cat-food', payment_mode: 'upi', note: 'Dinner' },
+        { id: '2', amount: 1500, expense_date: '2026-09-25', category_id: 'cat-grocery', payment_mode: 'card', note: 'Monthly Restock' },
       ];
       const res = computeLargestSingleOutflow(expenses, mockCategories, weekInterval, 2000);
       expect(res).not.toBeNull();
       expect(res?.expense.amount).toBe(1500);
+      // The card shows this name; the category is only the fallback.
+      expect(res?.expense.note).toBe('Monthly Restock');
       expect(res?.categoryName).toBe('Groceries');
       expect(res?.outflowPercent).toBe(75);
       expect(res?.shouldShowPill).toBe(true);
@@ -207,7 +209,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
 
     it('suppresses percentage pill for small trivial expenses', () => {
       const expenses: ExpenseLike[] = [
-        { id: '1', amount: 20, expense_date: '2026-09-22', category_id: 'cat-food', payment_mode: 'upi', notes: 'Chai' },
+        { id: '1', amount: 20, expense_date: '2026-09-22', category_id: 'cat-food', payment_mode: 'upi', note: 'Chai' },
       ];
       const res = computeLargestSingleOutflow(expenses, mockCategories, weekInterval, 20);
       expect(res).not.toBeNull();

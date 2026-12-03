@@ -186,7 +186,7 @@ describe('weekly and monthly recaps', () => {
       ctx({ profile: 'gullak', cadence: 'weekly', period: { cadence: 'weekly', budget: 7000, spent: 5200, remaining: 1800, isOver: false, overBy: 0 } })
     );
     expect(under.title).toBe('Week wrap: ₹5,200 of ₹7,000');
-    expect(under.body).toBe('₹1,800 left — it moves to your Gullak tonight.');
+    expect(under.body).toBe('₹1,800 left. It moves to your Gullak tonight.');
     const over = weeklyRecapCopy(
       ctx({ profile: 'gullak', cadence: 'weekly', period: { cadence: 'weekly', budget: 7000, spent: 7400, remaining: 0, isOver: true, overBy: 400 } })
     );
@@ -303,7 +303,7 @@ describe('in-app event copy', () => {
   it('over the daily limit: factual, and never promises how the overspend is deducted', () => {
     const c = limitCopy({ kind: 'exceeded', cadence: 'daily', spent: 620, budget: 500, remaining: 0 });
     expect(c.title).toBe("Over today's limit");
-    expect(c.body).toBe("₹620 spent of ₹500 — ₹120 over. Today won't add to your Gullak.");
+    expect(c.body).toBe("₹620 spent of ₹500, ₹120 over. Today won't add to your Gullak.");
     expect(c.body).not.toMatch(/deduct|taken from|lose/i);
   });
   it('over limit with income and gullak breakdown when covered by waterfall', () => {
@@ -333,7 +333,7 @@ describe('in-app event copy', () => {
   });
   it('over a weekly / monthly budget', () => {
     expect(limitCopy({ kind: 'exceeded', cadence: 'weekly', spent: 7400, budget: 7000, remaining: 0 }).title).toBe("Over this week's budget");
-    expect(limitCopy({ kind: 'exceeded', cadence: 'monthly', spent: 32000, budget: 30000, remaining: 0 }).body).toBe('₹32,000 of ₹30,000 — ₹2,000 over.');
+    expect(limitCopy({ kind: 'exceeded', cadence: 'monthly', spent: 32000, budget: 30000, remaining: 0 }).body).toBe('₹32,000 of ₹30,000, ₹2,000 over.');
   });
   it('80% warnings carry what is left (and days to go for weekly / monthly)', () => {
     expect(limitCopy({ kind: 'warning', cadence: 'daily', spent: 400, budget: 500, remaining: 100 })).toEqual({

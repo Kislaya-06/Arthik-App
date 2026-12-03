@@ -22,7 +22,7 @@ import { useAlertStore, AlertButton } from '../../store/alertStore';
 import { useTheme } from '../../store/themeStore';
 import { scrimColor } from '../../lib/scrim';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { FontFamily, BorderRadius } from '../../config/theme';
+import { FontFamily, BorderRadius, Spacing } from '../../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 import { alertButtonPalette } from '../../lib/alertButtonPalette';
 
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   },
   actionsColumn: {
     flexDirection: 'column',
-    gap: 10,
+    gap: Spacing.group,
   },
   flexOne: {
     flex: 1,

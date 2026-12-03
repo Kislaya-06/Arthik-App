@@ -1,6 +1,6 @@
 /**
  * Money Scope: every money figure one screen card shows, for one time window, from ONE call.
- * Home's hero card -> `heroMoney`; Savings' allowance card -> `allowanceCardMoney`.
+ * Home's hero card -> `heroMoney`; the running budget (Add Transaction's budget line) -> `allowanceCardMoney`.
  * The screens only render; they never wire the ledger / period / waterfall helpers themselves (ADR 0022).
  * Rules: docs/ARTHIK_CANONICAL_RULES.md (WAT, BUD, MNY, SPL). Each step below is the same call, with the
  * same inputs, the screens made before (pure move, tests/scopeMoney.test.ts proves the numbers match).
@@ -222,12 +222,12 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   };
 }
 
-// ─── Savings allowance card ───────────────────────────────────────────────────
+// ─── Running budget ───────────────────────────────────────────────────
 
 export interface AllowanceCardInput {
-  /** Savings' "today" (`yyyy-MM-dd`). */
+  /** Local "today" (`yyyy-MM-dd`). */
   today: string;
-  /** `calculateTodayMetrics(getTodayRecord())`, from useSavingsDashboard. */
+  /** `calculateTodayMetrics(getTodayRecord())`. */
   todayMetrics: TodayMetrics;
 }
 
@@ -272,4 +272,9 @@ export function allowanceCardMoney(s: MoneySnapshot, input: AllowanceCardInput):
     progressRatio: budget > 0 ? spent / budget : 0,
     funding: summarizeScope(base.waterfall, (d) => d >= start && d <= end),
   };
+}
+
+/** Add Transaction's budget line: what stays of the running budget if the typed amount were already spent (below 0 = over). Display only. */
+export function budgetLeftAfterTyping(money: { budget: number; spent: number }, typed: number): number {
+  return round2(money.budget - round2(money.spent + Math.max(0, typed)));
 }

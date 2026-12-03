@@ -384,14 +384,14 @@ export const ReviewSheet: React.FC<Props> = ({
         <AppButton
           label="Yes, my own transfer"
           variant="secondary"
-          size="standard"
+          size="cta"
           loading={busy}
           onPress={() => run(() => resolveTransfer(event, true), 'Marked as a transfer')}
         />
         <AppButton
           label="No, a separate payment"
           variant="outline"
-          size="standard"
+          size="cta"
           disabled={busy}
           onPress={() => run(() => resolveTransfer(event, false), 'Logged as a separate payment')}
         />
@@ -410,16 +410,16 @@ export const ReviewSheet: React.FC<Props> = ({
     footer = (
       <View style={styles.footerCol}>
         <AppButton
-          label="Yes, same payment — don't add"
+          label="Yes, same payment. Don't add"
           variant="secondary"
-          size="standard"
+          size="cta"
           loading={busy}
           onPress={() => run(() => resolveDuplicate(event, true), 'Kept your manual entry')}
         />
         <AppButton
           label="No, it's a different payment"
           variant="outline"
-          size="standard"
+          size="cta"
           disabled={busy}
           onPress={() => run(() => resolveDuplicate(event, false), 'Logged as a separate transaction')}
         />
@@ -758,7 +758,7 @@ export const ReviewSheet: React.FC<Props> = ({
         <AppButton label="Cancel" variant="ghost" size="cta" disabled={busy} onPress={() => setConfirm(null)} />
       </View>
     ) : (
-      <View style={{ gap: Spacing.element }}>
+      <View style={styles.footerCol}>
         {settleHint && !busy ? (
           <Text numberOfLines={2} style={[styles.settleNote, { color: colors.textSecondary }]}>
             {settleHint}
@@ -794,7 +794,7 @@ export const ReviewSheet: React.FC<Props> = ({
             style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.65 }]}
           >
             <Text style={[styles.secondaryText, { color: colors.textSecondary }]}>
-              {discovery ? 'Not a transaction — Ignore' : 'Not a transaction'}
+              {discovery ? 'Not a transaction: ignore' : 'Not a transaction'}
             </Text>
           </Pressable>
           <Text style={[styles.dotSeparator, { color: colors.border }]}>•</Text>

@@ -99,7 +99,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
       <ScrollView contentContainerStyle={styles.content}>
         {phase === 'choose' ? (
           <>
-            <Heading style={styles.big}>{reason === 'pause' ? 'Resume Automatic Logging' : 'Welcome back 👋'}</Heading>
+            <Heading style={styles.big}>{reason === 'pause' ? 'Resume Automatic Logging' : 'Welcome back'}</Heading>
             <Body>
               {reason === 'pause' ? 'Automatic Logging was paused for ' : 'You were signed out for '}
               <Text style={{ fontFamily: FontFamily.semibold }}>{formatGap(gap)}</Text>.
@@ -149,7 +149,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
               <Bullet tone="ok">{result?.logged ?? 0} automatically logged</Bullet>
               <Bullet tone={result?.needsReview ? 'dot' : 'ok'}>{result?.needsReview ?? 0} need{result?.needsReview === 1 ? 's' : ''} review</Bullet>
             </Card>
-            <Reassurance>⚡ Automatic Logging is active again.</Reassurance>
+            <Reassurance>Automatic Logging is active again.</Reassurance>
           </>
         )}
       </ScrollView>
@@ -165,7 +165,7 @@ export const AutoLogWelcomeBackScreen: React.FC<Props> = ({ navigation, route })
               label="Done"
               size="cta"
               variant={result?.needsReview ? 'ghost' : 'primary'}
-              style={result?.needsReview ? { marginTop: Spacing.element } : undefined}
+              style={result?.needsReview ? { marginTop: Spacing.group } : undefined}
               onPress={() => navigation.goBack()}
             />
           </>

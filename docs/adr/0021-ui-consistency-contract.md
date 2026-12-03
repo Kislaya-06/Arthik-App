@@ -82,6 +82,12 @@ The owner approved the two items left over from the re-audit:
 
 The owner saw buttons of different heights doing the same job (Log Out and Delete Account at 48 next to 60 buttons on other pages; Change, See More and Edit pills made from padding, 26–40dp). Decision: three heights only, chosen by role. 60 (`ControlHeight.cta`) for every full-width page / bottom-sheet button and every button stacked with one; 48 (`standard`) for centered dialogs and full-width buttons inside a card; 36 (`compact`) for small pill actions inside content. Pill heights are set with `ControlHeight`, never with `paddingVertical`. Centered dialogs that used 60 (update popup, money explainer) now use 48; the Vault spending guard (a bottom sheet) now uses 60. Guarded by `tests/buttonSizeLadder.test.ts`.
 
+## Amendment (2026-12-02, owner request): one gap between buttons, slide to confirm
+
+Stacked buttons had gaps of 8, 10, 12, 16 and 32 depending on the screen. Decision: 12 (`Spacing.group`) between two buttons of 48 or 60, side by side or stacked; 8 (`Spacing.element`) between 36dp pills and chips; 24 (`Spacing.gutter`) between page content and its bottom button block. One block per page sets the gap once; order is main action, other actions, delete.
+
+Rare money moves are now confirmed with `SlideToConfirm` instead of a tap (Gullak deposit, settle, money back, budget type change). Everyday saves stay taps: a slide many times a day would only be slower. Deletes keep their dialog or Undo bar.
+
 ## Amendment (2026-11-21, owner request): Add Transaction is an inset grouped form
 
 Replaces the Add Transaction part of Amendment 4 ("Form anatomy"). The owner found the page a stack of identical pills (type, date, payment, split, note, transfer, each with its own UPPERCASE label) and asked for a layout like large finance apps, with permission to change the rules that stood in the way.

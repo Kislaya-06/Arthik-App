@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import { ScreenHue } from '../src/config/theme';
 import {
   AMBIENT_ENABLED,
@@ -13,13 +15,14 @@ import {
   GUST_START,
   TONES,
   WASH_BOTTOM_SHARE,
+  WIND_FADE_MS,
+  WIND_REST_MS,
   firstGustDelayMs,
   getAmbientHeight,
   getGrainGrid,
   getPalette,
   gustCentre,
   gustEnvelope,
-  nextGustDelayMs,
   planGust,
   smootherstep,
   toneForRoute,
@@ -176,7 +179,7 @@ describe('ambient background: the wind', () => {
   const plans = Array.from({ length: 2000 }, (_, i) => planGust(seeded(i + 1), W));
 
   it('three independent gust timelines', () => {
-    expect(GUST_SLOTS).toBe(3);
+    expect(GUST_SLOTS).toBe(2);
   });
 
   it('comes from BOTH sides, about equally often', () => {
@@ -239,18 +242,19 @@ describe('ambient background: the wind', () => {
     for (let i = 1; i < seq.length; i++) expect(seq[i]).not.toEqual(seq[i - 1]);
   });
 
-  it('the pause between gusts is random (1.2-5.2 s); the first gust comes within a second, the others follow later', () => {
-    const rand = seeded(5);
-    const gaps = Array.from({ length: 1000 }, () => nextGustDelayMs(rand));
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1200);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(5200);
-    expect(new Set(gaps).size).toBeGreaterThan(500);
+  it('battery: one round of wind per visit, every gust has time to be seen, and all of it is still after 6 seconds', () => {
+    expect(WIND_REST_MS).toBe(6000);
     for (let i = 0; i < 200; i++) {
       const r = seeded(i);
-      expect(firstGustDelayMs(0, r)).toBeLessThanOrEqual(900);
-      expect(firstGustDelayMs(1, r)).toBeGreaterThanOrEqual(1800);
-      expect(firstGustDelayMs(2, r)).toBeGreaterThanOrEqual(4200);
+      const [first, second] = [firstGustDelayMs(0, r), firstGustDelayMs(1, r)];
+      expect(first).toBeLessThanOrEqual(400);
+      expect(second).toBeGreaterThan(first);
+      expect(second).toBeLessThanOrEqual((WIND_REST_MS - WIND_FADE_MS) / 2);
     }
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/components/AmbientBackground.tsx'), 'utf8');
+    expect(src).toContain('delay: WIND_REST_MS - WIND_FADE_MS');
+    expect(src).toContain('running={running && !rested}');
+    expect(src).not.toMatch(/withRepeat|\.loop\(/);
   });
 
   it('strength varies a little from gust to gust, but never gets bright', () => {

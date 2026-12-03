@@ -23,6 +23,7 @@ import { useCategoryStore } from '../store/categoryStore';
 import { useExpenseStore } from '../store/expenseStore';
 import { useTheme } from '../store/themeStore';
 import { AuthFormField } from '../components/ui/AuthFormField';
+import { toFriendlyMessage } from '../lib/friendlyError';
 import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight } from '../config/theme';
 import {
   clampNameInput,
@@ -73,6 +74,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
   const [lastName, setLastName] = useState('');
   const [firstNameError, setFirstNameError] = useState(false);
   const [nameLimitError, setNameLimitError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Enter on the first name moves to the last name.
   const lastNameInputRef = useRef<TextInput>(null);
@@ -114,6 +116,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
     }
     setFirstNameError(false);
     setNameLimitError(null);
+    setSaveError(null);
     setLoading(true);
 
     try {
@@ -127,6 +130,7 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
       });
     } catch (e) {
       if (__DEV__) console.error('Profile update error:', e);
+      setSaveError(toFriendlyMessage(e, 'Could not save your name. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -236,6 +240,11 @@ export const ProfileSetupScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* CTA Button */}
           <View style={styles.ctaContainer}>
+            {saveError && (
+              <Text accessibilityLiveRegion="polite" style={[styles.saveError, { color: colors.coralText }]}>
+                {saveError}
+              </Text>
+            )}
             <AnimatedButton
               disabled={loading}
               style={[
@@ -402,7 +411,14 @@ const styles = StyleSheet.create({
   // CTA
   ctaContainer: {
     marginTop: 'auto',
-    paddingTop: Spacing.section,
+    paddingTop: Spacing.gutter,
+  },
+  saveError: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
+    textAlign: 'center',
+    marginBottom: Spacing.group,
   },
   ctaBtn: {
     borderRadius: BorderRadius.pill,

@@ -122,7 +122,7 @@ export const PauseBudgetModal: React.FC<PauseBudgetModalProps> = ({
 const localStyles = StyleSheet.create({
   modalActions: {
     flexDirection: 'column',
-    gap: 10,
+    gap: Spacing.group,
     marginTop: Spacing.gutter,
     width: '100%',
   },

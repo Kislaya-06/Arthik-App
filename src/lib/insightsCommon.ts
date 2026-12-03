@@ -7,6 +7,7 @@
 
 import { parseISO } from 'date-fns/parseISO';
 import { toDateKey, isDateKeyWithin } from '../money/dateKeys';
+import { formatCurrency } from './formatters';
 
 export interface ExpenseLike {
   id: string;
@@ -14,10 +15,32 @@ export interface ExpenseLike {
   expense_date: string;
   category_id?: string | null;
   payment_mode?: string;
-  notes?: string | null;
+  note?: string | null;
   type?: 'expense' | 'income' | string;
   transaction_class?: string | null;
 }
+
+/**
+ * The line under "Days left" in Budget Mode, shared by the Weekly and Monthly tile (INS-001).
+ * A pace is shown only while budget is left: income never makes an overspent budget "safe".
+ */
+export function budgetPaceNote(p: {
+  isCurrentPeriod: boolean;
+  /** Spent more than budget + income. */
+  isOver: boolean;
+  /** Over the budget, but within budget + income. */
+  isOverWithinIncome: boolean;
+  safeDailyPace: number;
+}): string {
+  if (p.isOver) return p.isCurrentPeriod ? 'Over budget, spend with care' : 'Over budget';
+  if (p.isOverWithinIncome) return 'Over budget, within income';
+  if (!p.isCurrentPeriod) return 'Within budget';
+  return p.safeDailyPace > 0 ? `${formatCurrency(p.safeDailyPace)}/day is safe` : 'Budget used up';
+}
+
+/** The summary line for the same "over the budget, within income" case. */
+export const overWithinIncomeText = (over: number, period: 'week' | 'month'): string =>
+  `${formatCurrency(over)} over budget, but within this ${period}'s income.`;
 
 /**
  * Normalizes Date, number timestamp, or ISO string into a canonical 'yyyy-MM-dd' string.

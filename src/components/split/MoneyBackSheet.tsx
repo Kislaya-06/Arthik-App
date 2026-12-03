@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, TextInput } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
 import * as Haptics from 'expo-haptics';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
-import { AppButton } from '../ui/AppButton';
+import { SlideToConfirm } from '../ui/SlideToConfirm';
 import { useTheme } from '../../store/themeStore';
 import { useExpenseStore } from '../../store/expenseStore';
 import { convertIncomeToMoneyBack } from '../../store/expense/moneyBack';
@@ -122,7 +122,7 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
       footer={
         <View>
           {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-          <AppButton label="Mark as money back" variant="primary" size="cta" loading={busy} disabled={!canSave} onPress={save} />
+          <SlideToConfirm label="Slide to mark as money back" loading={busy} disabled={!canSave} onConfirm={save} />
         </View>
       }
     >
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   intro: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
   title: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
-  pills: { flexDirection: 'row', gap: Spacing.group, flexWrap: 'wrap' },
+  pills: { flexDirection: 'row', gap: Spacing.element, flexWrap: 'wrap' },
   pill: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingVertical: Spacing.element, paddingHorizontal: Spacing.block },
   pillText: { fontSize: FontSize.bodySmall },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, borderWidth: 1, borderRadius: BorderRadius.input, padding: Spacing.group },

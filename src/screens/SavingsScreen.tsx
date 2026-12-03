@@ -7,36 +7,25 @@ import {
   useAnimatedValue,
   Easing as RNEasing,
 } from 'react-native';
-import {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppRefreshControl } from '../components/AppRefreshControl';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
 
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../store/themeStore';
-import { formatCurrency, round2 } from '../lib/formatters';
+import { formatCurrency } from '../lib/formatters';
 import { Motion } from '../config/theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useScrollDirection } from '../hooks/useScrollDirection';
 import { useSavingsDashboard } from '../hooks/useSavingsDashboard';
 import { useDailyBudgetStore, GullakDeposit, BudgetPeriodRecord } from '../store/dailyBudgetStore';
-import { allowanceCardMoney } from '../money/scopeMoney';
-import { useMoneySnapshot } from '../hooks/useMoneySnapshot';
 import { isDateInPeriod } from '../lib/dateFilters';
 import { StreakCalendarModal } from '../components/StreakCalendarModal';
 import { BudgetEditModal } from '../components/BudgetEditModal';
 import { DepositGullakModal } from '../components/DepositGullakModal';
 import { MoneyExplainerModal } from '../components/MoneyExplainerModal';
 import { checkDepositRemoval, depositRemovalMessage } from '../lib/removalCheck';
-import { PauseBudgetModal } from '../components/profile/PauseBudgetModal';
 import { MoneyExplainerTopic } from '../lib/moneyExplainerContent';
 import { CompositeScreenProps, useScrollToTop } from '@react-navigation/native';
 import { useNavBarContentInset } from '../hooks/useNavBarMetrics';
@@ -45,10 +34,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TabParamList, RootStackParamList } from '../types';
 import { SavingsHeader } from '../components/savings/SavingsHeader';
 import { SavingsHeroCard } from '../components/savings/SavingsHeroCard';
-import { BudgetHubSection } from '../components/savings/BudgetHubSection';
+import { ScheduledBudgetNotices } from '../components/savings/ScheduledBudgetNotices';
 import { SavingsHistorySection } from '../components/savings/SavingsHistorySection';
 import { styles } from './SavingsScreen.styles';
-import { styles as profileStyles } from './ProfileScreen.styles';
 
 const FILTERS = ['All', 'This Week', 'This Month', 'Deposits'] as const;
 const INITIAL_RECORDS_COUNT = 8;
@@ -75,14 +63,16 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
     effectiveStreak,
     effectiveBestStreak,
     savedDaysCount,
-    todayMetrics,
+    dailyBudgetAmount,
     filteredRecords,
     activeFilter,
     setActiveFilter,
     refreshing,
     onRefresh,
     budgetModal,
+    openBudgetModal,
     closeBudgetModal,
+    scheduledNextDailyBudget,
     cancelScheduledNextDailyBudget,
   } = dashboard;
 
@@ -90,9 +80,7 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
   const [depositModalVisible, setDepositModalVisible] = useState(false);
   const [explainerVisible, setExplainerVisible] = useState(false);
   const [explainerTopic, setExplainerTopic] = useState<MoneyExplainerTopic>('rollover_savings');
-  const [pauseModalVisible, setPauseModalVisible] = useState(false);
   const [heroCardSize, setHeroCardSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
-  const [allowanceCardSize, setAllowanceCardSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
 
   const gullakDeposits = useDailyBudgetStore((s) => s.gullakDeposits);
   const removeGullakDeposit = useDailyBudgetStore((s) => s.removeGullakDeposit);
@@ -101,33 +89,11 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
   const monthlyBudgetAmount = useDailyBudgetStore((s) => s.monthlyBudgetAmount);
   const budgetPeriods = useDailyBudgetStore((s) => s.budgetPeriods);
   const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
-  const setBudgetModeEnabled = useDailyBudgetStore((s) => s.setBudgetModeEnabled);
-  const getCarryableAmount = useDailyBudgetStore((s) => s.getCarryableAmount);
   const planChanges = useDailyBudgetStore((s) => s.planChanges);
   const getPendingPlanChange = useDailyBudgetStore((s) => s.getPendingPlanChange);
   const cancelPendingPlanChange = useDailyBudgetStore((s) => s.cancelPendingPlanChange);
 
   const pendingPlanChange = useMemo(() => getPendingPlanChange(), [getPendingPlanChange, planChanges]);
-  const isScheduledSwitch = Boolean(pendingPlanChange && pendingPlanChange.isEnabled !== isBudgetModeEnabled);
-  const toggleValue = isScheduledSwitch ? pendingPlanChange!.isEnabled : isBudgetModeEnabled;
-
-  const handleToggleBudgetMode = useCallback((val: boolean) => {
-    if (isScheduledSwitch) {
-      setBudgetModeEnabled(val);
-      return;
-    }
-
-    if (!val) {
-      if (totalAccumulatedSavings > 0 || effectiveBestStreak > 0) {
-        setPauseModalVisible(true);
-      } else {
-        setBudgetModeEnabled(false);
-      }
-    } else {
-      setBudgetModeEnabled(true);
-    }
-  }, [isScheduledSwitch, totalAccumulatedSavings, effectiveBestStreak, setBudgetModeEnabled]);
-
   const handleCancelPendingPlan = useCallback(() => {
     if (!pendingPlanChange) return;
 
@@ -248,74 +214,6 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
 
   const hasMoreRecords = unifiedList.length > visibleRecordsCount;
 
-  const { isOverBudget } = todayMetrics;
-
-  const todayKey = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
-
-  // The card's numbers come from the Money Scope module (ADR 0022): running budget period or today.
-  const moneySnapshot = useMoneySnapshot();
-  const card = useMemo(
-    () => allowanceCardMoney(moneySnapshot, { today: todayKey, todayMetrics }),
-    [moneySnapshot, todayKey, todayMetrics]
-  );
-  const { cadencePeriodSummary } = card;
-
-  const cardTitle = useMemo(() => {
-    if (budgetCadence === 'weekly') return 'Weekly Allowance';
-    if (budgetCadence === 'monthly') return 'Monthly Allowance';
-    return 'Daily Allowance';
-  }, [budgetCadence]);
-
-  const cardDateBadge = useMemo(() => {
-    if (budgetCadence === 'weekly' && cadencePeriodSummary) {
-      try {
-        const start = parseISO(cadencePeriodSummary.periodStart);
-        const end = parseISO(cadencePeriodSummary.periodEnd);
-        return `${format(start, 'd MMM')} – ${format(end, 'd MMM')}`;
-      } catch {
-        return 'This week';
-      }
-    }
-    if (budgetCadence === 'monthly' && cadencePeriodSummary) {
-      try {
-        const start = parseISO(cadencePeriodSummary.periodStart);
-        return format(start, 'MMMM yyyy');
-      } catch {
-        return 'This month';
-      }
-    }
-    return format(new Date(), 'd MMM');
-  }, [budgetCadence, cadencePeriodSummary]);
-
-  const cardBudget = card.budget;
-  const cardSpent = card.spent;
-  const cardRemaining = card.remaining;
-  const cardIsOver = card.isOver;
-  const cardOverAmount = card.overAmount;
-  const cardProgressRatio = card.progressRatio;
-  const cardScopeFunding = card.funding;
-
-  const overspendHint = useMemo(() => {
-    if (!cardIsOver) {
-      return cardBudget > 0
-        ? `Save ${formatCurrency(cardRemaining)} if unspent ${budgetCadence === 'weekly' ? 'this week' : budgetCadence === 'monthly' ? 'this month' : 'today'}`
-        : 'Set a limit to start saving';
-    }
-    // Where did THIS card's overspend really come from? Same time-ordered waterfall as Home and the
-    // expense detail (budget -> income -> Gullak). Using lifetime income here said "Income" even when
-    // that income was already spent.
-    const fromIncome = round2(cardScopeFunding.incomeUsed);
-    const fromGullak = round2(cardScopeFunding.gullakDrawn);
-
-    if (fromGullak === 0) {
-      return `${formatCurrency(cardOverAmount)} deducted from Income`;
-    } else if (fromIncome > 0) {
-      return `${formatCurrency(fromIncome)} from Income, ${formatCurrency(fromGullak)} from Gullak`;
-    } else {
-      return `${formatCurrency(cardOverAmount)} deducted from Gullak`;
-    }
-  }, [cardIsOver, cardBudget, cardRemaining, budgetCadence, cardScopeFunding, cardOverAmount]);
-
   // Scheduled budget cancellation handler
   const handleCancelScheduled = useCallback(() => {
     Alert.alert(
@@ -328,9 +226,8 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
     );
   }, [cancelScheduledNextDailyBudget]);
 
-  // Priority 1 Animations: Piggy Bounce, Flame Breathe & Progress Fill ────
+  // Priority 1 Animations: Piggy Bounce, Flame Breathe ────
   const heroPiggyScale = useAnimatedValue(1);
-  const cardTarget = Math.round(cardIsOver ? cardOverAmount : cardRemaining);
   const prevSavingsRef = useRef(totalAccumulatedSavings);
 
   const reduceMotion = useReduceMotion();
@@ -360,22 +257,6 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
     }
     prevSavingsRef.current = totalAccumulatedSavings;
   }, [totalAccumulatedSavings, triggerPiggyBounce]);
-
-
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    const target = cardIsOver ? 1 : Math.min(1, Math.max(0, cardProgressRatio));
-    progress.value = withTiming(target, {
-      duration: 500,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [cardProgressRatio, cardIsOver, progress]);
-
-  const animatedProgressStyle = useAnimatedStyle(() => ({
-    width: `${progress.value * 100}%`,
-  }));
-
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -423,34 +304,17 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
           effectiveBestStreak={effectiveBestStreak}
           savedDaysCount={savedDaysCount}
           onOpenDepositModal={() => setDepositModalVisible(true)}
+          budgetAmount={budgetCadence === 'weekly' ? weeklyBudgetAmount : budgetCadence === 'monthly' ? monthlyBudgetAmount : dailyBudgetAmount}
+          onChangeBudget={openBudgetModal}
           isDark={isDark}
         />
 
-        {/* ── Unified Daily Allowance & Budget Mode Hub ── */}
-        <BudgetHubSection
-          dashboard={dashboard}
-          allowanceCardSize={allowanceCardSize}
-          setAllowanceCardSize={setAllowanceCardSize}
-          cardTitle={cardTitle}
-          cardDateBadge={cardDateBadge}
-          cardBudget={cardBudget}
-          cardSpent={cardSpent}
-          cardTarget={cardTarget}
-          cardIsOver={cardIsOver}
-          cardProgressRatio={cardProgressRatio}
-          animatedProgressStyle={animatedProgressStyle}
-          cadencePeriodSummary={cadencePeriodSummary}
-          handleCancelScheduled={handleCancelScheduled}
+        {/* ── Budget changes that start tomorrow ── */}
+        <ScheduledBudgetNotices
+          scheduledNextDailyBudget={scheduledNextDailyBudget}
+          onCancelScheduled={handleCancelScheduled}
           pendingPlanChange={pendingPlanChange}
-          cancelPendingPlanChange={handleCancelPendingPlan}
-          isOverBudget={isOverBudget}
-          overspendHint={overspendHint}
-          budgetCadence={budgetCadence}
-          weeklyBudgetAmount={weeklyBudgetAmount}
-          monthlyBudgetAmount={monthlyBudgetAmount}
-          toggleValue={toggleValue}
-          onToggleBudgetMode={handleToggleBudgetMode}
-          isScheduledSwitch={isScheduledSwitch}
+          onCancelPendingPlan={handleCancelPendingPlan}
         />
 
         {/* ── Day-by-Day Savings History ── */}
@@ -488,26 +352,6 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
       <DepositGullakModal
         visible={depositModalVisible}
         onClose={() => setDepositModalVisible(false)}
-      />
-
-      {/* ── Switch to Pure Mode Confirmation Modal ── */}
-      <PauseBudgetModal
-        visible={pauseModalVisible}
-        onClose={() => setPauseModalVisible(false)}
-        totalAccumulatedSavings={totalAccumulatedSavings}
-        budgetCadence={budgetCadence}
-        getCarryableAmount={getCarryableAmount}
-        onTurnOff={() => {
-          setPauseModalVisible(false);
-          setBudgetModeEnabled(false);
-        }}
-        onOpenMoneyExplainer={() => {
-          setExplainerTopic('budget_pause');
-          setExplainerVisible(true);
-        }}
-        colors={colors}
-        isDark={isDark}
-        styles={profileStyles}
       />
 
       {/* ── Money Explainer Modal ── */}

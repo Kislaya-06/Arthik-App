@@ -80,7 +80,7 @@ export const SyncFailedBanner: React.FC = () => {
   if (!shouldRender) return null;
 
   const count = failedSyncItems.length;
-  const message = `${count} transaction${count > 1 ? 's' : ''} couldn't be saved — tap to review`;
+  const message = `${count} transaction${count > 1 ? 's' : ''} couldn't be saved. Tap to review`;
 
   const showItemReview = (index: number) => {
     const item = failedSyncItems[index];

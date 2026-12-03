@@ -6,7 +6,6 @@ import {
   formatEffectiveFrom,
   getProrationPreview,
   formatCadenceStreakLabel,
-  formatCadenceRolloverStrip,
   buildWeeklyStreakCards,
   buildMonthlyStreakMatrix,
   resolveAutoRenewForPlan,
@@ -147,60 +146,6 @@ describe('budgetModeUtils (pure helpers)', () => {
       expect(formatCadenceStreakLabel(3, 'weekly')).toBe('3 weeks');
       expect(formatCadenceStreakLabel(1, 'monthly')).toBe('1 month');
       expect(formatCadenceStreakLabel(2, 'monthly')).toBe('2 months');
-    });
-  });
-
-  describe('formatCadenceRolloverStrip', () => {
-    it('returns empty string for daily cadence or null summary', () => {
-      expect(formatCadenceRolloverStrip(null, 'weekly')).toBe('');
-      expect(formatCadenceRolloverStrip({} as any, 'daily')).toBe('');
-    });
-
-    it('formats weekly rollover copy when on track vs over', () => {
-      const summaryOnTrack = {
-        cadence: 'weekly' as const,
-        periodStart: '2026-09-28',
-        periodEnd: '2026-10-04',
-        activeStart: '2026-09-28',
-        activeEnd: '2026-10-04',
-        budget: 7000,
-        spent: 4700,
-        remaining: 2300,
-        isOver: false,
-        overBy: 0,
-        rolloverLabelDate: '2026-10-04',
-        remainingDays: 3,
-        suggestedDailyPace: 767,
-      };
-      expect(formatCadenceRolloverStrip(summaryOnTrack, 'weekly')).toBe('₹2,300 rolls over to Gullak on Sunday');
-
-      const summaryOver = {
-        ...summaryOnTrack,
-        spent: 7400,
-        remaining: 0,
-        isOver: true,
-        overBy: 400,
-      };
-      expect(formatCadenceRolloverStrip(summaryOver, 'weekly')).toBe('Over by ₹400 this week');
-    });
-
-    it('formats monthly rollover copy when on track vs over', () => {
-      const summaryMonthly = {
-        cadence: 'monthly' as const,
-        periodStart: '2026-10-01',
-        periodEnd: '2026-10-31',
-        activeStart: '2026-10-01',
-        activeEnd: '2026-10-31',
-        budget: 30000,
-        spent: 20000,
-        remaining: 10000,
-        isOver: false,
-        overBy: 0,
-        rolloverLabelDate: '2026-10-31',
-        remainingDays: 15,
-        suggestedDailyPace: 667,
-      };
-      expect(formatCadenceRolloverStrip(summaryMonthly, 'monthly')).toBe('₹10,000 rolls over to Gullak at month end');
     });
   });
 

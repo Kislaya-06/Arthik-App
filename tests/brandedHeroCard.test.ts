@@ -1,5 +1,6 @@
+import fs from 'fs';
+import path from 'path';
 import { describe, it, expect } from 'vitest';
-import { formatCadenceRolloverStrip } from '../src/lib/budgetModeUtils';
 
 /**
  * Re-export of the concentric socket card path builder for unit testing path generation geometry
@@ -267,105 +268,21 @@ describe('Pure Mode Hero Card Engine (when isBudgetModeEnabled is false)', () =>
     });
   });
 
-  describe('formatCadenceRolloverStrip', () => {
-    it('returns empty string for null summary or daily cadence', () => {
-      expect(formatCadenceRolloverStrip(null, 'weekly')).toBe('');
-      expect(
-        formatCadenceRolloverStrip(
-          {
-            cadence: 'weekly',
-            periodStart: '2026-10-05',
-            periodEnd: '2026-10-11',
-            activeStart: '2026-10-05',
-            activeEnd: '2026-10-11',
-            budget: 5000,
-            spent: 2000,
-            remaining: 3000,
-            isOver: false,
-            overBy: 0,
-            rolloverLabelDate: '2026-10-11',
-            remainingDays: 7,
-            suggestedDailyPace: 429,
-          },
-          'daily'
-        )
-      ).toBe('');
+  describe('BrandedHeroCard source', () => {
+    const s = fs.readFileSync(path.resolve(__dirname, '../src/components/BrandedHeroCard.tsx'), 'utf8');
+
+    it('keeps the caption inside topSection, so it clears the chart pod', () => {
+      expect(s.indexOf('styles.captionRow')).toBeGreaterThan(s.indexOf('styles.topSection'));
+      expect(s.indexOf('styles.captionRow')).toBeLessThan(s.indexOf('styles.metricsRow'));
     });
 
-    it('formats weekly rollover strip for on-track and over budget states', () => {
-      const onTrack = {
-        cadence: 'weekly' as const,
-        periodStart: '2026-10-05',
-        periodEnd: '2026-10-11',
-        activeStart: '2026-10-05',
-        activeEnd: '2026-10-11',
-        budget: 7000,
-        spent: 4500,
-        remaining: 2500,
-        isOver: false,
-        overBy: 0,
-        rolloverLabelDate: '2026-10-11',
-        remainingDays: 4,
-        suggestedDailyPace: 625,
-      };
-      expect(formatCadenceRolloverStrip(onTrack, 'weekly')).toBe('₹2,500 rolls over to Gullak on Sunday');
-
-      const overBudget = { ...onTrack, isOver: true, overBy: 800 };
-      expect(formatCadenceRolloverStrip(overBudget, 'weekly')).toBe('Over by ₹800 this week');
-    });
-
-    it('formats monthly rollover strip for on-track and over budget states', () => {
-      const onTrack = {
-        cadence: 'monthly' as const,
-        periodStart: '2026-10-01',
-        periodEnd: '2026-10-31',
-        activeStart: '2026-10-01',
-        activeEnd: '2026-10-31',
-        budget: 30000,
-        spent: 18000,
-        remaining: 12000,
-        isOver: false,
-        overBy: 0,
-        rolloverLabelDate: '2026-10-31',
-        remainingDays: 16,
-        suggestedDailyPace: 750,
-      };
-      expect(formatCadenceRolloverStrip(onTrack, 'monthly')).toBe('₹12,000 rolls over to Gullak at month end');
-
-      const overBudget = { ...onTrack, isOver: true, overBy: 2500 };
-      expect(formatCadenceRolloverStrip(overBudget, 'monthly')).toBe('Over by ₹2,500 this month');
-    });
-  });
-
-  describe('BrandedHeroCard Subtext & Gullak Badge Layout Safety', () => {
-    it('guarantees subtextContainer is nested within topSection to inherit podSize boundary', async () => {
-      const fs = await import('fs');
-      const path = await import('path');
-      const src = fs.readFileSync(path.resolve(__dirname, '../src/components/BrandedHeroCard.tsx'), 'utf8');
-
-      // subtextContainer must be rendered before topSection closes, ensuring it respects paddingRight: podSize + GAP + 6
-      const topSectionIdx = src.indexOf('styles.topSection');
-      const subtextContainerIdx = src.indexOf('styles.subtextContainer');
-      const metricsRowIdx = src.indexOf('styles.metricsRow');
-
-      expect(topSectionIdx).toBeGreaterThan(0);
-      expect(subtextContainerIdx).toBeGreaterThan(topSectionIdx);
-      expect(subtextContainerIdx).toBeLessThan(metricsRowIdx);
-
-      // Verify gullakSpendingBadge has maxWidth 100% and flexShrink 1
-      expect(src).toMatch(/gullakSpendingBadge:\s*\{[^}]*maxWidth:\s*'100%'/);
-      expect(src).toMatch(/gullakSpendingText:\s*\{[^}]*flexShrink:\s*1/);
-    });
-
-    it('renders Gullak drawn chip with PiggyBankCoinIcon and gullakSpendingBadge styling', async () => {
-      const fs = await import('fs');
-      const path = await import('path');
-      const src = fs.readFileSync(path.resolve(__dirname, '../src/components/BrandedHeroCard.tsx'), 'utf8');
-
-      expect(src).toMatch(/isGullakDrawn/);
-      expect(src).toMatch(/<PiggyBankCoinIcon\s+size=\{12\}\s+color="#DC2626"\s*\/>/);
+    it('Pure Mode keeps its title, signed Inflow / Outflow, 32px amount and white ring', () => {
+      expect(s).toContain('budgetCopy ? budgetCopy.title : pureMetrics.title');
+      expect(s).toContain('`+${formatCurrency(pureMetrics.inflow)}`');
+      expect(s).toContain('`−${formatCurrency(pureMetrics.outflow)}`');
+      expect(s).toMatch(/primaryAmount: \{\s*fontSize: 32/);
+      expect(s).toContain("isBudgetModeEnabled ? 'spent' : 'SPENT'");
+      expect(s).toContain("isBudgetModeEnabled ? 'transparent' : 'rgba(255, 255, 255, 0.92)'");
     });
   });
 });
-
-

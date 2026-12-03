@@ -44,7 +44,7 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <GradientIconBadge size={72} isDark={isDark}>
-            <Zap size={34} color={colors.textPrimary} />
+            <Zap size={34} color={colors.forestGreen} />
           </GradientIconBadge>
           <View style={styles.newRow}>
             <Text style={[styles.newText, { color: colors.textSecondary }]}>New in Arthik 2.0</Text>
@@ -75,7 +75,7 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
         </Card>
 
         <Body muted style={{ textAlign: 'center', marginTop: Spacing.element }}>
-          This is a Beta. Some messages may be missed or misread — you can always correct them.
+          This is a Beta. Some messages may be missed or misread. You can always correct them.
         </Body>
       </ScrollView>
 
@@ -83,13 +83,13 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
         <AppButton
           label="Turn on Automatic Logging"
           size="cta"
-          icon={<Zap size={18} color={colors.textPrimary} />}
+          icon={<Zap size={18} color={colors.forestGreen} />}
           onPress={() => {
             Haptics.selectionAsync().catch(() => {});
             navigation.replace('AutoLogSetup', { mode: 'first' });
           }}
         />
-        <AppButton size="cta" label="Not now" variant="ghost" style={{ marginTop: Spacing.element }} onPress={() => navigation.goBack()} />
+        <AppButton size="cta" label="Not now" variant="ghost" style={{ marginTop: Spacing.group }} onPress={() => navigation.goBack()} />
         <Text style={[styles.hint, { color: colors.textSecondary }]}>You can turn it on later from Profile → Automatic Logging.</Text>
       </View>
     </View>

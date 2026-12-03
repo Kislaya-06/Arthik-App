@@ -30,6 +30,7 @@ import { CustomDatePickerModal } from '../components/CustomDatePickerModal';
 import { VaultSpendingGuardModal } from '../components/VaultSpendingGuardModal';
 import { TransferExtras } from '../components/transfer/TransferExtras';
 import { SplitExtras } from '../components/split/SplitExtras';
+import { BudgetLeftText } from '../components/BudgetLeftText';
 import { MoneyBackExtras } from '../components/split/MoneyBackExtras';
 import { BouncyTypeToggle } from '../components/BouncyTypeToggle';
 import {
@@ -370,6 +371,52 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const showSuggestions = isNoteFocused && noteSuggestions.length > 0;
 
+  // Two rows that scroll together, filled column by column, so about twice as many categories are in view.
+  const categoryChips = [
+    ...categories.map((cat: Category) => {
+      const isPlaceholder = Boolean(cat.isPlaceholder) || areCategoriesPlaceholder;
+      const isSelected = selectedCategoryId === cat.id && !isPlaceholder;
+      return (
+        <CategoryChipItem
+          key={cat.id}
+          category={cat}
+          isSelected={isSelected}
+          isPlaceholder={isPlaceholder}
+          onSelect={handleCategorySelect}
+          colors={colors}
+          isDark={isDark}
+        />
+      );
+    }),
+    <Pressable
+      key="manage"
+      disabled={areCategoriesPlaceholder || isCategoriesLoading}
+      onPress={() => navigation.navigate('ManageCategories', { kind: transactionType })}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.categoryChip,
+        styles.manageCategoryChip,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          opacity:
+            areCategoriesPlaceholder || isCategoriesLoading
+              ? 0.45
+              : pressed
+              ? 0.7
+              : 1,
+        },
+      ]}
+      accessibilityLabel="Manage categories"
+      accessibilityRole="button"
+    >
+      <Plus size={16} color={colors.textPrimary} />
+    </Pressable>,
+  ];
+  const categoryRows = categoryChips.length > 5
+    ? [0, 1].map((row) => categoryChips.filter((_, i) => i % 2 === row))
+    : [categoryChips];
+
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -449,6 +496,11 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
           </Animated.View>
         </Pressable>
 
+        {/* New expense in Budget Mode: what stays of the budget after this amount */}
+        {!isIncome && !isEdit && !isSelfTransfer && !isKeyboardOpen && (
+          <BudgetLeftText typedAmount={isDivisionByZero ? 0 : evaluatedAmount} date={selectedDate} />
+        )}
+
       {/* ── Scrollable Section (Category, Note, Date, Payment) ── */}
       <ScrollView
         ref={scrollRef}
@@ -515,44 +567,9 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: categoryScrollX } } }], { useNativeDriver: true })}
                   scrollEventThrottle={16}
                 >
-                  {categories.map((cat: Category) => {
-                    const isPlaceholder = Boolean(cat.isPlaceholder) || areCategoriesPlaceholder;
-                    const isSelected = selectedCategoryId === cat.id && !isPlaceholder;
-                    return (
-                      <CategoryChipItem
-                        key={cat.id}
-                        category={cat}
-                        isSelected={isSelected}
-                        isPlaceholder={isPlaceholder}
-                        onSelect={handleCategorySelect}
-                        colors={colors}
-                        isDark={isDark}
-                      />
-                    );
-                  })}
-                  <Pressable
-                    disabled={areCategoriesPlaceholder || isCategoriesLoading}
-                    onPress={() => navigation.navigate('ManageCategories', { kind: transactionType })}
-                    hitSlop={8}
-                    style={({ pressed }) => [
-                      styles.categoryChip,
-                      styles.manageCategoryChip,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.border,
-                        opacity:
-                          areCategoriesPlaceholder || isCategoriesLoading
-                            ? 0.45
-                            : pressed
-                            ? 0.7
-                            : 1,
-                      },
-                    ]}
-                    accessibilityLabel="Manage categories"
-                    accessibilityRole="button"
-                  >
-                    <Plus size={16} color={colors.textPrimary} />
-                  </Pressable>
+                  {categoryRows.map((row, i) => (
+                    <View key={i} style={styles.categoryRow}>{row}</View>
+                  ))}
                 </Animated.ScrollView>
 
                 {/* Left Fade Overlay: hidden at rest, fades in over the first 16px of scroll */}

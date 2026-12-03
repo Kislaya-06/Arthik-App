@@ -90,8 +90,8 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Feature | Detail |
 |---|---|
 | Gullak balance | Total accumulated savings headline with PiggyBank badge. |
-| Dynamic Allowance Card | Displays active cadence bounds (e.g. *"29 Sep – 5 Oct"*), unspent balance, and luminous warm coral over-budget alerts. |
-| Scheduled Switch Banner | Unboxed, luminous banner displaying countdown to 12:00 AM, target amount, and 1-tap cancel. |
+| Budget & Change | The running budget amount (daily / weekly / monthly) with a "Change" link, inside the Gullak card. What is left and spent is on Home. |
+| Scheduled change notice | Shown under the Gullak card only when a budget change starts tomorrow: target amount and 1-tap cancel. |
 | Savings timeline | Past saved days, weekly / monthly periods and manual deposits, grouped by week (daily budget) or month (weekly / monthly) with each group's total. |
 | Filter | All / This Week / This Month / Deposits. |
 | Streak Calendar | Visual calendar (StreakCalendarModal) showing saved/missed/neutral days and monthly matrices. |
@@ -102,7 +102,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Feature | Detail |
 |---|---|
 | Transaction list | All transactions grouped by date, descending. |
-| Search & filter | Filter by date range, category, payment mode. |
+| Search & filter | Search, category pills, and a filter sheet: type, amount (minimum / maximum), date, payment mode and order. Shows the number of matches before it applies; display only. |
 | Inline edit | Tap any transaction to open ExpenseDetail → Edit. |
 
 ### 4.6 Insights Screen ✅ Shipped
@@ -110,13 +110,16 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Feature | Detail |
 |---|---|
 | Period navigation | Weekly / Monthly / Yearly with tactile bouncy filter pills. |
+| Filling top card | The coral total card fills from the left with the share of the budget used, with the percent and the amount left written on it. The running week / month says "for the full week" / "for the full month", because Home's "Left so far" counts a daily budget only up to today. No budget (Pure Mode, Yearly): a plain coral card. |
+| Number tiles | Days left with the safe daily pace (budget alone, never income; over the budget it says so instead, `INS-001`) or daily burn, "Added to Gullak" (auto-saved + manual deposits, `INS-002`), largest purchase, expenses logged. Tiles with an arrow open the matching screen. |
+| Daily spending calendar | Monthly tab: each day is coloured by how much was spent compared with the other days of that month; tapping a day opens it in History. Display only. |
 | Custom date range | A calendar icon in the Insights header ("Custom date range") opens its own page: presets (7 / 30 / 90 days, this year) or From / To dates. Total spent, entries, daily average, same-days-before comparison, categories, highest day, largest purchase, income, habits, shared expenses; Budget Mode adds the estimated budget (no over-budget verdict) and Gullak sources. Works offline (`INS-012`). |
-| Category breakdown | Spending split by category with dynamic palettes. |
+| Category breakdown | Donut plus colour pills with name and amount; a tap highlights the slice, the text beside the donut opens the category. |
 | Spending flow chart | Daily bars in the spend (coral) colour with the peak day called out. Hidden for a week with no spending (the hero and the By Category empty state already say so). |
 | Timeline dots | Dynamic bounds derived from earliest transaction (no phantom dots). |
 | Where you're heading | Week / month-end spending estimate vs budget (Pure Mode: vs last period) with the daily cut needed (`INS-007`); money runway in days, Gullak kept apart (`INS-008`); next Gullak milestone ETA, Budget Mode only (`INS-009`). Current period only. Shown right under the summary strip, above the charts. |
-| Your habits | No-spend days + longest run; small spends under ₹200 (5+ in the period); when you spend (morning / afternoon / evening / night, only entries added the same day); categories ≥ 1.5x or ≤ 0.5x their own 4-week / 3-month average (rises only while the period runs; 2x and up reads "4x"); top places from notes, only places visited 2+ times, most visits first. |
-| Money with others & Gullak | Still owed to you leads (+ who owes most, oldest debt), then paid for others, came back, refunds (opens Ledger); where Gullak money came from + overspend cover (one sentence when there is one source), Budget Mode only (`INS-010`); best month and least-money-left month, Yearly (`INS-011`). |
+| Highlights: habits | One "Highlights" section of small tiles, after the period's own first tile (weekend share or daily average, biggest category change, best Gullak month and streak). No-spend days + longest run; small spends under ₹200 (5+ in the period); when you spend (morning / afternoon / evening / night, only entries added the same day); categories ≥ 1.5x or ≤ 0.5x their own 4-week / 3-month average (rises only while the period runs; 2x and up reads "4x"); top places from notes, only places visited 2+ times, most visits first. |
+| Highlights: others & Gullak | Same section. Still owed to you leads (+ who owes most, oldest debt), then paid for others, came back, refunds (opens Ledger); where Gullak money came from + overspend cover (one sentence when there is one source), Budget Mode only (`INS-010`); best month and least-money-left month, Yearly (`INS-011`). |
 | Year story | "Your <year> in Arthik" card on the Yearly tab (30+ days with entries) opens a tap-through story: totals, top category, top place, no-spend days, best month, Gullak (Budget Mode), closing. Swipe down to close. No sharing in v1. |
 
 ### 4.7 Categories ✅ Shipped
@@ -195,7 +198,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 
 ### 4.12b Home Card Details
 
-The Home card keeps Remaining, Available / Spent and ONE chip (`pickPrimaryChip`: Gullak drawn → over limit → budget used up → budget left → income; the "Exceeded … limit by ₹X" chip is never shown because the title and amount already say it). The spent ring shows the real percent (₹460 of ₹250 = 184%, second lap above 100%, `UX-004`). A chevron after the card title shows it opens; Recent Transactions links with "See all". Tapping the card opens `HeroDetailsSheet` with Budget, Money in (including "Money back", never income) and Gullak for the selected period (`buildHeroDetails`). A running week / month shows "till today" / "till <date>". Display only: no money rule is involved.
+In Budget Mode the Home card shows one big amount ("Left today" / "Over budget today"; a daily budget on the Weekly / Monthly pill says "Left so far this week"), Spent and Budget (or "Budget + income"), and what goes to Gullak; each number once (`heroCardCopy`). A line under the amount appears only for news (money taken from Gullak, budget used up, income left). Pure Mode shows Inflow / Outflow. The spent ring shows the real percent (₹460 of ₹250 = 184%, second lap above 100%, `UX-004`). A chevron after the card title shows it opens; Recent Transactions links with "See all". Tapping the card opens `HeroDetailsSheet` with Budget, Money in (including "Money back", never income) and Gullak for the selected period (`buildHeroDetails`). A running week / month shows "till today" / "till <date>". Display only: no money rule is involved.
 
 ### 4.13 Split Expenses, Money Back, Refunds & Self-Transfers
 

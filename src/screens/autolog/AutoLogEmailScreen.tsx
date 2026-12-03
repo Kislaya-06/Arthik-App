@@ -62,7 +62,7 @@ export const AutoLogEmailScreen: React.FC<Props> = ({ navigation }) => {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.section }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <GradientIconBadge size={64} isDark={isDark}>
-            <Mail size={30} color={colors.textPrimary} />
+            <Mail size={30} color={colors.forestGreen} />
           </GradientIconBadge>
           <Heading style={{ marginTop: Spacing.block, textAlign: 'center' }}>Detect transactions from bank emails</Heading>
           <Body muted style={{ textAlign: 'center' }}>
@@ -112,7 +112,7 @@ export const AutoLogEmailScreen: React.FC<Props> = ({ navigation }) => {
           ) : enabled ? (
             <AppButton label="Turn off email detection" variant="outline" size="cta" loading={busy} onPress={() => toggle(false)} />
           ) : (
-            <AppButton label="Turn on email detection" size="cta" loading={busy} icon={<Mail size={18} color={colors.textPrimary} />} onPress={() => toggle(true)} />
+            <AppButton label="Turn on email detection" size="cta" loading={busy} icon={<Mail size={18} color={colors.forestGreen} />} onPress={() => toggle(true)} />
           )}
         </View>
       ) : null}

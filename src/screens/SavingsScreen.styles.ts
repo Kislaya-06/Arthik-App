@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 18,
-    marginBottom: Spacing.block,
+    marginBottom: Spacing.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
@@ -94,13 +94,34 @@ export const styles = StyleSheet.create({
   },
   heroAmountBlock: {
     marginTop: 0,
-    marginBottom: 8,
+    marginBottom: Spacing.micro,
   },
   heroHelperText: {
     fontSize: FontSize.bodySmall,
     fontFamily: FontFamily.medium,
     lineHeight: LineHeight.bodySmall,
-    marginTop: 3,
+    flex: 1,
+  },
+  heroBudgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.group,
+  },
+  heroBudgetAmount: {
+    fontFamily: FontFamily.semibold,
+    color: '#FFFFFF',
+  },
+  heroChangeBtn: {
+    height: ControlHeight.compact,
+    marginRight: -4, // empty edge of the chevron icon: its tip lines up with the line below
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.micro,
+  },
+  heroChangeText: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
+    color: '#FFFFFF',
   },
   heroStatsRow: {
     flexDirection: 'row',
@@ -126,222 +147,27 @@ export const styles = StyleSheet.create({
     fontFamily: FontFamily.semibold,
   },
 
-  // Unified Budget & Allowance Card
-  unifiedBudgetCard: {
-    borderRadius: BorderRadius.card,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 16,
-    marginBottom: Spacing.surface,
-  },
-  // Top Row: Title + Date Pill left, Status Pill right
-  ucTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  ucTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-  },
-  ucTitle: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
-    letterSpacing: -0.2,
-  },
-  ucDateBadgeText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.semibold,
-  },
-  // Status Indicator (Unboxed, high visibility)
-  ucStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  ucStatusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  ucStatusText: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.semibold,
-    letterSpacing: 0.1,
-  },
-  // Body wrapper
-  ucBody: {
-    gap: 0,
-  },
-  // Hero Amount Row
-  ucHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  ucHeroLeft: {
-    flex: 1,
-  },
-  ucHeroLabel: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    marginBottom: 1,
-  },
-  ucAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  ucHeroCurrencySymbol: {
-    fontSize: FontSize.titleMedium,
-    fontFamily: FontFamily.bold,
-    marginRight: 2,
-  },
-  ucHeroAmount: {
-    fontSize: FontSize.titleLarge,
-    fontFamily: FontFamily.bold,
-    fontVariant: ['tabular-nums'],
-    includeFontPadding: false,
-  },
-  ucHeroRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingBottom: 2,
-  },
-  ucChangeBtn: {
-    height: ControlHeight.compact,
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  ucChangeBtnText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    color: '#FFFFFF',
-  },
-  // Progress Bar
-  ucProgressTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  ucProgressFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  ucProgressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  ucProgressLabelText: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    fontVariant: ['tabular-nums'],
-  },
-  ucProgressLabelValue: {
-    fontFamily: FontFamily.semibold,
-  },
-  // Auto-save Feature Row (Unboxed)
-  ucAutoSaveCapsule: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 0,
-    paddingVertical: 6,
-    marginTop: 4,
-  },
-  ucAutoSaveLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-    paddingRight: 6,
-  },
-  ucAutoSaveTextWrap: {
-    flex: 1,
-  },
-  ucAutoSaveLabel: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  ucFooterHint: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    lineHeight: LineHeight.caption,
-  },
-
-  // Scheduled Banner
+  // Scheduled budget change
   scheduledBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.element,
+    gap: Spacing.group,
+    padding: Spacing.row,
     borderRadius: BorderRadius.input,
     borderWidth: 1,
-    marginTop: Spacing.group,
+    marginBottom: Spacing.surface,
+  },
+  scheduledBannerText: {
+    flex: 1,
   },
   scheduledBannerTitle: {
     fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   scheduledBannerSubtitle: {
-    fontSize: FontSize.micro,
-    marginTop: 1,
-  },
-
-  // Unified Paused State
-  unifiedPausedContent: {
-    marginTop: Spacing.nano,
-  },
-  pausedStateBox: {
-    paddingVertical: 2,
-  },
-  pausedStateTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.group,
-  },
-  pausedIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pausedTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
-  },
-  pausedDesc: {
     fontSize: FontSize.caption,
     fontFamily: FontFamily.medium,
-    lineHeight: 16,
-  },
-  pausedDivider: {
-    height: 1,
-    marginVertical: Spacing.group,
-  },
-  pausedBottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  pausedSubLabel: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    marginBottom: 2,
-  },
-  pausedAmountText: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.semibold,
+    marginTop: 1,
   },
 
   // History Section

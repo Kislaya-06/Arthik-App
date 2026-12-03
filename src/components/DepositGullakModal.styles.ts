@@ -189,7 +189,7 @@ export const styles = StyleSheet.create({
   },
   presetsRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: Spacing.element,
     marginBottom: Spacing.element + 2,
   },
   presetChip: {
@@ -213,46 +213,8 @@ export const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     marginBottom: Spacing.group,
   },
-  fullWidthSaveBtn: {
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  fullWidthSaveText: {
-    fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.bold,
-  },
-  modalActionRow: {
-    flexDirection: 'row',
-    gap: Spacing.element,
-  },
-  modalCancelBtn: {
-    flex: 1,
-    height: ControlHeight.cta,
-    borderWidth: 1,
-    borderRadius: BorderRadius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   modalCancelText: {
     fontSize: FontSize.body,
     fontFamily: FontFamily.semibold,
-  },
-  modalSaveBtn: {
-    flex: 1.3,
-    height: ControlHeight.cta,
-    borderRadius: BorderRadius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  modalSaveText: {
-    fontSize: FontSize.body,
-    fontFamily: FontFamily.bold,
   },
 });

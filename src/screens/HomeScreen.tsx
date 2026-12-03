@@ -2,6 +2,7 @@ import { WEEK_OPTIONS } from '../money/dateKeys';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { View, Text, AppState, useWindowDimensions } from 'react-native';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
+import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBar } from 'expo-status-bar';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,6 +10,7 @@ import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Bell from 'lucide-react-native/icons/bell';
+import Receipt from 'lucide-react-native/icons/receipt';
 import User from 'lucide-react-native/icons/user';
 import Users from 'lucide-react-native/icons/users';
 import WifiOff from 'lucide-react-native/icons/wifi-off';
@@ -326,19 +328,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     todayBudget,
     todayRecordSpent,
     todayRemaining,
-    isOverBudget,
     cadencePeriodSummary,
     primaryAmount,
-    primaryLabel,
-    primarySubtext,
-    displaySpent,
     totalAvailable,
     isOverBudgetPeriod,
     periodSpent,
     periodIncome,
     remainingIncome,
     remainingDeposits,
-    isSpendingFromGullak,
     gullakDrawnAmount,
     periodBudgetPool,
   } = hero;
@@ -604,18 +601,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         {/* Branded Hero Card */}
         <TourTarget id="home.hero">
         <BrandedHeroCard
-          primaryLabel={primaryLabel}
           primaryAmount={primaryAmount}
-          primarySubtext={primarySubtext}
-          displaySpent={displaySpent}
           totalAvailable={totalAvailable}
+          periodBudgetPool={periodBudgetPool}
           periodSpent={periodSpent}
           isOverBudgetPeriod={isOverBudgetPeriod}
           activeFilter={activeFilter}
           todayBudget={todayBudget}
           todayRemaining={todayRemaining}
           todayRecordSpent={todayRecordSpent}
-          isOverBudget={isOverBudget}
           cadencePeriodSummary={cadencePeriodSummary}
           colors={colors}
           isDark={isDark}
@@ -623,7 +617,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           periodIncome={periodIncome}
           remainingIncome={remainingIncome}
           remainingDeposits={remainingDeposits}
-          isSpendingFromGullak={isSpendingFromGullak}
           gullakDrawnAmount={gullakDrawnAmount}
           carryNote={carryNote}
           onOpenDetails={isBudgetModeEnabled ? handleOpenHeroDetails : undefined}
@@ -669,9 +662,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           onCommit={handleCommitToHistory}
         >
           {recentTx.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No expenses today. Tap + below to add your first expense.</Text>
-            </View>
+            <EmptyState
+              size="section"
+              icon={Receipt}
+              title="No transactions yet"
+              action={{ label: 'Add your first one', onPress: () => navigation.navigate('AddExpense'), variant: 'primary' }}
+              style={styles.emptyState}
+            />
           ) : (
             <View style={styles.recentTxViewport}>
               {recentTx.map((item, idx) => {

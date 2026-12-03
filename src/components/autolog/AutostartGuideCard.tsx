@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: Spacing.element, marginBottom: Spacing.micro },
   num: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold, minWidth: 16 },
   text: { flex: 1, fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
-  row: { flexDirection: 'row', gap: Spacing.group, marginTop: Spacing.group },
+  row: { flexDirection: 'row', gap: Spacing.element, marginTop: Spacing.group },
 });

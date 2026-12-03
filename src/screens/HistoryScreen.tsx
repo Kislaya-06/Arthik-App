@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { View, Text, TextInput, LayoutChangeEvent, Alert, AppState } from 'react-native';
+import { View, Text, TextInput, LayoutChangeEvent, Alert, AppState, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { FlashListRef } from '@shopify/flash-list';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
@@ -22,6 +22,7 @@ import Search from 'lucide-react-native/icons/search';
 import Receipt from 'lucide-react-native/icons/receipt';
 import SearchX from 'lucide-react-native/icons/search-x';
 import FilterX from 'lucide-react-native/icons/funnel-x';
+import ListFilter from 'lucide-react-native/icons/list-filter';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import X from 'lucide-react-native/icons/x';
 import { BouncyCategoryFilter } from '../components/BouncyCategoryFilter';
@@ -62,6 +63,9 @@ import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles, SEARCH_CONTAINER_HEIGHT, EMPTY_STATE_TOP_MARGIN } from './HistoryScreen.styles';
 import { TransactionRowItem, GullakRowItem } from './history/HistoryRows';
 import { EmptyStateView } from './history/HistoryEmptyState';
+import { HistoryFilterSheet } from './history/HistoryFilterSheet';
+import { TourTarget } from '../components/tour/TourTarget';
+import { HistoryFilters, NO_FILTERS, activeFilterChips, applyHistoryFilters } from '../lib/historyFilters';
 import { getDateHeaderTitle, historyKeyExtractor, historyItemType } from './history/historyHelpers';
 
 const SEARCH_SECTION_HEIGHT = Spacing.block + SEARCH_CONTAINER_HEIGHT + (Spacing.element * 2);
@@ -135,6 +139,9 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     ],
   }));
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<HistoryFilters>(NO_FILTERS);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const filterChips = useMemo(() => activeFilterChips(filters), [filters]);
   const listRef = useRef<FlashListRef<HistoryRow>>(null);
   // Tapping the active History tab scrolls the list back to the top.
   const scrollToTopRef = useRef({
@@ -172,10 +179,16 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  const applyFilters = useCallback((next: HistoryFilters) => {
+    setIsFilterSheetOpen(false);
+    setFilters(next);
+    scrollToTopRef.current.scrollToTop();
+  }, []);
+
   // Reset pagination window whenever category or search filter changes
   useEffect(() => {
     setVisibleSectionCount(INITIAL_SECTION_COUNT);
-  }, [selectedCategoryId, searchQuery]);
+  }, [selectedCategoryId, searchQuery, filters]);
 
   const lastFetchTime = useRef<number>(0);
 
@@ -271,12 +284,8 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     });
   }, [expenses, gullakDeposits, categoryMap, isBudgetModeEnabled]);
 
-  const filteredAndGroupedExpenses = useMemo<Section[]>(() => {
-    // Fast path: When showing "All" without search filter, return pre-computed cached sections directly
-    if (!selectedCategoryId && !debouncedQuery.trim()) {
-      return allUnfilteredSections;
-    }
-
+  // Rows that match the category pill, the search and the given filters. The filter sheet counts with it too.
+  const matchRows = useCallback((withFilters: HistoryFilters) => {
     let filteredExpenses = expenses;
     let filteredDeposits = (!isBudgetModeEnabled || selectedCategoryId) ? [] : gullakDeposits;
 
@@ -302,6 +311,22 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
         return 'gullak'.includes(lowerQuery) || 'deposit'.includes(lowerQuery) || note.includes(lowerQuery) || amountStr.includes(lowerQuery) || sourceStr.includes(lowerQuery);
       });
     }
+
+    return applyHistoryFilters(filteredExpenses, filteredDeposits, withFilters, format(new Date(), 'yyyy-MM-dd'));
+  }, [expenses, gullakDeposits, categoryMap, selectedCategoryId, debouncedQuery, isBudgetModeEnabled]);
+
+  const countMatches = useCallback((withFilters: HistoryFilters) => {
+    const match = matchRows(withFilters);
+    return match.expenses.length + match.deposits.length;
+  }, [matchRows]);
+
+  const filteredAndGroupedExpenses = useMemo<Section[]>(() => {
+    // Fast path: When showing "All" without search filter, return pre-computed cached sections directly
+    if (!selectedCategoryId && !debouncedQuery.trim() && filterChips.length === 0) {
+      return allUnfilteredSections;
+    }
+
+    const { expenses: filteredExpenses, deposits: filteredDeposits } = matchRows(filters);
 
     const grouped: Record<string, HistoryItem[]> = {};
     const spentTotals: Record<string, number> = {};
@@ -340,13 +365,14 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     });
 
     const todayKey = format(new Date(), 'yyyy-MM-dd');
-    const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+    const direction = filters.oldestFirst ? -1 : 1;
+    const sortedDates = Object.keys(grouped).sort((a, b) => direction * b.localeCompare(a));
 
     return sortedDates.map((dateStr) => {
       const title = getDateHeaderTitle(dateStr, todayKey);
 
       const sortedData = grouped[dateStr].slice().sort((a, b) =>
-        b.created_at.localeCompare(a.created_at)
+        direction * b.created_at.localeCompare(a.created_at)
       );
 
       return {
@@ -357,7 +383,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
         data: sortedData,
       };
     });
-  }, [expenses, gullakDeposits, categoryMap, selectedCategoryId, debouncedQuery, isBudgetModeEnabled]);
+  }, [allUnfilteredSections, matchRows, filters, filterChips, selectedCategoryId, debouncedQuery]);
 
   // Sliced sections for progressive rendering
   const displayedSections = useMemo(() => {
@@ -486,6 +512,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     // Reset filters so the target transaction is visible
     setSearchQuery('');
     setSelectedCategoryId(null);
+    setFilters(NO_FILTERS);
 
     const target = targetDate;
     const start = targetStartDate;
@@ -756,7 +783,15 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
     let subtitle = 'Your expenses will appear here once you add them.';
     let actionButton: { label: string; onPress: () => void } | undefined = undefined;
 
-    if (debouncedQuery.trim()) {
+    if (filterChips.length > 0) {
+      IconComponent = FilterX;
+      title = 'No matching transactions';
+      subtitle = 'Nothing fits all your filters. Remove one, or clear them all.';
+      actionButton = {
+        label: 'Clear Filters',
+        onPress: () => setFilters(NO_FILTERS),
+      };
+    } else if (debouncedQuery.trim()) {
       IconComponent = SearchX;
       title = 'No matching transactions';
       subtitle = `We couldn't find any expenses matching "${debouncedQuery.trim()}". Check spelling or clear your search.`;
@@ -786,7 +821,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
         actionButton={actionButton}
       />
     );
-  }, [debouncedQuery, selectedCategoryId, categoryMap, colors, listHeight, navBarInset, reduceMotion]);
+  }, [filterChips, debouncedQuery, selectedCategoryId, categoryMap, colors, listHeight, navBarInset, reduceMotion]);
 
   return (
     <View style={[styles.safeArea, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -799,15 +834,33 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textPrimary, fontFamily: FontFamily.heading }]}>
             History
           </Text>
-          <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-            style={[styles.searchButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => setIsSearchVisible(!isSearchVisible)}
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={isSearchVisible ? 'Close search' : 'Open search'}
-          >
-            <Search size={20} color={colors.textPrimary} />
-          </PressableOpacity>
+          <View style={styles.headerActions}>
+            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+              style={[styles.searchButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={() => setIsSearchVisible(!isSearchVisible)}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={isSearchVisible ? 'Close search' : 'Open search'}
+            >
+              <Search size={20} color={colors.textPrimary} />
+            </PressableOpacity>
+            <TourTarget id="history.filter">
+              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+                style={[
+                  styles.searchButton,
+                  filterChips.length > 0
+                    ? { backgroundColor: colors.mintGreen, borderColor: colors.mintGreen }
+                    : { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                onPress={() => setIsFilterSheetOpen(true)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={filterChips.length > 0 ? `Filters, ${filterChips.length} on` : 'Filters'}
+              >
+                <ListFilter size={20} color={filterChips.length > 0 ? colors.forestGreen : colors.textPrimary} />
+              </PressableOpacity>
+            </TourTarget>
+          </View>
         </View>
 
         {/* Search Bar Accordion */}
@@ -854,6 +907,32 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </View>
 
+        {/* Filters that are on: tap one to remove it */}
+        {filterChips.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.activeFilters}
+            contentContainerStyle={styles.activeFiltersContent}
+          >
+            {filterChips.map((chip) => (
+              <PressableOpacity
+                key={chip.key}
+                activeOpacity={PRESS_DIM_OPACITY}
+                onPress={() => setFilters(chip.without)}
+                hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove filter ${chip.label}`}
+                style={[styles.activeFilter, { backgroundColor: colors.cardSubtle, borderColor: colors.borderSubtle }]}
+              >
+                <Text style={[styles.activeFilterText, { color: colors.textPrimary }]}>{chip.label}</Text>
+                <X size={14} color={colors.textSecondary} />
+              </PressableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
         {/* Transaction List */}
         <View style={styles.listArea} onLayout={handleListLayout}>
           <FlashList
@@ -885,6 +964,14 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
 
       </View>
       <UndoDeleteBar bottom={navBarInset + 8} />
+      <HistoryFilterSheet
+        visible={isFilterSheetOpen}
+        filters={filters}
+        countFor={countMatches}
+        showGullak={isBudgetModeEnabled && !selectedCategoryId}
+        onApply={applyFilters}
+        onClose={() => setIsFilterSheetOpen(false)}
+      />
     </View>
   );
 };

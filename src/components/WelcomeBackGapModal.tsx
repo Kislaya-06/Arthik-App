@@ -71,7 +71,7 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
         </View>
 
         {/* Title & Context */}
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Welcome Back! 👋</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Welcome back</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           You had no recorded activity ({dateSummary}).
         </Text>
@@ -108,7 +108,7 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
 
           <AppButton
             label="I spent money"
-            icon={<Plus size={18} color={colors.textPrimary} />}
+            icon={<Plus size={18} color={colors.forestGreen} />}
             onPress={() => onAddExpense(from)}
             variant="outline"
             size="cta"
@@ -120,7 +120,6 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
               onPress={onSkip}
               variant="ghost"
               size="cta"
-              style={styles.skipButton}
             />
           )}
         </View>
@@ -189,9 +188,6 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     width: '100%',
-    gap: Spacing.element,
-  },
-  skipButton: {
-    marginTop: Spacing.element,
+    gap: Spacing.group,
   },
 });

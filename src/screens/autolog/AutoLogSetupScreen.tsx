@@ -242,7 +242,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       const gap = route.params?.lastActiveAt ? Date.now() - route.params.lastActiveAt : null;
       body = (
         <>
-          {hero(<CloudOff size={30} color={colors.textPrimary} />, 'Your Automatic Logging setup is no longer available on this device.')}
+          {hero(<CloudOff size={30} color={colors.forestGreen} />, 'Your Automatic Logging setup is no longer available on this device.')}
           <Card>
             <Body>This can happen when the app is uninstalled or its app data is cleared.</Body>
             <Body style={{ marginTop: Spacing.element }}>
@@ -267,7 +267,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             label="Not now"
             size="cta"
             variant="ghost"
-            style={{ marginTop: Spacing.element }}
+            style={{ marginTop: Spacing.group }}
             onPress={async () => {
               if (userId) await service.dismissDataLoss(userId);
               navigation.goBack();
@@ -280,13 +280,13 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
     case 'intro':
       body = (
         <>
-          {hero(<Zap size={30} color={colors.textPrimary} />, 'Automatic Logging', 'Log expenses and income without typing them.')}
+          {hero(<Zap size={30} color={colors.forestGreen} />, 'Automatic Logging', 'Log expenses and income without typing them.')}
           <Card>
             <SectionLabel>How it works</SectionLabel>
             <Bullet tone="ok">Expenses and income are detected automatically from bank SMS and bank email alerts.</Bullet>
             <Bullet tone="ok">Everything is processed on this phone.</Bullet>
             <Bullet tone="ok">You choose which bank accounts to track.</Bullet>
-            <Bullet tone="ok">Anything uncertain waits for your review — Arthik never guesses.</Bullet>
+            <Bullet tone="ok">Anything uncertain waits for your review. Arthik never guesses.</Bullet>
             <Bullet tone="ok">You can pause or turn it off at any time.</Bullet>
           </Card>
           <Reassurance>
@@ -308,7 +308,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
     case 'sms':
       body = (
         <>
-          {hero(<MessageSquareText size={30} color={colors.textPrimary} />, 'Allow SMS access', 'Needed to detect bank transaction messages.')}
+          {hero(<MessageSquareText size={30} color={colors.forestGreen} />, 'Allow SMS access', 'Needed to detect bank transaction messages.')}
           <Card>
             <Bullet tone="ok">Only supported bank transaction messages are processed.</Bullet>
             <Bullet tone="no">Personal messages are not used — they are filtered out on the phone before anything else happens.</Bullet>
@@ -330,7 +330,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       );
       footer =
         smsState === 'granted' ? (
-          <AppButton label="SMS access allowed ✓ — Continue" size="cta" onPress={next} />
+          <AppButton label="Continue" size="cta" onPress={next} />
         ) : smsState === 'blocked' ? (
           <AppButton label="Open App info" size="cta" onPress={() => Linking.openSettings()} />
         ) : (
@@ -355,7 +355,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       };
       body = (
         <>
-          {hero(<Mail size={30} color={colors.textPrimary} />, 'Bank emails (optional)', 'For banks and cards that email you instead of sending an SMS.')}
+          {hero(<Mail size={30} color={colors.forestGreen} />, 'Bank emails (optional)', 'For banks and cards that email you instead of sending an SMS.')}
           <EmailSourceInfo />
           {!notifOk ? (
             <Card tone="peach">
@@ -374,17 +374,17 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             label="Turn on email detection"
             size="cta"
             loading={emailBusy}
-            icon={<Mail size={18} color={colors.textPrimary} />}
+            icon={<Mail size={18} color={colors.forestGreen} />}
             onPress={() => chooseEmail(true)}
           />
-          <AppButton size="cta" label="Not now" variant="ghost" style={{ marginTop: Spacing.element }} disabled={emailBusy} onPress={() => chooseEmail(false)} />
+          <AppButton size="cta" label="Not now" variant="ghost" style={{ marginTop: Spacing.group }} disabled={emailBusy} onPress={() => chooseEmail(false)} />
         </>
       ) : (
         <>
           <AppButton
             label="Open notification access"
             size="cta"
-            icon={<Mail size={18} color={colors.textPrimary} />}
+            icon={<Mail size={18} color={colors.forestGreen} />}
             onPress={openNotificationAccess}
           />
           <View style={styles.row2}>
@@ -398,7 +398,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
     case 'battery':
       body = (
         <>
-          {hero(<BatteryCharging size={30} color={colors.textPrimary} />, 'Background reliability')}
+          {hero(<BatteryCharging size={30} color={colors.forestGreen} />, 'Background reliability')}
           <Card>
             <Body>
               Android may restrict apps from running in the background to save battery. This can prevent Arthik from detecting transactions while the app is closed.
@@ -421,7 +421,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       ) : (
         <>
           <AppButton label="Open battery settings" size="cta" onPress={openBatterySettings} />
-          <AppButton size="cta" label="I'll do it later" variant="ghost" style={{ marginTop: Spacing.element }} onPress={next} />
+          <AppButton size="cta" label="I'll do it later" variant="ghost" style={{ marginTop: Spacing.group }} onPress={next} />
         </>
       );
       break;
@@ -430,7 +430,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       const learnRange = mode === 'learn' && route.params?.from && route.params?.to;
       body = (
         <>
-          {hero(<Search size={30} color={colors.textPrimary} />, mode === 'learn' ? 'Understanding your activity' : 'Understanding your data')}
+          {hero(<Search size={30} color={colors.forestGreen} />, mode === 'learn' ? 'Understanding your activity' : 'Understanding your data')}
           {learnRange ? (
             <Body muted style={{ textAlign: 'center', marginBottom: Spacing.block }}>
               We're looking at messages from the period you were signed out ({dateTime(route.params!.from!)} → {dateTime(route.params!.to!)}).
@@ -546,7 +546,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
                   We couldn't find recent activity for {accountLabel(p)}
                 </Text>
                 <Body muted>Your account has not been deleted. Do you want to keep tracking it?</Body>
-                <View style={styles.row2}>
+                <View style={[styles.row2, { gap: Spacing.element }]}>
                   <AppButton label={choice === 'keep' ? '✓ Keep account' : 'Keep account'} variant={choice === 'keep' ? 'primary' : 'outline'} size="compact" style={{ flex: 1 }} onPress={() => setMissingChoice((m) => ({ ...m, [k]: 'keep' }))} />
                   <AppButton label={choice === 'remove' ? '✓ Remove account' : 'Remove account'} variant={choice === 'remove' ? 'danger' : 'outline'} size="compact" style={{ flex: 1 }} onPress={() => setMissingChoice((m) => ({ ...m, [k]: 'remove' }))} />
                 </View>
@@ -608,7 +608,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       const trackedCount = mode === 'learn' ? selected.size : selected.size + missingPrevious.filter((p) => missingChoice[keyOf(p)] !== 'remove').length;
       body = finalCounts ? (
         <>
-          {hero(<CheckCircle2 size={32} color={colors.textPrimary} />, mode === 'resetup' ? '✓ Setup complete' : '✓ Discovery complete')}
+          {hero(<CheckCircle2 size={32} color={colors.forestGreen} />, mode === 'resetup' ? '✓ Setup complete' : '✓ Discovery complete')}
           <Card>
             {mode === 'learn' ? (
               <>

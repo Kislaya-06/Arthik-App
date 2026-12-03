@@ -2,12 +2,15 @@ import React from 'react';
 import { View, Text, StyleSheet, Animated, Pressable, useAnimatedValue } from 'react-native';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import Plus from 'lucide-react-native/icons/plus';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { PiggyBankCoinIcon } from '../PiggyBankCoinIcon';
 import { MoneyHelpBadge } from '../MoneyExplainerModal';
 import { AmountText } from '../ui/AmountText';
 import { Spacing, Motion, ScreenHue } from '../../config/theme';
 import { styles } from '../../screens/SavingsScreen.styles';
+import { formatCurrency } from '../../lib/formatters';
+import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 
 export interface SavingsHeroCardProps {
@@ -21,6 +24,9 @@ export interface SavingsHeroCardProps {
   effectiveBestStreak: number;
   savedDaysCount: number;
   onOpenDepositModal: () => void;
+  /** The plan's amount for the running cadence. */
+  budgetAmount: number;
+  onChangeBudget: () => void;
   isDark: boolean;
 }
 
@@ -35,6 +41,8 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
   effectiveBestStreak,
   savedDaysCount,
   onOpenDepositModal,
+  budgetAmount,
+  onChangeBudget,
   isDark,
 }) => {
   const reduceMotion = useReduceMotion();
@@ -144,9 +152,24 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
           color="#FFFFFF"
           rolling
         />
-        <Text style={[styles.heroHelperText, { color: 'rgba(255, 255, 255, 0.8)' }]}>
-          {`Auto-saved from unspent ${budgetCadence === 'weekly' ? 'weekly budget' : budgetCadence === 'monthly' ? 'monthly budget' : 'daily allowance'}`}
-        </Text>
+        {/* The budget that feeds the Gullak, and the link that changes it */}
+        <View style={styles.heroBudgetRow}>
+          <Text style={[styles.heroHelperText, { color: 'rgba(255, 255, 255, 0.8)' }]}>
+            {budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily'} budget{' '}
+            <Text style={styles.heroBudgetAmount}>{formatCurrency(budgetAmount)}</Text>
+          </Text>
+          <PressableOpacity
+            activeOpacity={PRESS_DIM_OPACITY}
+            onPress={onChangeBudget}
+            hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Change budget"
+            style={styles.heroChangeBtn}
+          >
+            <Text style={styles.heroChangeText}>Change</Text>
+            <ChevronRight size={14} color="#FFFFFF" strokeWidth={2.5} />
+          </PressableOpacity>
+        </View>
       </View>
 
       {/* Unboxed Minimal Stat Row */}

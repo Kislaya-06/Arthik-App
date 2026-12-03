@@ -195,6 +195,43 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
     expect(result.current.activeBudgetPool?.totalPool).toBe(65000);
   });
 
+  it('INS-001: the safe pace is the budget alone, income never raises it', () => {
+    const view = (p: Partial<UseInsightsDataParams>) => renderHook(() => useInsightsData({ ...defaultParams, ...p })).result.current;
+
+    // October: ₹15,500 budget, ₹4,400 spent, ₹50,000 income, 18 days left with today.
+    const month = view({ period: 'Monthly' });
+    expect(month.monthlySafeDailyPace).toBe(Math.round(11100 / 18));
+    expect(month.overWithinIncome).toBe(0);
+
+    // This week: ₹3,500 budget, ₹4,244 spent, ₹17,500 income: ₹744 over the budget, and the income covers it.
+    const week = [
+      { ...expenses[0], id: 'i', amount: 17500, expense_date: '2026-10-13' },
+      { ...expenses[1], id: 's', amount: 4244, expense_date: '2026-10-13' },
+    ];
+    const over = view({ expenses: week });
+    expect(over.safeDailyPace).toBe(0);
+    expect(over.overWithinIncome).toBe(744);
+    expect(over.activeBudgetPool?.isOver).toBe(false);
+    expect(over.smartTakeaway).toMatchObject({ text: "₹744 over budget, but within this week's income.", status: 'coral' });
+
+    const overMonth = view({ period: 'Monthly', expenses: [week[0], { ...week[1], amount: 16000 }] });
+    expect(overMonth.overWithinIncome).toBe(500);
+    expect(overMonth.smartMonthlyTakeaway.text).toBe("₹500 over budget, but within this month's income.");
+
+    // Without the income the same week is simply over budget.
+    const noIncome = view({ expenses: [week[1]] });
+    expect(noIncome.overWithinIncome).toBe(0);
+    expect(noIncome.activeBudgetPool?.isOver).toBe(true);
+  });
+
+  it('the top card says it counts the full running week / month', () => {
+    const text = (period: 'Weekly' | 'Monthly', offset: number) =>
+      renderHook(() => useInsightsData({ ...defaultParams, period, offset })).result.current.activeBudgetPool?.statusText;
+    expect(text('Weekly', 0)).toBe('₹2,750 left of ₹3,500 for the full week');
+    expect(text('Monthly', 0)).toBe('₹61,100 left of ₹65,500 for the full month');
+    expect(text('Weekly', -1)).toBe('₹250 left of ₹3,500');
+  });
+
   it('computes Yearly period offset 0 (This Year)', () => {
     const { result } = renderHook(() => useInsightsData({ ...defaultParams, period: 'Yearly', offset: 0 }));
     expect(result.current.dateLabel).toBe('This Year');

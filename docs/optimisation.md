@@ -32,7 +32,7 @@ After Phase 1: 6.01 MB, 2,074 modules (−25.5 %). Dev-only timing marks live in
 | OPT-10 | Bottom nav capsule → Reanimated |
 | OPT-11 | Add Transaction keypad, drag-to-dismiss (RNGH) and Save button morph → Reanimated |
 | OPT-12 | Insights period dots → Reanimated |
-| OPT-13 | Savings progress bar → Reanimated |
+| OPT-13 | Budget progress bar → Reanimated (now `FillSurface` on Insights, transform only, ADR 0027; Savings no longer has one) |
 | OPT-14 | Insights category donut sweep → `useAnimatedProps` |
 | OPT-15 | Insights period swipe → RNGH |
 | OPT-16 | Pull-to-History list and its countdown ring → RNGH + Reanimated |
@@ -160,7 +160,7 @@ brings them back:
 
 ## Already good (do not "fix")
 - Tabs use `freezeOnBlur: false` on purpose; every core tab stays warm.
-- `AmbientBackground` uses native-driver animations, stops in background and on hidden tabs, respects reduce motion.
+- `AmbientBackground` uses native-driver animations, plays once per visit and rests after 6 seconds (0 idle frames on Home, History and Insights, measured 3 Dec 2026; Savings still draws the streak flame), stops in background and on hidden tabs, respects reduce motion.
 - `BottomSheetModal` uses RNGH + Reanimated.
 - `DonutChart` + `useRingSweep` sweep on the UI thread; the sweep runs only on first show and on value change
   (`UX-004`, second lap `max = 2`).

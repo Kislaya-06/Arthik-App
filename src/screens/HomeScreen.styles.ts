@@ -139,6 +139,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 2,
     paddingHorizontal: 4,
+    marginRight: -8, // padding + empty edge of the chevron icon: its tip meets the edge of the list
   },
   historyAffordanceText: {
     fontSize: FontSize.caption,
@@ -157,15 +158,8 @@ export const styles = StyleSheet.create({
 
   // Empty state
   emptyState: {
-    alignItems: 'center',
-    marginTop: 40,
+    marginTop: Spacing.gutter,
     paddingBottom: Spacing.surface,
     paddingHorizontal: Spacing.gutter,
-  },
-  emptyText: {
-    fontSize: FontSize.bodySmall,
-    lineHeight: LineHeight.bodySmall,
-    fontFamily: FontFamily.medium,
-    textAlign: 'center',
   },
 });

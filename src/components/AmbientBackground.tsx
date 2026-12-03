@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Image, StyleSheet, View, useWindowDimensions, useAnimatedValue } from 'react-native';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions, useAnimatedValue } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../store/themeStore';
@@ -20,18 +20,20 @@ import {
   Palette,
   ToneKey,
   WASH_BOTTOM_SHARE,
+  WIND_FADE_MS,
+  WIND_REST_MS,
   firstGustDelayMs,
   getAmbientHeight,
   getGrainGrid,
   getPalette,
   gustCentre,
-  nextGustDelayMs,
   planGust,
   toneForRoute,
 } from '../lib/ambientBackground';
 import { GRAIN_TILE_URI } from '../lib/ambientGrain';
 import { WIND_SPRITE_URI } from '../lib/ambientWind';
 import { useReduceMotion } from '../hooks/useReduceMotion';
+import { useAppActive } from '../hooks/useAppActive';
 
 /**
  * Light across the TOP of a screen (see lib/ambientBackground.ts for the design): a tinted glow strongest at the very top,
@@ -41,8 +43,9 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
  * screen readers. Its colour follows the screen automatically (green / violet / orange), it eases away to nothing where the
  * first card begins (no edge), and the user can switch it off in Profile.
  *
- * Why it can not stutter: a gust is a single native-driver animation over its whole life, and the next gust is planned at
- * random when the previous one has ended and is already invisible. There is no loop, so no loop point.
+ * Why it can not stutter: a gust is a single native-driver animation over its whole life. There is no loop, so no loop point.
+ * Why it does not cost battery: the wind blows once when the screen opens and is still after WIND_REST_MS. It blows again
+ * (with new gusts) when the screen or the app comes back to the front.
  */
 
 function useRouteNameSafe(): string | undefined {
@@ -54,22 +57,7 @@ function useRouteNameSafe(): string | undefined {
   }
 }
 
-function useAppActive(): boolean {
-  const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
-    return () => sub.remove();
-  }, []);
-  return active;
-}
-
-interface GustState {
-  plan: GustPlan;
-  /** Pause before this gust starts (only the first gust of a slot waits; later ones are already past their pause). */
-  delayMs: number;
-}
-
-/** One independent gust timeline. */
+/** One gust of wind. */
 const Gust: React.FC<{ slot: number; palette: Palette; screenWidth: number; height: number; running: boolean }> = ({
   slot,
   palette,
@@ -77,10 +65,8 @@ const Gust: React.FC<{ slot: number; palette: Palette; screenWidth: number; heig
   height,
   running,
 }) => {
-  const [state, setState] = useState<GustState>(() => ({
-    plan: planGust(Math.random, screenWidth),
-    delayMs: firstGustDelayMs(slot, Math.random),
-  }));
+  const [plan] = useState<GustPlan>(() => planGust(Math.random, screenWidth));
+  const [delayMs] = useState(() => firstGustDelayMs(slot, Math.random));
   const life = useAnimatedValue(0); // 0..1 over the gust's whole life (linear): opacity, spread, tilt, lift
   const pos = useAnimatedValue(0); // 0..1 eased: how far it has drifted in
 
@@ -88,35 +74,19 @@ const Gust: React.FC<{ slot: number; palette: Palette; screenWidth: number; heig
   // so a hidden screen never keeps animating in the background.
   useLayoutEffect(() => {
     if (!running) return;
-    const { plan, delayMs } = state;
-    let anim: Animated.CompositeAnimation | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const start = setTimeout(() => {
-      life.setValue(0); // invisible at 0, so nothing can pop
-      pos.setValue(0);
-      anim = Animated.parallel([
-        Animated.timing(life, { toValue: 1, duration: plan.durationMs, easing: Easing.linear, useNativeDriver: true }),
-        Animated.timing(pos, { toValue: 1, duration: plan.durationMs, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      ]);
-      anim.start(({ finished }) => {
-        if (!finished) return;
-        // the gust is fully invisible now: plan the next one at random
-        timer = setTimeout(
-          () => setState({ plan: planGust(Math.random, screenWidth), delayMs: 0 }),
-          nextGustDelayMs(Math.random)
-        );
-      });
-    }, delayMs);
-
+    life.setValue(0); // invisible at 0, so nothing can pop
+    pos.setValue(0);
+    const anim = Animated.parallel([
+      Animated.timing(life, { toValue: 1, duration: plan.durationMs, easing: Easing.linear, useNativeDriver: true }),
+      Animated.timing(pos, { toValue: 1, duration: plan.durationMs, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]);
+    const start = setTimeout(() => anim.start(), delayMs);
     return () => {
       clearTimeout(start);
-      if (timer) clearTimeout(timer);
-      anim?.stop();
+      anim.stop();
     };
-  }, [running, state, life, pos, screenWidth]);
+  }, [running, plan, delayMs, life, pos]);
 
-  const { plan } = state;
   const mirror = plan.side === 'right' ? -1 : 1;
   const startX = GUST_START * screenWidth;
   const endX = gustCentre(plan, 1) * screenWidth;
@@ -208,6 +178,26 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ tone }) =>
   const visible = AMBIENT_ENABLED && userEnabled && hydrated;
   const running = visible && focused && appActive && !reduceMotion;
 
+  // One round of wind per visit: it fades to nothing and then every animation stops, so the idle screen draws no frames.
+  const [rested, setRested] = useState(false);
+  const wind = useAnimatedValue(1);
+  useLayoutEffect(() => {
+    if (!running) return;
+    setRested(false);
+    wind.setValue(1);
+    const calm = Animated.timing(wind, {
+      toValue: 0,
+      delay: WIND_REST_MS - WIND_FADE_MS,
+      duration: WIND_FADE_MS,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    });
+    calm.start(({ finished }) => {
+      if (finished) setRested(true);
+    });
+    return () => calm.stop();
+  }, [running, wind]);
+
   // When the colour changes while the screen is open, the old wash fades out over the new one (no hard swap).
   // Layout effect: the old layer is in place before the first frame with the new colour is drawn.
   const prevPaletteRef = useRef(palette);
@@ -248,9 +238,12 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ tone }) =>
       )}
 
       {/* Gusts of wind from the left and right edges (under the grain, so they are seen only through it) */}
-      {Array.from({ length: GUST_SLOTS }).map((_, slot) => (
-        <Gust key={slot} slot={slot} palette={palette} screenWidth={width} height={height} running={running} />
-      ))}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: wind }]} pointerEvents="none">
+        {Array.from({ length: GUST_SLOTS }).map((_, slot) => (
+          // A new key after each rest: the next round gets new random gusts.
+          <Gust key={`${slot}-${rested}`} slot={slot} palette={palette} screenWidth={width} height={height} running={running && !rested} />
+        ))}
+      </Animated.View>
 
       {/* Film grain */}
       <View style={styles.grain} pointerEvents="none">

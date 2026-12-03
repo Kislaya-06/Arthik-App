@@ -330,24 +330,6 @@ export function useInsightsData({
     );
   }, [period, currentInterval, dailyRecords, gullakDeposits, totalAccumulatedSavings, budgetPeriods]);
 
-  const maxSideStack = period === 'Weekly' ? 4 : 5;
-
-  const legendSegments = useMemo(() => {
-    return sortedCategories.map((item) => ({
-      ...item,
-      color: item.color,
-    }));
-  }, [sortedCategories]);
-
-  const sideCategories = useMemo(
-    () => legendSegments.slice(0, maxSideStack),
-    [legendSegments, maxSideStack]
-  );
-  const bottomCategories = useMemo(
-    () => legendSegments.slice(maxSideStack),
-    [legendSegments, maxSideStack]
-  );
-
   // Day-matched comparison for Weekly & Monthly vs standard comparison for Yearly
   const weeklyDayMatchedComp = useMemo(() => {
     if (period !== 'Weekly') {
@@ -551,31 +533,35 @@ export function useInsightsData({
       progressRatio,
       hasIncomeAdded: currentPeriodIncome > 0,
       addedIncome: currentPeriodIncome,
-      statusText: `${amountLabel} ${poolLabel}`,
+      // Home's "Left so far" counts a daily budget up to today; this pool is the whole running period.
+      statusText: `${amountLabel} ${poolLabel}${!isOver && offset === 0 ? ` for the full ${period === 'Weekly' ? 'week' : 'month'}` : ''}`,
     };
   }, [
     isBudgetModeEnabled,
     period,
+    offset,
     effectiveBudgetResult.effectiveBudget,
     monthlyEffectiveBudget.effectiveBudget,
     currentPeriodIncome,
     currentTotal,
   ]);
 
-  const safeDailyPace = useMemo(() => {
-    const effectiveRemaining = activeBudgetPool && period === 'Weekly'
-      ? activeBudgetPool.remaining
-      : budgetHealth.remaining;
-    return computeSafeDailyPace(effectiveRemaining, elapsedDaysInWeek);
-  }, [activeBudgetPool, period, budgetHealth.remaining, elapsedDaysInWeek]);
+  // INS-001: the pace is the budget alone. Income never raises it.
+  const safeDailyPace = useMemo(
+    () => computeSafeDailyPace(budgetHealth.remaining, elapsedDaysInWeek),
+    [budgetHealth.remaining, elapsedDaysInWeek]
+  );
+
+  // INS-001: rupees over the budget while the period's budget + income still covers the spending (0 = not the case).
+  const overWithinIncome = useMemo(() => {
+    if (!activeBudgetPool || activeBudgetPool.isOver || activeBudgetPool.baseBudget <= 0) return 0;
+    return period === 'Weekly' ? budgetHealth.overAmount : monthlyBudgetHealth.overAmount;
+  }, [activeBudgetPool, period, budgetHealth.overAmount, monthlyBudgetHealth.overAmount]);
 
   const monthlySafeDailyPace = useMemo(() => {
     const totalDays = differenceInCalendarDays(currentInterval.end, currentInterval.start) + 1;
-    const effectiveRemaining = activeBudgetPool && period === 'Monthly'
-      ? activeBudgetPool.remaining
-      : monthlyBudgetHealth.remaining;
-    return computeMonthlySafeDailyPace(effectiveRemaining, elapsedDaysInMonth, totalDays);
-  }, [activeBudgetPool, period, monthlyBudgetHealth.remaining, elapsedDaysInMonth, currentInterval]);
+    return computeMonthlySafeDailyPace(monthlyBudgetHealth.remaining, elapsedDaysInMonth, totalDays);
+  }, [monthlyBudgetHealth.remaining, elapsedDaysInMonth, currentInterval]);
 
   const weeklyGullak = useMemo(() => {
     return computeWeeklyGullakSavings(
@@ -628,6 +614,7 @@ export function useInsightsData({
       weekSavings: weeklyGullak.totalSaved,
       topCategory: topCategory ? { name: topCategory.name, percentage: topCategory.percentage } : null,
       safeDailyPace,
+      overWithinIncome,
       isCurrentWeek: offset === 0,
       transactionCount: weekTransactionCount,
       dailyAverageBurn: Math.round(currentTotal / Math.max(1, elapsedDaysInWeek)),
@@ -646,6 +633,7 @@ export function useInsightsData({
     weeklyGullak,
     topCategory,
     safeDailyPace,
+    overWithinIncome,
     offset,
     weekTransactionCount,
     elapsedDaysInWeek,
@@ -752,6 +740,7 @@ export function useInsightsData({
       topCategory: topCategory ? { name: topCategory.name, percentage: topCategory.percentage } : null,
       isCurrentMonth: offset === 0,
       safeDailyPace: monthlySafeDailyPace,
+      overWithinIncome,
       remainingDays: monthlyRemainingDays,
       remainingBudget: remBudget,
       transactionCount: monthTransactionCount,
@@ -980,10 +969,6 @@ export function useInsightsData({
     peakDayName,
     monthlyCashFlowData,
     yearlyGullakMetrics,
-    maxSideStack,
-    legendSegments,
-    sideCategories,
-    bottomCategories,
     weeklyDayMatchedComp,
     monthlyComp,
     yearlyActiveDays,
@@ -1001,6 +986,7 @@ export function useInsightsData({
     activeBudgetPool,
     safeDailyPace,
     monthlySafeDailyPace,
+    overWithinIncome,
     weeklyGullak,
     weeklyMonthlyBudgetShare,
     weekTransactionCount,
@@ -1027,5 +1013,6 @@ export function useInsightsData({
     gullakDepositsInYearCount,
     hasPrevData,
     allowanceHistory,
+    spentTotalsByDate,
   };
 }

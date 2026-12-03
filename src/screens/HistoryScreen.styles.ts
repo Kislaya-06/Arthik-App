@@ -29,6 +29,10 @@ export const styles = StyleSheet.create({
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: Spacing.element,
+  },
   searchButton: {
     width: 44,
     height: 44,
@@ -45,6 +49,26 @@ export const styles = StyleSheet.create({
   filterWrapper: {
     marginTop: 0,
     marginBottom: Spacing.element,
+  },
+  activeFilters: {
+    flexGrow: 0,
+    marginBottom: Spacing.element,
+  },
+  activeFiltersContent: {
+    gap: Spacing.element,
+  },
+  activeFilter: {
+    height: ControlHeight.compact,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.micro,
+    paddingHorizontal: Spacing.group,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+  },
+  activeFilterText: {
+    fontSize: FontSize.bodySmall,
+    fontFamily: FontFamily.semibold,
   },
   searchInnerWrapper: {
     paddingTop: Spacing.block,

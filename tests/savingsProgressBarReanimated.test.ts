@@ -2,39 +2,22 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-describe('OPT-13: Savings Progress Bar Reanimated Parity', () => {
-  const savingsScreenPath = path.resolve(__dirname, '../src/screens/SavingsScreen.tsx');
-  const budgetHubSectionPath = path.resolve(__dirname, '../src/components/savings/BudgetHubSection.tsx');
+const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '../src', p), 'utf8');
 
-  const savingsScreenSource = fs.readFileSync(savingsScreenPath, 'utf8');
-  const budgetHubSectionSource = fs.readFileSync(budgetHubSectionPath, 'utf8');
+// OPT-13: budget progress runs on the UI thread, in the shared FillSurface (ADR 0027).
+describe('OPT-13: budget fill', () => {
+  const fillSurface = read('components/ui/FillSurface.tsx');
 
-  it('SavingsScreen imports and utilizes Reanimated primitives for UI-thread animation', () => {
-    expect(savingsScreenSource).toMatch(/from 'react-native-reanimated'/);
-    expect(savingsScreenSource).toMatch(/useSharedValue/);
-    expect(savingsScreenSource).toMatch(/useAnimatedStyle/);
-    expect(savingsScreenSource).toMatch(/withTiming/);
+  it('FillSurface: 500ms out-cubic, transform only, no motion with reduce motion', () => {
+    expect(fillSurface).toMatch(/from 'react-native-reanimated'/);
+    expect(fillSurface).toContain('reduceMotion ? target : withTiming(target, { duration: 500, easing: Easing.out(Easing.cubic) })');
+    expect(fillSurface).toContain('transform: [{ translateX:');
+    expect(fillSurface).not.toMatch(/width:\s*`/);
   });
 
-  it('SavingsScreen eliminates progressAnim and useNativeDriver: false for the progress bar', () => {
-    expect(savingsScreenSource).not.toContain('useNativeDriver: false');
-    expect(savingsScreenSource).not.toContain('progressAnim');
-    expect(savingsScreenSource).not.toContain('animatedProgressWidth = progressAnim.interpolate');
-  });
-
-  it('preserves exact 500ms duration, out-cubic easing, and target clamping calculation', () => {
-    // 500ms timing with Easing.out(Easing.cubic)
-    expect(savingsScreenSource).toMatch(/progress\.value = withTiming\(target,\s*\{\s*duration:\s*500,\s*easing:\s*Easing\.out\(Easing\.cubic\),?\s*\}\)/);
-    // Target clamping: cardIsOver ? 1 : Math.min(1, Math.max(0, cardProgressRatio))
-    expect(savingsScreenSource).toContain('cardIsOver ? 1 : Math.min(1, Math.max(0, cardProgressRatio))');
-    // Percentage width via useAnimatedStyle
-    expect(savingsScreenSource).toContain('width: `${progress.value * 100}%`');
-  });
-
-  it('BudgetHubSection utilizes Reanimated Animated.View without core Animated', () => {
-    expect(budgetHubSectionSource).toMatch(/import Animated from 'react-native-reanimated'/);
-    expect(budgetHubSectionSource).not.toMatch(/import\s*\{[^}]*\bAnimated\b[^}]*\}\s*from\s*'react-native'/);
-    expect(budgetHubSectionSource).toContain('animatedProgressStyle');
-    expect(budgetHubSectionSource).toContain('<Animated.View');
+  it('the wave only runs while its edge can be seen, plays once per visit, and stops when the screen is left', () => {
+    expect(fillSurface).toContain('target > 0 && target < 1 && focused && appActive && !reduceMotion');
+    expect(fillSurface).toContain('return () => wave.stop();');
+    expect(fillSurface).not.toMatch(/withRepeat\(|\.loop\(/); // an idle screen must not keep drawing frames
   });
 });

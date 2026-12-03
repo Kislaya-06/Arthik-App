@@ -22,6 +22,8 @@ export type DonutProps = {
   textColor?: string;
   subtextColor?: string;
   triggerKey?: string | number;
+  /** Word under the percent. */
+  label?: string;
 };
 
 const DEFAULT_SIZE = 100;
@@ -41,6 +43,7 @@ const DonutChartBase: React.FC<DonutProps> = ({
   baseColor,
   textColor,
   subtextColor,
+  label = 'SPENT',
 }) => {
   const SIZE = size;
   const STROKE_WIDTH = strokeWidth;
@@ -156,13 +159,13 @@ const DonutChartBase: React.FC<DonutProps> = ({
           style={[
             styles.labelText,
             {
-              fontSize: Math.max(9, Math.round(SIZE * 0.11)),
+              fontSize: label === 'SPENT' ? Math.max(9, Math.round(SIZE * 0.11)) : 11,
               color: subtextColor || colors.textSecondary,
-              letterSpacing: 0.8,
+              letterSpacing: label === 'SPENT' ? 0.8 : 0, // tracking is for capitals only
             },
           ]}
         >
-          SPENT
+          {label}
         </Text>
       </View>
     </View>

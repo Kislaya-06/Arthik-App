@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
-// One import per weight: the package root would put all 14 Figtree files into every update.
-import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
-import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
-import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
-import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+// One import per weight: the package root would put every Quicksand weight into every update.
+import { Quicksand_400Regular } from '@expo-google-fonts/quicksand/400Regular';
+import { Quicksand_500Medium } from '@expo-google-fonts/quicksand/500Medium';
+import { Quicksand_600SemiBold } from '@expo-google-fonts/quicksand/600SemiBold';
 import { Quicksand_700Bold } from '@expo-google-fonts/quicksand/700Bold';
 import { StyleSheet, View, StatusBar, AppState, GestureResponderEvent } from 'react-native';
 import { AppNavigation, navigationRef, navigateTo } from './src/navigation';
@@ -86,10 +85,9 @@ export default function App() {
   const lockApp = useAppLockStore((s) => s.lock);
 
   const [fontsLoaded] = useFonts({
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
+    Quicksand_400Regular,
+    Quicksand_500Medium,
+    Quicksand_600SemiBold,
     Quicksand_700Bold,
   });
 
