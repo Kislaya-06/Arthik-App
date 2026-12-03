@@ -309,6 +309,7 @@ export async function archiveDeliveredNotifications(): Promise<void> {
       id: `plan_${item.id}`,
       title: item.title,
       message: item.message,
+      createdAt: item.createdAt,
       type,
       data: { screen: item.screen },
     });

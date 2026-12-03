@@ -13,6 +13,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Added
+- **Calmer Notifications (OTA)**: the unread dot shows only on money alerts. Three or more daily Gullak savings
+  in one date section fold into one row, also with alerts between them. A message read on a later day shows the
+  date instead of "today" or "yesterday". Nothing is removed.
 - **Simpler Savings (OTA)**: the Gullak card now looks like the Home card: your total in big type, what you saved and deposited this month, and the Deposit button. Your budget and "Change" are one line under it. Best streak is in the Streak Calendar.
 - **Calmer Savings history (OTA)**: a day over budget is a grey "₹0 Saved". Red shows only when money left your Gullak ("-₹31 From Gullak"). Every row has an icon, a deposit says "Manual deposit" once, and older entries load as you scroll ("See More" is gone). Balances did not change; a week or month total in the history now takes away only money that came from Gullak.
 - **Deposit to Gullak looks like the other sheets (OTA)**: a plain bottom sheet with a violet icon, shorter text and bigger keys.

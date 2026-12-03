@@ -33,7 +33,7 @@ import { GradientIconBadge } from '../components/GradientIconBadge';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { Spacing, FontSize, FontFamily, LineHeight, Motion, BorderRadius } from '../config/theme';
-import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel } from '../lib/notificationGroups';
+import { groupNotificationsByDate, stackRepeatedNotifications, notificationTimeLabel, datedCopy, isAlertType } from '../lib/notificationGroups';
 import { ChevronRotator } from '../components/ui/ChevronRotator';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
@@ -81,8 +81,12 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
   const clearNotifications = useNotificationStore((s) => s.clearNotifications);
   // Sections like the Ledger: TODAY / YESTERDAY / THIS WEEK / THIS MONTH / month names, each in one card.
-  const groups = React.useMemo(() => groupNotificationsByDate(notifications, new Date()), [notifications]);
-  // Daily "₹X added to your Gullak" messages fold into one row per run (3+ in a row); a tap opens them.
+  // Newest first by send time: a tray message saved into the bell later keeps its own day.
+  const groups = React.useMemo(
+    () => groupNotificationsByDate([...notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), new Date()),
+    [notifications]
+  );
+  // Daily "₹X added to your Gullak" messages fold into one row per section (3+); a tap opens them.
   const [openStacks, setOpenStacks] = React.useState<Set<string>>(() => new Set());
   const toggleStack = React.useCallback((key: string) => {
     setOpenStacks((prev) => {
@@ -172,7 +176,8 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const renderRow = (n: AppNotification, isLast: boolean) => {
-    const timeAgo = notificationTimeLabel(n.createdAt, new Date());
+    const now = new Date();
+    const timeAgo = notificationTimeLabel(n.createdAt, now);
     return (
       <PressableOpacity
         key={n.id}
@@ -202,13 +207,13 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
               ]}
               numberOfLines={2}
             >
-              {n.title}
+              {datedCopy(n.title, n.createdAt, now)}
             </Text>
             <View style={styles.notifRightMeta}>
               <Text style={[styles.notifTime, { color: colors.textMuted }]}>
                 {timeAgo}
               </Text>
-              {!n.read && (
+              {!n.read && isAlertType(n.type) && (
                 <View
                   style={[
                     styles.unreadDot,
@@ -225,7 +230,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
               { color: colors.textSecondary, fontFamily: FontFamily.medium },
             ]}
           >
-            {n.message}
+            {datedCopy(n.message, n.createdAt, now)}
           </Text>
         </View>
       </PressableOpacity>
@@ -282,7 +287,6 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                   const newest = entry.items[0];
                   const oldest = entry.items[entry.items.length - 1];
                   const range = `${formatDay(oldest.createdAt)} – ${formatDay(newest.createdAt)}`;
-                  const hasUnread = entry.items.some((x) => !x.read);
                   return (
                     <View key={entry.key}>
                       <PressableOpacity
@@ -307,7 +311,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                             <Text
                               style={[
                                 styles.notifTitle,
-                                { color: colors.textPrimary, fontFamily: hasUnread ? FontFamily.semibold : FontFamily.semibold },
+                                { color: colors.textPrimary, fontFamily: FontFamily.semibold },
                               ]}
                               numberOfLines={2}
                             >
@@ -315,13 +319,10 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
                             </Text>
                             <View style={styles.notifRightMeta}>
                               <ChevronRotator isOpen={isOpen} color={colors.textMuted} reduceMotion={reduceMotion} />
-                              {hasUnread && (
-                                <View style={[styles.unreadDot, { backgroundColor: isDark ? colors.mintGreen : colors.mintGreenDark }]} />
-                              )}
                             </View>
                           </View>
                           <Text style={[styles.notifMessage, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                            {isOpen ? range : range}
+                            {range}
                           </Text>
                         </View>
                       </PressableOpacity>
