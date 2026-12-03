@@ -168,7 +168,7 @@ export const SettleExpenseSheet: React.FC<SettleExpenseSheetProps> = ({
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             {isSingle
               ? `Marking this paid returns ${formatCurrency(settleAmount)} to your spending on this expense. It is not counted as new income.`
-              : `Settling all open expenses will link ${formatCurrency(settleAmount)} back to original expenses (oldest first). It is not counted as new income.`}
+              : `${formatCurrency(settleAmount)} goes back to your open expenses, the oldest one first. It is not counted as new income.`}
           </Text>
         </View>
 

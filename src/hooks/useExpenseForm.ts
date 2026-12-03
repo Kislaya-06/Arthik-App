@@ -453,7 +453,7 @@ export function useExpenseForm({ route, navigation }: UseExpenseFormParams): Use
       if (minShare > 0) {
         Alert.alert(
           'Cannot Remove Split',
-          `Money that came back (₹${minShare}) is linked to this split. Delete that money-back entry first if you want to remove the split.`
+          `₹${minShare} that came back is linked to this split. Delete that money back entry first.`
         );
         return;
       }

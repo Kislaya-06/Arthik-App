@@ -40,16 +40,16 @@ export function shortPersonName(name: string, max = SETTLE_BUTTON_NAME_MAX): str
   return `${clean.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 }
 
-/** Footer button text while a person is chosen, e.g. "Settle with Rahul · ₹500". */
+/** Footer button text while a person is chosen, e.g. "Settle ₹500 with Rahul". */
 export function settleButtonLabel(name: string, settles: number | null, money: (n: number | null | undefined) => string): string {
   const who = shortPersonName(name);
-  return settles && settles > 0 ? `Settle with ${who} · ${money(settles)}` : `Settle with ${who}`;
+  return settles && settles > 0 ? `Settle ${money(settles)} with ${who}` : `Settle with ${who}`;
 }
 
-/** Text shown while the settle is being saved (SPL-005): "Saving Rahul's payback · ₹500". */
+/** Text shown while the settle is being saved (SPL-005): "Saving Rahul's payback, ₹500". */
 export function settlingButtonLabel(name: string, settles: number | null, money: (n: number | null | undefined) => string): string {
   const who = shortPersonName(name);
-  return settles && settles > 0 ? `Saving ${who}'s payback · ${money(settles)}` : `Saving ${who}'s payback`;
+  return settles && settles > 0 ? `Saving ${who}'s payback, ${money(settles)}` : `Saving ${who}'s payback`;
 }
 
 /**

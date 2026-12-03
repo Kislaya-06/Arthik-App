@@ -162,7 +162,7 @@ export const SplitDetailCard: React.FC<SplitDetailCardProps> = ({ expense, allEx
             <View style={styles.flex}>
               <Text style={[styles.value, { color: colors.textPrimary, fontFamily: FontFamily.semibold }]}>
                 {r.recovery_kind === 'refund' ? 'Refund' : 'Paid back'} {formatCurrency(part)}
-                {targetLabel ? ` (${targetLabel})` : ''}
+                {targetLabel ? `, ${targetLabel}` : ''}
               </Text>
               <Text style={[styles.sub, { color: colors.textSecondary }]}>{formatDate(r.expense_date || '')}</Text>
             </View>
