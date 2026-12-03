@@ -71,7 +71,7 @@ describe('Monthly card: deficit only when budget AND income are both used up', (
     expect(scope.incomeRemaining).toBe(0);
     expect(r.isOverBudgetPeriod).toBe(true);
     expect(r.primaryLabel).toBe('Monthly Budget Exceeded');
-    expect(r.primarySubtext).toMatch(/^Exceeded monthly limit by ₹[\d,]+ \+ ₹0 income$/);
+    expect(r.primarySubtext).toMatch(/^Exceeded monthly budget by ₹[\d,]+ \+ ₹0 income$/);
     expect(r.gullakDrawnAmount).toBe(300 + 100);     // 300 on day 1, 100 on day 2 (income 100 was used first)
   });
 

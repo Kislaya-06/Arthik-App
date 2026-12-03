@@ -159,7 +159,7 @@ export function computeWeeklyShareOfMonthlyBudget(
   // INS-002: On Track (<= 25%), High Burn (> 25%), Critical Burn (> 50%).
   const pillText = status === 'critical' ? 'Critical Burn' : status === 'heavy' ? 'High Burn' : 'On Track';
   const pillIcon: WeeklyMonthlyBudgetShare['pillIcon'] = percentage > 25 ? 'highBurn' : 'onTrack';
-  const subtext = `₹${formatAmountWithCommas(String(weekSpent))} of ₹${formatAmountWithCommas(String(mBudget))} pool`;
+  const subtext = `₹${formatAmountWithCommas(String(weekSpent))} of ₹${formatAmountWithCommas(String(mBudget))} budget`;
 
   return {
     percentage,

@@ -15,6 +15,8 @@ export const styles = StyleSheet.create({
   // Header
   headerRow: {
     flexDirection: 'row',
+    // Same header height as Home and Insights, so tab content starts at the same y (no jump).
+    minHeight: 57,
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.block,
@@ -24,16 +26,10 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     marginRight: Spacing.element,
   },
-  screenSubtitle: {
-    fontSize: FontSize.bodySmall,
-    lineHeight: LineHeight.bodySmall,
-    fontFamily: FontFamily.medium,
-  },
   screenTitle: {
     fontSize: FontSize.titleLarge,
     lineHeight: LineHeight.titleLarge,
     fontFamily: FontFamily.heading,
-    marginTop: -2,
   },
   // Streak chip: the app's pill surface (like the filter pills), a living flame and warm text.
   streakBadge: {
@@ -75,11 +71,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     marginRight: Spacing.element,
     justifyContent: 'center',
-  },
-  heroSub: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginBottom: 2,
   },
   heroTitle: {
     fontSize: FontSize.titleSmall,

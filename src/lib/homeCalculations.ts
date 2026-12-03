@@ -378,7 +378,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
     label = activeFilter === 'Daily' ? 'Spent Today' : `${prefix} Spent`;
   } else if (isOver) {
     label = `${prefix} Budget Exceeded`;
-    subtext = `Exceeded ${prefix.toLowerCase()} limit by ${formatCurrency(overAmount)}`;
+    subtext = `Exceeded ${prefix.toLowerCase()} budget by ${formatCurrency(overAmount)}`;
     // Show the real income left (0 when it is used up), so the card never hides it.
     if (periodIncome > 0 && params.funding) subtext += ` + ${formatCurrency(remainingPeriodIncome)} income`;
   } else {
@@ -393,7 +393,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
       if (parts.length > 1) {
         subtext = parts.join(' + ');
       } else {
-        const poolDesc = activeFilter === 'Daily' ? 'daily allowance' : (activeFilter === 'All' ? 'total budget' : `budget${daysSuffix}`);
+        const poolDesc = activeFilter === 'Daily' ? 'daily budget' : (activeFilter === 'All' ? 'total budget' : `budget${daysSuffix}`);
         subtext = `of ${formatCurrency(budgetPool)} ${poolDesc}`;
       }
     } else if (externalDepositsInPeriod > 0) {

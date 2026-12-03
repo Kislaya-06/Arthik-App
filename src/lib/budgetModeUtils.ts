@@ -63,7 +63,7 @@ export function formatCadenceBudgetSubtitle(
   amount: number
 ): string {
   if (!isBudgetModeEnabled) {
-    return 'Track expenses with no limits';
+    return 'Track expenses without a budget';
   }
   const cadenceLabel = cadence.charAt(0).toUpperCase() + cadence.slice(1);
   if (!amount || amount <= 0) {

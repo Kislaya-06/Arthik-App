@@ -85,7 +85,7 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
           `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
         pillVariant: 'neutral',
         onPress: onPressSavings,
-        accessibilityLabel: `Gullak savings this month: ${totalMonthSavings > 0
+        accessibilityLabel: `Gullak this month: ${totalMonthSavings > 0
             ? `+${formatCurrency(totalMonthSavings)}`
             : formatCurrency(0)
           } across ${savedPillLabel || `${savedDaysCount} saved days`}. Tap to open Savings.`,

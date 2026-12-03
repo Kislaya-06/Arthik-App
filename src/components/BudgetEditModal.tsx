@@ -284,7 +284,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       return;
     }
     if (evaluatedAmount > 100_000_000) {
-      Alert.alert('Limit Exceeded', 'Budget amount cannot exceed ₹10,00,00,000.');
+      Alert.alert('Amount too high', 'Budget amount cannot exceed ₹10,00,00,000.');
       return;
     }
 

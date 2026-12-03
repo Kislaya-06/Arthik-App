@@ -170,7 +170,7 @@ export function getBackdatedSpendingNotice(
 
   if (availableLiquidity <= 0) {
     title = `${dayName} had no budget · Balance ₹0`;
-    description = `Your vault balance is ₹0. Please add money first to log this expense.`;
+    description = `Your balance is ₹0. Please add money first to log this expense.`;
   } else if (hasShortfall) {
     title = `${dayName} had no budget · ${formatCurrency(shortfallAmount)} short`;
     description = `You only have ${formatCurrency(effectiveAvailable)} in Gullak. Add ${formatCurrency(shortfallAmount)} to log this expense.`;

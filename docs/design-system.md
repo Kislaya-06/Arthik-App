@@ -129,7 +129,10 @@ Every financial figure in Arthik represents **real money**. Numbers must be clea
 ### Formatting & Currency Alignment
 - Always use `formatCurrency` or `formatAmountWithCommas` from `src/lib/formatters.ts` (Indian numbering: ₹1,50,000). Whole rupees show no decimals; an amount with paise always shows two digits (₹13,834.50, never ₹13,834.5) — `formatRupeeNumber`, shared with `AmountText`.
 - Hide redundant `.00` on whole numbers; retain meaningful paise where entered or calculated.
-- Align currency symbol: Wrap amount and `₹` in `flexDirection: 'row'` with `alignItems: 'center'`.
+- One `₹` style: in a shown amount, `₹` is part of the same text as the number (same size, no gap), the hero role included.
+- Words: say "budget" and "balance" (never allowance, vault, spending pool or daily limit); the savings pot is "Gullak".
+- Main tab headers are at least 57 high (`minHeight: 57`), so content starts at the same y on every tab.
+- Amount inputs only (Add Transaction, amount popups) draw `₹` as its own smaller element: wrap it and the amount in `flexDirection: 'row'` with `alignItems: 'center'`.
 - Never abbreviate financial figures (`1.2K`, `3.5L`) unless explicitly specified in compact chart tags.
 - Positive inflows use consistent `+₹` styling; expense outflows use `-₹` or unadorned `₹`.
 - Amount colour comes from `AmountText` `direction`: income = `colors.mintText`, expense = `colors.textPrimary` (plain: only money coming in is coloured; a warning passes its own `color`, e.g. coral). Transaction rows always show the category icon in the badge, never a letter.
@@ -334,7 +337,7 @@ The ambient top glow (`TONES` in `src/lib/ambientBackground.ts`) uses the same v
 - Edit and Delete appear ONCE, at the bottom (thumb reach): `AppButton` primary "Edit Expense" (pencil icon) and a quiet `ghost` "Delete Expense" in `colors.coralText` with a trash icon (the confirm dialog guards it). No header icons.
 - The type (Income / Transfer / Money back, `StatusBadge`: coloured text, no box) is centred under the centred amount.
 - In Budget Mode the Funding Source card explains where the money came from, so the "Deducted from" row is not repeated in the details card (it stays in Pure Mode and for income, where the card is not drawn).
-- "Over Limit" / "Gullak Used" is a warning: plain `colors.coralText`, never green.
+- "Over budget" / "Gullak Used" is a warning: plain `colors.coralText`, never green.
 
 ### Spending Flow chart (`SpendingFlowChart`)
 - Spending bars use the expense coral (Dark `#F6C4BB → #E0887B`, Light `#F0A193 → #C9604F`); the peak day label is `colors.coralText`. Green is kept for "good" (saved, income).

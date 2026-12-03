@@ -87,7 +87,7 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
         accessibilityLabel: `Annual Net Cash Flow: ${netSign}${formatCurrency(absNet)}. Total inflow: ${formatCurrency(totalInflow)}, total outflow: ${formatCurrency(totalOutflow)}.`,
       }}
       rightTile={{
-        label: 'Savings & Gullak',
+        label: 'Gullak',
         value:
           totalYearSavings > 0
             ? `+${formatCurrency(Math.round(totalYearSavings))}`
@@ -99,7 +99,7 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
         pillText: rightPillText,
         pillVariant: 'neutral',
         onPress: onPressSavings,
-        accessibilityLabel: `Annual Gullak savings: ${
+        accessibilityLabel: `Annual Gullak: ${
           totalYearSavings > 0
             ? `+${formatCurrency(Math.round(totalYearSavings))}`
             : formatCurrency(0)

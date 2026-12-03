@@ -180,7 +180,7 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
       const restoreMessage =
         dateOwner === 'daily'
-          ? `Delete this past expense? ${formatCurrency(expense.amount)} will return to that day's budget and Gullak savings.`
+          ? `Delete this past expense? ${formatCurrency(expense.amount)} will return to that day's budget and Gullak.`
           : `Delete this past expense? ${formatCurrency(expense.amount)} will return to your spending balance.`;
 
       Alert.alert(

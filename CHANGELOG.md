@@ -13,6 +13,11 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Added
+- **Insights match Home on uncounted days (OTA, fix)**: a past daily-budget day that the app never counted (no record) is
+  now ₹0 in Insights too, so past budgets and yearly Inflow can be lower than before (`INS-004`).
+- **Same words and layout everywhere (OTA)**: the app says only "budget" and "balance" (no more allowance, vault, pool or
+  daily limit), the savings pot is called "Gullak", the ₹ sign has one style on big amounts, and History and Savings
+  headers are as tall as Home and Insights.
 - **Shorter Insights (OTA)**: every insight is now a small tile with its number first, two in a row, with a ring or an icon.
   Highlights, Savings & Gullak, Habits and Others & Gullak are one section, "Highlights". Nothing was removed: the same
   facts, numbers and taps. Custom date range uses the same tiles.

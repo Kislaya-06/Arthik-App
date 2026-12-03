@@ -469,7 +469,9 @@ This document is the **single authoritative canonical source of truth** for all 
      from 2026-11-25; earlier pauses were never saved and cannot be recovered). While the allowance is paused right
      now, today and the rest of the week / month are worth ₹0. Spending and income of paused / Pure Mode days still
      show in Insights in full; only the estimated budget leaves them out.
-  3. A daily-plan day with a record uses the record's budget; without a record, the plan's daily amount.
+  3. A daily-plan day with a record uses the record's budget. A PAST daily-plan day without a record is worth ₹0
+     (owner decision 2026-12-03): the app never counted it. It counts once the app saves its record (an expense on
+     it, or the days-away popup, `ROL-004`). Today and later days have no record yet and use the plan's daily amount.
   4. A weekly / monthly-plan day uses that plan's per-day share (`BUD-009`).
   5. An account with no plan history uses the current plan for every day (Pure Mode now = ₹0).
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`

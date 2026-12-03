@@ -6,6 +6,7 @@ vi.mock('react', async () => {
   return { ...actual, ...rt.reactHooks, default: { ...actual, ...rt.reactHooks } };
 });
 
+import { countedDays } from './helpers/countedDays';
 import { renderHook } from './helpers/hookRuntime';
 import { useInsightsData, UseInsightsDataParams, buildCategoryMap } from '../src/screens/insights/useInsightsData';
 import { Expense } from '../src/store/expenseStore';
@@ -133,6 +134,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       ...defaultParams, expenses: [], dailyRecords: {}, gullakDeposits: [], isBudgetModeEnabled: false,
       planChanges: [plan('2026-08-01', true), plan('2026-09-01', false)],
     };
+    pureNow.dailyRecords = countedDays(pureNow.planChanges, '2026-08-01', '2026-10-13');
     const year = renderHook(() => useInsightsData({ ...pureNow, period: 'Yearly', offset: 0 })).result.current;
     expect(year.yearlyInflow).toBe(3100);
     expect(year.yearlyCashFlowData.totalIncome).toBe(3100);
@@ -145,6 +147,7 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
       ...pureNow, period: 'Yearly', offset: 0, isBudgetModeEnabled: true, dailyBudgetAmount: 500,
       expenses: [{ ...expenses[1], amount: 5000 }],
       planChanges: [plan('2026-08-01', true), { ...plan('2026-10-14', true), amount: 500 }],
+      dailyRecords: countedDays([plan('2026-08-01', true)], '2026-08-01', '2026-10-13'),
     })).result.current;
     expect(raised.annualBudgetDiscipline.keptMonths).toBe(1);
     expect(raised.annualBudgetDiscipline.totalCompletedMonths).toBe(2);

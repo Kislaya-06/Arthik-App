@@ -113,9 +113,6 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
       {/* Header Row: Title on Left, Piggy Icon Badge on Right */}
       <View style={styles.heroTopRow}>
         <View style={styles.heroTitleWrap}>
-          <Text style={[styles.heroSub, { color: 'rgba(255, 255, 255, 0.8)' }]}>
-            Total saved
-          </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
             <Text
               style={[styles.heroTitle, { color: '#FFFFFF' }]}
@@ -123,7 +120,7 @@ export const SavingsHeroCard: React.FC<SavingsHeroCardProps> = React.memo(({
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              {budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily'} Gullak
+              Total saved
             </Text>
             <MoneyHelpBadge
               color="rgba(255, 255, 255, 0.8)"

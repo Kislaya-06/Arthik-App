@@ -305,7 +305,7 @@ When an element's role does not match an established token, use the literal numb
 Match tokens by semantic role, not numeric coincidence (e.g. an icon spacer container is not a screen gutter; an icon box is not an input container).
 
 ## 9.5 Currency Symbol Alignment
-Use `alignItems: 'center'` on the wrapping `flexDirection: 'row'` container for amount and `₹`.
+A shown amount keeps `₹` in the same text as the number (same size, no gap). Only amount inputs draw `₹` separately: use `alignItems: 'center'` on the wrapping `flexDirection: 'row'` container.
 
 ## 9.6 Safe Area Insets
 Always use `useSafeAreaInsets` from `react-native-safe-area-context` (`paddingTop: insets.top`). Never use `SafeAreaView` from `react-native` or hardcode top margins.

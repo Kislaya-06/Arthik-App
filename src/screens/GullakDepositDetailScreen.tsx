@@ -82,8 +82,8 @@ export const GullakDepositDetailScreen: React.FC<Props> = ({ route, navigation }
 
   const sourceLabel = deposit.source === 'income' ? 'From Income' : 'External Deposit';
   const sourceDescription = deposit.source === 'income'
-    ? 'This amount was moved from your tracked income into your Gullak savings.'
-    : 'This is fresh money added from outside the app into your Gullak savings.';
+    ? 'This amount was moved from your tracked income into your Gullak.'
+    : 'This is fresh money added from outside the app into your Gullak.';
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

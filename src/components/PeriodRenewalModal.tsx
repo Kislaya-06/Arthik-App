@@ -213,7 +213,7 @@ export const PeriodRenewalModal: React.FC<PeriodRenewalModalProps> = ({
 
               {/* Explanation & Renewed Amount */}
               <Text style={[styles.sheetSubtitle, { color: colors.textSecondary }]}>
-                {`Your ₹${formatAmountWithCommas(String(budgetAmount))} ${cadenceNameLower} allowance is active for this period.`}
+                {`Your ₹${formatAmountWithCommas(String(budgetAmount))} ${cadenceNameLower} budget is active for this period.`}
               </Text>
 
               {/* Actions */}
@@ -254,7 +254,7 @@ export const PeriodRenewalModal: React.FC<PeriodRenewalModalProps> = ({
                 {`Set Your ${cadenceName} Budget`}
               </Text>
               <Text style={[styles.sheetSubtitle, { color: colors.textSecondary }]}>
-                {`Choose your spending pool for ${dateRangeLabel}.`}
+                {`Choose your budget for ${dateRangeLabel}.`}
               </Text>
 
               {/* Displayed Amount Entry */}

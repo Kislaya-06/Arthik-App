@@ -51,7 +51,7 @@ describe('budgetModeUtils (pure helpers)', () => {
   describe('formatCadenceBudgetSubtitle', () => {
     it('returns explanation string when mode is OFF', () => {
       expect(formatCadenceBudgetSubtitle(false, 'daily', 500)).toBe(
-        'Track expenses with no limits'
+        'Track expenses without a budget'
       );
     });
 

@@ -139,7 +139,8 @@ export interface AllowanceHistory {
  *  - Pure Mode day (plan off): 0.
  *  - Daily day with a saved record: the record's budget (a paused day keeps budget 0; an 'unknown' day is 0).
  *  - Paused day (inside a saved pause, or today / later while paused now): 0.
- *  - Daily day with no record: the plan's daily amount.
+ *  - Daily day with no record: a PAST day was never counted by the app, so 0 (owner decision 2026-12-03);
+ *    today and later have no record yet, so the plan's daily amount.
  *  - Weekly / monthly day: that plan's per-day share (BUD-009).
  */
 export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): number {
@@ -158,7 +159,7 @@ export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): 
   if (plan.cadence === 'daily') {
     const rec = h.dailyRecords[dateKey];
     if (rec) return rec.status === 'unknown' ? 0 : Math.max(0, Number(rec.budget) || 0);
-    return amount;
+    return isTodayOrLater ? amount : 0;
   }
   return dailyBudgetAllowanceOnDate(
     { cadence: plan.cadence, weeklyBudgetAmount: amount, monthlyBudgetAmount: amount },

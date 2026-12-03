@@ -53,9 +53,9 @@ const ICONS: Record<string, any> = {
 const FAQ_DATA = [
   // Budget Modes
   ['bm_1', 'Budget Modes', 'What is Pure mode?',
-   'Pure Mode is a streamlined expense tracker focused solely on tracking your spending and income without spending limits, daily allowances, or Gullak savings. The bottom navigation has 4 tabs and Day, Week and Month on Home show only that time\u2019s income and spending; All shows the money you have left. You can switch to Budget Mode anytime in your Profile.'],
+   'Pure Mode is a streamlined expense tracker focused solely on tracking your spending and income without budgets or Gullak. The bottom navigation has 4 tabs and Day, Week and Month on Home show only that time\u2019s income and spending; All shows the money you have left. You can switch to Budget Mode anytime in your Profile.'],
   ['bm_2', 'Budget Modes', 'How do weekly and monthly budgets work?',
-   'Instead of a daily allowance, you can set a target budget for the entire week (Monday to Sunday) or calendar month. Your active balance tracks what remains for that period. At the end of the week or month, any unspent budget automatically rolls over into your Savings Gullak.'],
+   'Instead of a daily budget, you can set a target budget for the entire week (Monday to Sunday) or calendar month. Your balance tracks what remains for that period. At the end of the week or month, any unspent budget automatically rolls over into your Gullak.'],
   ['bm_3', 'Budget Modes', 'When does money go to Gullak?',
    'Unspent money rolls over into your Gullak when a budget period ends:\n• Daily: Every midnight (12:00 AM) for yesterday’s savings.\n• Weekly: Every Sunday midnight (11:59:59 PM) for the week’s savings.\n• Monthly: At the end of the last day of each month.\nYou can also deposit custom cash into your Gullak manually anytime from the Savings screen.'],
   ['bm_4', 'Budget Modes', 'What happens when I switch cadence mid-week?',
@@ -71,7 +71,7 @@ const FAQ_DATA = [
   ['db_4', 'Daily Budget', 'What if I do not open the app for some days?',
    'Your budget still counts and the unspent money goes to Gullak. If you were away 7 days or more and added no expense, Arthik asks you: save that money, do not count those days, or add what you spent.'],
   ['db_3', 'Daily Budget', 'What happens if I spend less than my Daily Budget?',
-   'Any unspent money from your daily allowance automatically rolls over into your Daily Savings Gullak at midnight, building your lifetime savings.'],
+   'Any unspent money from your daily budget automatically rolls over into your Gullak at midnight, building your lifetime savings.'],
 
   // Gullak & Savings
   ['gs_1', 'Gullak & Savings', 'How does money get deposited into my Gullak?',
@@ -89,11 +89,11 @@ const FAQ_DATA = [
 
   // Income & Expenses
   ['ie_1', 'Income & Expenses', 'Why does adding Income not increase my Daily Budget?',
-   'The Daily Budget is a fixed daily spending allowance designed for disciplined spending. Income flows into your total cash balance and net savings, rather than inflating your daily spending limit.'],
+   'The Daily Budget is a fixed daily spending amount designed for disciplined spending. Income flows into your total cash balance and net savings, rather than raising your daily budget.'],
   ['ie_2', 'Income & Expenses', 'Why is the "Card" option unavailable when adding Income?',
    'Card accounts are for incurring expenses. Income can only be received via Cash or Bank / UPI accounts.'],
   ['ie_3', 'Income & Expenses', 'Can I add an expense for a past date?',
-   'Yes! Tap the date field on the Add Transaction screen to pick any past date. The app will automatically recalculate past allowances, savings, and streaks.'],
+   'Yes! Tap the date field on the Add Transaction screen to pick any past date. The app will automatically recalculate past budgets, savings, and streaks.'],
 
   // Automatic Logging
   ['al_1', 'Automatic Logging', 'What is Automatic Logging (Beta)?',
@@ -121,7 +121,7 @@ const FAQ_DATA = [
   ['op_3', 'Offline & Privacy', 'How does App Lock work? Does Arthik store my biometric data?',
    'No. Arthik uses your device’s native hardware biometric security (Fingerprint / Face Unlock / PIN). Your biometric credentials never leave your device’s secure hardware enclave.'],
   ['op_4', 'Offline & Privacy', 'What happens when I delete my account?',
-   'Deleting your account from the Profile screen permanently deletes all your expenses, categories, and Gullak savings history from both your device and cloud servers. This action is irreversible.'],
+   'Deleting your account from the Profile screen permanently deletes all your expenses, categories, and Gullak history from both your device and cloud servers. This action is irreversible.'],
 ].map(([id, category, question, answer]) => ({ id, category: category as Category, question, answer }));
 
 /** Topic filter options: "All" + every category, in the order above (same pill filter as History). */

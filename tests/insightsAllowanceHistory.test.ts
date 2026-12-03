@@ -8,6 +8,7 @@ import { computeEffectiveWeekBudget } from '../src/lib/weeklyInsightsUtils';
 import { computeEffectiveMonthBudget } from '../src/lib/monthlyInsightsUtils';
 import { computeYearlyInflow } from '../src/lib/yearlyInsightsUtils';
 import type { BudgetPlanChange } from '../src/types';
+import { countedDays } from './helpers/countedDays';
 
 const change = (effectiveFrom: string, isEnabled: boolean, cadence: BudgetPlanChange['cadence'] = 'daily', amount = 100): BudgetPlanChange => ({
   id: effectiveFrom,
@@ -18,14 +19,17 @@ const change = (effectiveFrom: string, isEnabled: boolean, cadence: BudgetPlanCh
   amount,
 });
 
-const history = (over: Partial<AllowanceHistory> = {}): AllowanceHistory => ({
-  planChanges: [change('2026-01-01', true)],
-  dailyRecords: {},
-  todayKey: '2026-11-25',
-  isAutoRenew: true,
-  fallbackPlan: { cadence: 'daily', dailyBudgetAmount: 100 },
-  ...over,
-});
+const history = (over: Partial<AllowanceHistory> = {}): AllowanceHistory => {
+  const planChanges = over.planChanges ?? [change('2026-01-01', true)];
+  return {
+    planChanges,
+    dailyRecords: countedDays(planChanges, '2026-01-01', '2026-11-24'),
+    todayKey: '2026-11-25',
+    isAutoRenew: true,
+    fallbackPlan: { cadence: 'daily', dailyBudgetAmount: 100 },
+    ...over,
+  };
+};
 
 describe('allowanceFromHistory (INS-004)', () => {
   it('counts every Budget Mode day at its own rate', () => {

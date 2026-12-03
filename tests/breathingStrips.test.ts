@@ -234,7 +234,7 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
       expect(JSON.stringify(el)).toContain('Net saved');
       expect(JSON.stringify(el)).toContain('+₹54k');
       expect(JSON.stringify(el)).toContain('₹1.2L in, ₹66k out');
-      expect(JSON.stringify(el)).toContain('Savings & Gullak');
+      expect(JSON.stringify(el)).toContain('Gullak');
       expect(JSON.stringify(el)).toContain('+₹12,000');
       expect(JSON.stringify(el)).toContain('18% saved');
     });

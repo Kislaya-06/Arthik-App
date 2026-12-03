@@ -2,6 +2,7 @@
  * INS-004 (owner decision 2026-11-25): the days the allowance was paused are remembered, so Insights can count no
  * budget for them even when nothing was spent that day.
  */
+import { countedDays } from './helpers/countedDays';
 import { describe, it, expect } from 'vitest';
 import { recordAutoRenewChange, isPausedOn, parseAllowancePauses } from '../src/lib/allowancePauses';
 import { allowanceFromHistory, AllowanceHistory } from '../src/money/budgetAllowance';
@@ -52,7 +53,7 @@ describe('Insights skip paused days with no activity (INS-004)', () => {
   it('a ₹100/day month with 12 paused, empty days counts 19 days', () => {
     const h: AllowanceHistory = {
       planChanges: [{ id: 'p', userId: 'u', effectiveFrom: '2026-01-01', isEnabled: true, cadence: 'daily', amount: 100 }],
-      dailyRecords: {},
+      dailyRecords: countedDays([{ id: 'p', userId: 'u', effectiveFrom: '2026-01-01', isEnabled: true, cadence: 'daily', amount: 100 }], '2026-10-01', '2026-12-04'),
       todayKey: '2026-12-05',
       isAutoRenew: true,
       fallbackPlan: null,

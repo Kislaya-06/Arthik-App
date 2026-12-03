@@ -72,7 +72,7 @@ export function calculateExpenseFunding({
       isOverBudget: false,
       primarySource: isIncome ? 'income' : 'budget',
       summaryLabel: isIncome ? 'Income Received' : 'Self Transfer',
-      explanation: isIncome ? 'Money added to your available Income pool.' : 'Internal account transfer.',
+      explanation: isIncome ? 'Money added to your income balance.' : 'Internal account transfer.',
     };
   }
 
@@ -133,7 +133,7 @@ export function calculateExpenseFunding({
   const isOver = (split?.overspend ?? 0) > 0;
 
   const parts: string[] = [];
-  if (bCovered > 0) parts.push(`${formatCurrency(bCovered)} Allowance`);
+  if (bCovered > 0) parts.push(`${formatCurrency(bCovered)} Budget`);
   if (iCovered > 0) parts.push(`${formatCurrency(iCovered)} Income`);
   if (gCovered > 0) parts.push(`${formatCurrency(gCovered)} Gullak`);
   if (notCovered > 0) parts.push(`${formatCurrency(notCovered)} not covered yet`);
@@ -142,7 +142,7 @@ export function calculateExpenseFunding({
     bCovered === amount ? 'budget' : iCovered === amount ? 'income' : gCovered === amount ? 'gullak' : 'split';
 
   const summaryLabel =
-    primarySource === 'budget' ? 'Daily Allowance'
+    primarySource === 'budget' ? 'Daily budget'
     : primarySource === 'income' ? 'Paid from Income'
     : primarySource === 'gullak' ? 'Paid from Gullak'
     : parts.join(' + ');
@@ -152,10 +152,10 @@ export function calculateExpenseFunding({
     : gCovered > 0 && iCovered > 0
     ? `${formatCurrency(iCovered)} from income, ${formatCurrency(gCovered)} from Gullak.`
     : gCovered > 0
-    ? `Over the limit, taken from Gullak.`
+    ? `Over budget, taken from Gullak.`
     : iCovered > 0
-    ? `Over the daily allowance, paid from income.`
-    : 'Within the daily allowance. No income or Gullak used.';
+    ? `Over the daily budget, paid from income.`
+    : 'Within the daily budget. No income or Gullak used.';
 
   return {
     isIncome: false,

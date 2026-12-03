@@ -65,6 +65,8 @@
         "version": "2.1.0",
         "title": "Insights at a Glance",
         "highlights": [
+          "Insights match Home: a past day the app never counted no longer adds its budget, so past Insights totals can be lower",
+          "Same words everywhere: the app now says budget, balance and Gullak, big amounts show the rupee sign in one style, and tab headers line up",
           "Insights in tiles: every tab is shorter, with the same facts as small number tiles, rings and bars. Expense Detail shows the name and amount first, and Add Transaction shows your categories in two rows",
           "Clearer Insights and Home: the safe daily amount now counts your budget only, and it says so when you are over budget. Largest purchase shows its name, and Home says what is left so far while Insights says what is left for the full week or month",
           "History filters: the new button next to search finds entries by type, amount, date and how you paid",

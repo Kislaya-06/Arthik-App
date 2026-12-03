@@ -201,7 +201,7 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
               {totalVaultLiquidity !== undefined && totalVaultLiquidity > 0
                 ? `You have ${formatCurrency(totalVaultLiquidity)} available. Add ${formatCurrency(expenseAmount)} to save this expense.`
                 : expenseAmount > 0
-                ? `Your vault balance is ₹0. Add money directly to save this ${formatCurrency(expenseAmount)} expense.`
+                ? `Your balance is ₹0. Add money directly to save this ${formatCurrency(expenseAmount)} expense.`
                 : VAULT_GUARD_MESSAGE}
             </Text>
 
@@ -372,7 +372,7 @@ export const VaultSpendingGuardModal: React.FC<VaultSpendingGuardModalProps> = (
                 <Text style={[styles.helperText, { color: isDark ? colors.mintGreen : colors.forestGreen }]}>
                   ✓ Covers this expense
                   {evaluatedAddAmount > minRequired
-                    ? ` (+${formatCurrency(evaluatedAddAmount - minRequired)} left in vault)`
+                    ? ` (+${formatCurrency(evaluatedAddAmount - minRequired)} left in balance)`
                     : ''}
                 </Text>
               )}

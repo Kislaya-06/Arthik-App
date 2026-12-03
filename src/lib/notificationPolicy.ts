@@ -380,11 +380,11 @@ export function limitCopy(i: LimitCopyInput): Copy {
     }
     let body = '';
     if (i.incomeCovered && i.incomeCovered > 0 && i.gullakCovered && i.gullakCovered > 0) {
-      body = `${money(over)} over limit: ${money(i.incomeCovered)} covered from Income, ${money(i.gullakCovered)} drawn from Gullak.`;
+      body = `${money(over)} over budget: ${money(i.incomeCovered)} covered from Income, ${money(i.gullakCovered)} drawn from Gullak.`;
     } else if (i.incomeCovered && i.incomeCovered > 0) {
-      body = `${money(over)} over limit: covered from your Income.`;
+      body = `${money(over)} over budget: covered from your Income.`;
     } else if (i.gullakCovered && i.gullakCovered > 0) {
-      body = `${money(over)} over limit: drawn from your Gullak.`;
+      body = `${money(over)} over budget: drawn from your Gullak.`;
     } else {
       body =
         i.cadence === 'daily'
@@ -392,7 +392,7 @@ export function limitCopy(i: LimitCopyInput): Copy {
           : `${money(i.spent)} of ${money(i.budget)}, ${money(over)} over.`;
     }
     return {
-      title: `Over ${word} ${i.cadence === 'daily' ? 'limit' : 'budget'}`,
+      title: `Over ${word} budget`,
       body,
     };
   }
@@ -453,7 +453,7 @@ export function carryEndCopy(e: CarryCoverEnd): Copy {
 }
 
 export function rolloverCopy(cadence: Cadence, amount: number): Copy {
-  const from = cadence === 'daily' ? "yesterday's unspent allowance" : cadence === 'weekly' ? "last week's unspent budget" : "last month's unspent budget";
+  const from = cadence === 'daily' ? "yesterday's unspent budget" : cadence === 'weekly' ? "last week's unspent budget" : "last month's unspent budget";
   return { title: `${money(amount)} added to your Gullak`, body: `From ${from}.` };
 }
 
