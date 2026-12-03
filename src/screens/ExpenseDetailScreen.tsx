@@ -39,8 +39,6 @@ import { AppButton } from '../components/ui/AppButton';
 import { WhyLoggedCard } from '../components/autolog/WhyLoggedCard';
 import { TransferDetailCard } from '../components/transfer/TransferDetailCard';
 import { ExpenseFundingCard } from '../components/ExpenseFundingCard';
-import { MoreFromNameCard } from '../components/MoreFromNameCard';
-import { moreFromName } from '../lib/moreFromName';
 import { calculateExpenseFunding } from '../lib/transactionFunding';
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PressableOpacity } from '../components/ui/PressableOpacity';
@@ -111,8 +109,6 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     if (people.length === 0 && !canRefund) return null;
     return { match: match || null };
   }, [expense, expenses]);
-
-  const more = useMemo(() => (expense ? moreFromName(expense, expenses) : null), [expense, expenses]);
 
   if (!expense) {
     return (
@@ -458,15 +454,6 @@ export const ExpenseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
             />
           </View>
 
-          {more && note ? (
-            <MoreFromNameCard
-              name={note}
-              more={more}
-              categories={categories}
-              onOpen={(id) => navigation.push('ExpenseDetail', { expenseId: id })}
-            />
-          ) : null}
-
         </ScrollView>
       </View>
 
@@ -517,6 +504,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.body,
   },
   scrollContent: {
+    flexGrow: 1,
   },
   badgeContainer: {
     alignItems: 'center',
@@ -581,8 +569,10 @@ const styles = StyleSheet.create({
     color: '#1A2B4C',
     textAlign: 'right',
   },
+  // Sits at the bottom of a short page (thumb reach); a long page scrolls to it.
   actionsContainer: {
-    marginTop: Spacing.gutter,
+    marginTop: 'auto',
+    paddingTop: Spacing.gutter,
     gap: Spacing.group,
   },
 });
