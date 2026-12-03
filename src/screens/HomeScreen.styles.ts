@@ -144,16 +144,7 @@ export const styles = StyleSheet.create({
   // Rows block (clips row shadows/edges to the block, same as before)
   recentTxViewport: {
     overflow: 'hidden',
-  },
-  // Same look as a History day heading
-  dayHeading: {
-    fontSize: FontSize.bodySmall,
-    lineHeight: LineHeight.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginTop: Spacing.group, // clears the fade at the top of the list
-  },
-  dayHeadingNext: {
-    marginTop: Spacing.block,
+    paddingTop: Spacing.element, // clears the fade at the top of the list
   },
 
   // Empty state
