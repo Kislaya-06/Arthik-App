@@ -168,7 +168,7 @@ describe('weekly and monthly recaps', () => {
       ctx({ week: stats({ txnCount: 14, spent: 4820, prevSpent: 5480, topCategory: { name: 'Food', amount: 1900 } }) })
     );
     expect(c.title).toBe('This week: ₹4,820 spent');
-    expect(c.body).toBe('Food led with ₹1,900 · 12% less than last week');
+    expect(c.body).toBe('Food led with ₹1,900, 12% less than last week');
   });
 
   it('weekly, Pure Mode: ignores a change below 5% and falls back to the transaction count', () => {
@@ -178,7 +178,7 @@ describe('weekly and monthly recaps', () => {
 
   it('weekly, Gullak daily: days under budget and what reached the Gullak', () => {
     const c = weeklyRecapCopy(gullakDaily({ week: stats({ txnCount: 9, spent: 3200, daysTracked: 7, daysUnderBudget: 5, savedToGullak: 850 }) }));
-    expect(c.body).toBe('5 of 7 days under budget · ₹850 added to your Gullak');
+    expect(c.body).toBe('5 of 7 days under budget, ₹850 added to your Gullak');
   });
 
   it('weekly, Gullak weekly cadence: the period result (under and over)', () => {
@@ -204,7 +204,7 @@ describe('weekly and monthly recaps', () => {
   it('monthly copy for both profiles', () => {
     const pure = monthlyRecapCopy(ctx({ month: stats({ txnCount: 61, spent: 32400, topCategory: { name: 'Food', amount: 9800 } }) }));
     expect(pure.title).toBe('October: ₹32,400 spent');
-    expect(pure.body).toBe('Top: Food ₹9,800 · 61 transactions');
+    expect(pure.body).toBe('Top: Food ₹9,800, 61 transactions');
     const gullak = monthlyRecapCopy(gullakDaily({ month: stats({ txnCount: 61, spent: 32400, savedToGullak: 4150 }) }));
     expect(gullak.body).toContain('₹4,150 added to your Gullak');
     expect(pure.body).not.toMatch(/gullak/i);
@@ -340,8 +340,8 @@ describe('in-app event copy', () => {
       title: "80% of today's budget used",
       body: '₹100 left of ₹500.',
     });
-    expect(limitCopy({ kind: 'warning', cadence: 'weekly', spent: 5600, budget: 7000, remaining: 1400, remainingDays: 3 }).body).toBe('₹1,400 left · 3 days to go.');
-    expect(limitCopy({ kind: 'warning', cadence: 'weekly', spent: 5600, budget: 7000, remaining: 1400, remainingDays: 1 }).body).toBe('₹1,400 left · 1 day to go.');
+    expect(limitCopy({ kind: 'warning', cadence: 'weekly', spent: 5600, budget: 7000, remaining: 1400, remainingDays: 3 }).body).toBe('₹1,400 left, 3 days to go.');
+    expect(limitCopy({ kind: 'warning', cadence: 'weekly', spent: 5600, budget: 7000, remaining: 1400, remainingDays: 1 }).body).toBe('₹1,400 left, 1 day to go.');
   });
   it('rollover and budget-updated', () => {
     expect(rolloverCopy('daily', 320)).toEqual({ title: '₹320 added to your Gullak', body: "From yesterday's unspent budget." });
