@@ -53,76 +53,83 @@ const ICONS: Record<string, any> = {
 const FAQ_DATA = [
   // Budget Modes
   ['bm_1', 'Budget Modes', 'What is Pure mode?',
-   'Pure Mode is a streamlined expense tracker focused solely on tracking your spending and income without budgets or Gullak. The bottom navigation has 4 tabs and Day, Week and Month on Home show only that time\u2019s income and spending; All shows the money you have left. You can switch to Budget Mode anytime in your Profile.'],
+   'Pure Mode only tracks spending and income, without budgets or Gullak. Day, Week and Month show that time only; All shows the money you have left. Switch in Profile.'],
   ['bm_2', 'Budget Modes', 'How do weekly and monthly budgets work?',
-   'Instead of a daily budget, you can set a target budget for the entire week (Monday to Sunday) or calendar month. Your balance tracks what remains for that period. At the end of the week or month, any unspent budget automatically rolls over into your Gullak.'],
+   'You set one budget for a week (Monday to Sunday) or a calendar month. What you do not spend goes to your Gullak when it ends.'],
   ['bm_3', 'Budget Modes', 'When does money go to Gullak?',
-   'Unspent money rolls over into your Gullak when a budget period ends:\n• Daily: Every midnight (12:00 AM) for yesterday’s savings.\n• Weekly: Every Sunday midnight (11:59:59 PM) for the week’s savings.\n• Monthly: At the end of the last day of each month.\nYou can also deposit custom cash into your Gullak manually anytime from the Savings screen.'],
+   'When a budget ends: daily at midnight, weekly on Sunday night, monthly on the last day. You can also deposit from the Savings screen anytime.'],
   ['bm_4', 'Budget Modes', 'What happens when I switch cadence mid-week?',
-   'A switch starts tomorrow at 12:00 AM. You choose what happens to the unspent budget: save it to Gullak, or carry it forward so it pays part of your new budget. The new budget gives its full amount.'],
+   'The new budget starts tomorrow with its full amount. You choose: save the unspent money to Gullak, or carry it forward to pay part of the new budget.'],
   ['bm_5', 'Budget Modes', 'Is my Gullak safe if I turn Budget Mode off?',
-   'It stays real money. Pure Mode hides Gullak. A running weekly or monthly budget moves its leftover to Gullak at midnight. If you spend more than your income in Pure Mode, the rest comes from Gullak. When you return, you continue with what is left.'],
+   'Yes, it stays real money, only hidden. A weekly or monthly budget moves its leftover to Gullak at midnight. Spending more than your income in Pure Mode comes out of Gullak.'],
 
   // Daily Budget
   ['db_1', 'Daily Budget', 'When does my Daily Budget renew each day?',
-   'In Budget Mode your daily budget is added every midnight (12:00 AM), even if you do not open the app. If you were away for 7 days or more and logged nothing, Arthik asks you whether to count those days.'],
+   'Every midnight, even if you do not open the app. After 7 or more days away with nothing logged, Arthik asks if those days should count.'],
   ['db_2', 'Daily Budget', 'When does a changed Daily Budget take effect?',
-   'If nothing is spent today, it applies right away. Otherwise it starts tomorrow at 12:00 AM.'],
+   'Right away if nothing is spent today. Otherwise tomorrow at 12:00 AM.'],
   ['db_4', 'Daily Budget', 'What if I do not open the app for some days?',
-   'Your budget still counts and the unspent money goes to Gullak. If you were away 7 days or more and added no expense, Arthik asks you: save that money, do not count those days, or add what you spent.'],
+   'Your budget still counts and unspent money goes to Gullak. After 7 or more days with no expense, you choose: save it, do not count those days, or add what you spent.'],
   ['db_3', 'Daily Budget', 'What happens if I spend less than my Daily Budget?',
-   'Any unspent money from your daily budget automatically rolls over into your Gullak at midnight, building your lifetime savings.'],
+   'The unspent money goes to your Gullak at midnight.'],
 
   // Gullak & Savings
   ['gs_1', 'Gullak & Savings', 'How does money get deposited into my Gullak?',
-   'Money is added to your Gullak in two ways:\n\n1. Automatic Period Rollover: Unspent funds roll over automatically at the end of your active period (daily at midnight, weekly on Sunday night, or monthly on the last day).\n2. Manual Deposit: Tap "Deposit to Gullak" on the Savings screen to deposit custom savings anytime.'],
+   'Automatically, when a budget ends with money left. Or by you, with "Deposit to Gullak" on the Savings screen.'],
   ['gs_2', 'Gullak & Savings', 'What happens if I overspend my Daily Budget?',
-   'The extra is paid from your income first. Only when income is used up does it come from Gullak. Your savings for that day are ₹0 and your savings streak resets.'],
+   'The extra is paid from income first, then from Gullak. Nothing is saved that day and your streak resets.'],
   ['gs_3', 'Gullak & Savings', 'How can I delete a Gullak deposit?',
-   'On the Savings screen, scroll down to the history section and select the "Deposits" filter. Tap any manual deposit row to remove it.'],
+   'On Savings, open the "Deposits" filter in the history and tap the deposit.'],
 
   // Streak & Rules
   ['sr_1', 'Streak & Rules', 'How do savings streaks work and when do they break?',
-   '• Increases: Every finalized period (day, week, or month) you stay within your budget and save money (Saved > 0).\n• Resets to 0: If you exceed your budget, save ₹0 on an active period, or miss tracking during an active budget.'],
+   'It grows each day, week or month you stay within budget and save something. It resets if you overspend, save ₹0 or miss tracking.'],
   ['sr_2', 'Streak & Rules', 'What do the different colors mean on the Streak Calendar?',
-   '🟢 Green: Stayed within budget and saved money.\n🔴 Red: Budget exceeded (overspent).\n⚪ Gray: No budget on those days (Pure Mode, or days you chose not to count).'],
+   'Each day on the calendar has a colour:'],
 
   // Income & Expenses
   ['ie_1', 'Income & Expenses', 'Why does adding Income not increase my Daily Budget?',
-   'The Daily Budget is a fixed daily spending amount designed for disciplined spending. Income flows into your total cash balance and net savings, rather than raising your daily budget.'],
+   'Your daily budget is a fixed amount. Income adds to your balance instead.'],
   ['ie_2', 'Income & Expenses', 'Why is the "Card" option unavailable when adding Income?',
-   'Card accounts are for incurring expenses. Income can only be received via Cash or Bank / UPI accounts.'],
+   'A card is for spending. Income comes in by Cash or Bank / UPI.'],
   ['ie_3', 'Income & Expenses', 'Can I add an expense for a past date?',
-   'Yes! Tap the date field on the Add Transaction screen to pick any past date. The app will automatically recalculate past budgets, savings, and streaks.'],
+   'Yes. Pick the date on Add Transaction. Budgets, savings and streaks update by themselves.'],
 
   // Automatic Logging
   ['al_1', 'Automatic Logging', 'What is Automatic Logging (Beta)?',
-   'Automatic Logging is in Beta, available to everyone on Android, and off until you turn it on. Arthik reads bank transaction SMS and, if you turn it on, bank alert emails on your phone and turns them into transactions for you. Notifications from payment apps like Google Pay, PhonePe and Paytm are not used. Turn it on from Profile → Automatic Logging. You choose which bank accounts are tracked.'],
+   'A Beta feature on Android, off until you turn it on in Profile. It reads bank SMS (and bank emails, if you allow) on your phone and logs them for accounts you choose. Payment app notifications are not used.'],
   ['al_2', 'Automatic Logging', 'Will my old messages be added as transactions?',
-   'No. During setup Arthik reads old messages only to learn your banks, accounts and message formats (Discovery). Nothing from before setup is ever added to your history.'],
+   'No. Old messages only teach Arthik your banks, accounts and formats. Nothing from before setup is added.'],
   ['al_3', 'Automatic Logging', 'Are my SMS uploaded anywhere?',
-   'No. Detection happens entirely on your phone, in an encrypted local database. Personal SMS and OTPs are dropped before processing. Only "Automatic Logging is on" plus bank name and last 4 digits of tracked accounts are saved to your account, so Arthik can notice a re-install.'],
+   'No. Everything is read on your phone and kept encrypted. Personal SMS and OTPs are dropped. Only that it is on, with bank names and last 4 digits, is saved to your account.'],
   ['al_4', 'Automatic Logging', 'Why is a payment in Pending Review instead of logged?',
-   'Arthik never guesses. Money received from a person, an unreadable message, or something that looks like an entry you already added will wait for you to decide.'],
+   'Arthik never guesses. Money from a person, an unreadable message or a possible duplicate waits for you.'],
   ['al_5', 'Automatic Logging', 'What happens when I sign out?',
-   'Automatic Logging stops. When you sign in again you choose: recover missed transactions from that period, or only learn from it. If the app was uninstalled or its data was cleared, setup starts fresh and that period is never added.'],
+   'It stops. When you sign in again you choose to recover missed transactions or only learn from them. After a reinstall, that period is never added.'],
   ['al_6', 'Automatic Logging', 'Transactions are not detected when the app is closed',
-   'Your phone may be limiting Arthik in the background. Open Automatic Logging → Background access → Fix and set Battery usage to Unrestricted. On some phones also enable "Autostart" for Arthik.'],
+   'Your phone may be limiting Arthik. Open Automatic Logging, Background access, Fix, and set Battery usage to Unrestricted. Some phones also need Autostart.'],
   ['al_7', 'Automatic Logging', 'Can Arthik detect transactions from bank emails?',
-   'Yes (Arthik 2.1+). Turn on Automatic Logging → Email notifications. Arthik reads only bank and payment email notifications shown by Gmail, Outlook and other supported email apps, on your phone. Only an email from a known bank can log a transaction on its own. Emails from payment apps or unknown senders wait in Pending Review. Personal, OTP, login and promotional emails are not used, and old emails are never imported.'],
+   'Yes (Arthik 2.1+): turn on Email notifications. Only bank and payment email notifications are read, and only a known bank can log on its own. Old, personal, OTP and promo emails are not used.'],
   ['al_8', 'Automatic Logging', 'Will the same payment be added twice if I get both an SMS and an email?',
-   'No. Arthik checks whether a new message describes a payment it already has — by the transaction reference, or by amount, account and merchant — even if the email arrives hours later. They become one transaction with all sources listed. If a message could match more than one payment, it waits in Pending Review instead of guessing.'],
+   'No. Arthik matches them by reference, or by amount, account and merchant, and keeps one transaction. If it is not sure, it asks you.'],
 
   // Offline & Privacy
   ['op_1', 'Offline & Privacy', 'Does the app work without an internet connection?',
-   'Yes! Arthik is fully offline-first. All your transactions and edits are saved locally on your device and automatically sync to the cloud as soon as an internet connection is available.'],
+   'Yes. Everything is saved on your phone and syncs when you are online.'],
   ['op_2', 'Offline & Privacy', 'What happens to unsynced data if I log out?',
-   'If you have unsynced entries, the app warns you before logging out. Unsynced data stays safely queued on your device until you log back into the same account.'],
+   'You get a warning first. Unsaved entries stay on this phone until you log in to the same account again.'],
   ['op_3', 'Offline & Privacy', 'How does App Lock work? Does Arthik store my biometric data?',
-   'No. Arthik uses your device’s native hardware biometric security (Fingerprint / Face Unlock / PIN). Your biometric credentials never leave your device’s secure hardware enclave.'],
+   'It uses your phone’s own fingerprint, face or PIN. Arthik never sees or stores them.'],
   ['op_4', 'Offline & Privacy', 'What happens when I delete my account?',
-   'Deleting your account from the Profile screen permanently deletes all your expenses, categories, and Gullak history from both your device and cloud servers. This action is irreversible.'],
+   'All your expenses, categories and Gullak history are deleted from this phone and the server. This cannot be undone.'],
 ].map(([id, category, question, answer]) => ({ id, category: category as Category, question, answer }));
+
+/** The streak calendar's colours, drawn as dots under that answer. */
+const STREAK_DOTS = [
+  { tone: 'mintGreenDark', text: 'Green: within budget, and saved money' },
+  { tone: 'coralText', text: 'Red: spent more than the budget' },
+  { tone: 'textMuted', text: 'Gray: no budget (Pure Mode, or days not counted)' },
+] as const;
 
 /** Topic filter options: "All" + every category, in the order above (same pill filter as History). */
 const TOPIC_OPTIONS = CATEGORIES.map((c) => ({ id: c === 'All' ? null : c, name: c }));
@@ -248,7 +255,16 @@ export const FaqScreen: React.FC<Props> = () => {
                           <ChevronRotator isOpen={open} color={colors.textSecondary} reduceMotion={reduceMotion} />
                         </PressableOpacity>
                         {open ? (
-                          <Text style={[styles.answer, { color: colors.textSecondary }]}>{item.answer}</Text>
+                          <View>
+                            <Text style={[styles.answer, { color: colors.textSecondary }]}>{item.answer}</Text>
+                            {item.id === 'sr_2' &&
+                              STREAK_DOTS.map((d) => (
+                                <View key={d.tone} style={styles.dotRow}>
+                                  <View style={[styles.dot, { backgroundColor: colors[d.tone] }]} />
+                                  <Text style={[styles.dotText, { color: colors.textSecondary }]}>{d.text}</Text>
+                                </View>
+                              ))}
+                          </View>
                         ) : null}
                       </View>
                     );
@@ -264,6 +280,9 @@ export const FaqScreen: React.FC<Props> = () => {
 };
 
 const styles = StyleSheet.create({
+  dotRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.element, paddingHorizontal: Spacing.surface, paddingBottom: Spacing.element },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  dotText: { flex: 1, fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
   container: { flex: 1 },
   searchBar: {
     flexDirection: 'row',
