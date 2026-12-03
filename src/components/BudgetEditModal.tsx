@@ -609,10 +609,10 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
             {/* Tactile Keypad */}
             <KeypadGrid
               onKeyPress={handleKeyPress}
-              buttonHeight={46}
+              buttonHeight={ControlHeight.standard}
               fontSize={20}
               gap={6}
-              style={{ marginBottom: Spacing.surface }}
+              style={{ marginBottom: Spacing.group }}
             />
 
             {/* Actions: Cancel & Save */}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateVaultLiquidity } from '../src/lib/vaultSpendingGuard';
+import { calculateVaultLiquidity, topUpSuggestions } from '../src/lib/vaultSpendingGuard';
 
 describe('calculateVaultLiquidity (Digital Vault Spending Guard)', () => {
   describe('Pure Mode (Budget Mode Disabled) - SEC-001 amend', () => {
@@ -212,5 +212,17 @@ describe('calculateVaultLiquidity (Digital Vault Spending Guard)', () => {
       expect(res.totalVaultLiquidity).toBe(0);
       expect(res.reason).toBe('Account balance exhausted. Please add money first.');
     });
+  });
+});
+
+describe('SEC-001: amounts offered on the "Not enough balance" sheet', () => {
+  it('are round and always cover what is missing', () => {
+    expect(topUpSuggestions(310)).toEqual([400, 500, 1000]);
+    expect(topUpSuggestions(99.5)).toEqual([100, 500, 1000]);
+    expect(topUpSuggestions(1234)).toEqual([1300, 1500, 2000]);
+  });
+
+  it('never repeat the exact amount, which is already typed', () => {
+    expect(topUpSuggestions(1000)).toEqual([5000, 10000]);
   });
 });

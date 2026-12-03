@@ -40,9 +40,7 @@ describe('Button size ladder: page / sheet buttons are 60', () => {
   });
 
   it('bottom sheets use 60: the spending guard sheet and the welcome-back sheet', () => {
-    const vault = read('src/components/VaultSpendingGuardModal.tsx');
-    expect(vault).toMatch(/primaryButton:\s*\{[\s\S]*?height:\s*ControlHeight\.cta/);
-    expect(vault).toMatch(/cancelButton:\s*\{[\s\S]*?height:\s*ControlHeight\.cta/);
+    expect(appButton(read('src/components/VaultSpendingGuardModal.tsx'), 'label={isEnough')).toMatch(/size="cta"/);
     expect(appButton(read('src/components/WelcomeBackGapModal.tsx'), "label=\"Don't count these days\"")).toMatch(/size="cta"/);
   });
 });
@@ -60,7 +58,7 @@ describe('Button gaps: 12 between buttons, 8 between pills', () => {
   it.each([
     ['src/screens/ExpenseDetailScreen.tsx', 'actionsContainer', 'group'],
     ['src/components/WelcomeBackGapModal.tsx', 'actionsContainer', 'group'],
-    ['src/components/VaultSpendingGuardModal.tsx', 'actionsContainer', 'group'],
+    ['src/components/VaultSpendingGuardModal.tsx', 'chipsRow', 'element'],
     ['src/components/ui/AppAlertModal.tsx', 'actionsColumn', 'group'],
     ['src/components/profile/PauseBudgetModal.tsx', 'modalActions', 'group'],
     ['src/components/PeriodRenewalModal.tsx', 'actionButtonsWrap', 'group'],
@@ -83,8 +81,7 @@ describe('Button gaps: 12 between buttons, 8 between pills', () => {
 
 describe('Button size ladder: small pill actions are 36', () => {
   it.each([
-    ['src/screens/SavingsScreen.styles.ts', 'heroChangeBtn'],
-    ['src/screens/SavingsScreen.styles.ts', 'seeMoreBtn'],
+    ['src/screens/SavingsScreen.styles.ts', 'budgetChangeBtn'],
     ['src/screens/HistoryScreen.styles.ts', 'seeMoreBtn'],
     ['src/screens/ProfileScreen.styles.ts', 'editProfileBtn'],
     ['src/screens/ExpenseFormScreen.styles.ts', 'createCategoryBtn'],

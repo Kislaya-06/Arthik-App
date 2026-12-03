@@ -95,3 +95,9 @@ export function calculateVaultLiquidity(params: VaultLiquidityParams): VaultLiqu
       : undefined,
   };
 }
+
+/** Up to three round amounts above the missing money, for the "Not enough balance" chips. */
+export function topUpSuggestions(shortfall: number): number[] {
+  const rounded = [100, 500, 1000, 5000, 10000].map((step) => Math.ceil(shortfall / step) * step);
+  return [...new Set(rounded)].filter((n) => n > shortfall).slice(0, 3);
+}

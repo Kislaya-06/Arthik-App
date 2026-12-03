@@ -283,7 +283,7 @@ queued before the request, removed when the server confirms.
 ## 10. Screens, components, hooks
 
 **Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, category pills, filter sheet `history/HistoryFilterSheet` + `lib/historyFilters.ts`, month jump `history/HistoryMonthSheet` and the result total (`lib/historyRows.ts`), swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
-`SavingsScreen` (Gullak + budget "Change", scheduled changes, streak, history), `InsightsScreen` + `insights/` (`PeriodNavigator`,
+`SavingsScreen` (Gullak card, budget line with "Change", scheduled changes, streak, history that loads on scroll), `InsightsScreen` + `insights/` (`PeriodNavigator`,
 `periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `highlightTiles`, `InsightBreakdownCard`, `SpendCalendarCard`, `CategoryPills`, `YearStory`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
 `ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
 `CategoryDetailScreen`, `ManageCategoriesScreen`, `AddEditCategoryScreen`, `GullakDepositDetailScreen`, `FaqScreen`,
@@ -299,7 +299,7 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 - *Budget / Savings*: `BudgetEditModal`, `CadenceSwitchModal`, `PeriodRenewalModal`, `DepositGullakModal`,
   `StreakCalendarModal`, `StreakFlame`, `VaultSpendingGuardModal`, `MoneyExplainerModal`, `PiggyBankCoinIcon`,
   `SavingsRecordRow`, `GullakDepositRow`,
-  `savings/` (`SavingsHeader`, `SavingsHeroCard`, `ScheduledBudgetNotices`, `SavingsHistorySection`),
+  `savings/` (`SavingsHeader`, `SavingsHeroCard`, `SavingsBudgetRow`, `ScheduledBudgetNotices`, `SavingsHistorySection`),
   `profile/` (`PauseBudgetModal`, `EditProfileModal`, `DeleteAccountModal`).
 - *Split*: `split/` (`SplitExtras`, `MoneyBackExtras`, `MoneyBackSheet`, `SplitDetailCard`, `SettleExpenseSheet`);
   *transfer*: `transfer/` (`TransferExtras`, `TransferDetailCard`).

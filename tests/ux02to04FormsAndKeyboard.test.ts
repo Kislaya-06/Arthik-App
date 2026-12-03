@@ -82,7 +82,9 @@ describe('UX-03: with the keyboard open, the first tap works', () => {
     expect(read('screens/FaqScreen.tsx')).toContain('<BouncyCategoryFilter');
     expect(read('components/BouncyCategoryFilter.tsx')).toContain('keyboardShouldPersistTaps="handled"');
     expect(read('screens/FaqScreen.tsx')).toContain('keyboardDismissMode="on-drag"');
-    expect(read('components/DepositGullakModal.tsx')).toContain('keyboardShouldPersistTaps="handled"');
+    // The deposit sheet scrolls inside BottomSheetModal, which keeps taps when `avoidKeyboard` is on.
+    expect(read('components/DepositGullakModal.tsx')).toMatch(/^\s+avoidKeyboard$/m);
+    expect(read('components/ui/BottomSheetModal.tsx')).toContain('keyboardShouldPersistTaps="handled"');
   });
 
   it('search fields show a Search key and do not auto-correct', () => {

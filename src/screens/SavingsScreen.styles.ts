@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -51,10 +51,8 @@ export const styles = StyleSheet.create({
   // Hero Card
   heroCard: {
     borderRadius: BorderRadius.card,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 18,
-    marginBottom: Spacing.surface,
+    padding: Spacing.block,
+    marginBottom: Spacing.element,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
@@ -63,77 +61,82 @@ export const styles = StyleSheet.create({
   },
   heroTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  heroTitleWrap: {
-    flex: 1,
-    marginRight: Spacing.element,
-    justifyContent: 'center',
-  },
-  heroTitle: {
-    fontSize: FontSize.titleSmall,
-    fontFamily: FontFamily.heading,
-  },
-  heroIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroAmountBlock: {
-    marginTop: 0,
-    marginBottom: Spacing.micro,
-  },
-  heroHelperText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.medium,
-    lineHeight: LineHeight.bodySmall,
-    flex: 1,
-  },
-  heroBudgetRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.group,
   },
-  heroBudgetAmount: {
+  heroAmountBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // Type of the Home card (BrandedHeroCard), in white
+  heroTitle: {
+    fontSize: FontSize.body,
+    fontFamily: FontFamily.semibold,
+    letterSpacing: 0.15,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: Spacing.nano,
+  },
+  heroAmount: {
+    fontSize: 40,
+    lineHeight: 50,
+    letterSpacing: amountTracking(40),
+  },
+  heroIconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  heroColumns: {
+    flexDirection: 'row',
+    gap: Spacing.group,
+    marginTop: Spacing.block,
+    marginBottom: Spacing.block,
+  },
+  heroColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  heroColumnLabel: {
+    fontSize: 13,
+    fontFamily: FontFamily.medium,
+    color: 'rgba(255, 255, 255, 0.85)',
+    marginBottom: 2,
+  },
+  heroColumnAmount: {
+    fontSize: 18,
     fontFamily: FontFamily.semibold,
     color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
   },
-  heroChangeBtn: {
+
+  // The budget line under the Gullak card
+  budgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.group,
+    paddingHorizontal: Spacing.micro,
+    marginBottom: Spacing.surface,
+  },
+  budgetLabel: {
+    flex: 1,
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.medium,
+  },
+  budgetAmount: {
+    fontFamily: FontFamily.semibold,
+  },
+  budgetChangeBtn: {
     height: ControlHeight.compact,
     marginRight: -4, // empty edge of the chevron icon: its tip lines up with the line below
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.micro,
   },
-  heroChangeText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    color: '#FFFFFF',
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  heroStatIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroStatTextWrap: {
-    flex: 1,
-  },
-  heroStatLabel: {
-    fontSize: FontSize.micro,
-    fontFamily: FontFamily.medium,
-    marginBottom: 1,
-  },
-  heroStatValue: {
+  budgetChangeText: {
     fontSize: FontSize.bodySmall,
     fontFamily: FontFamily.semibold,
   },
@@ -163,6 +166,8 @@ export const styles = StyleSheet.create({
 
   // History Section
   historySectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 0,
     marginBottom: Spacing.group,
   },
@@ -200,23 +205,6 @@ export const styles = StyleSheet.create({
   depositCtaBtnText: {
     fontSize: FontSize.body,
     fontFamily: FontFamily.bold,
-  },
-  seeMoreBtn: {
-    height: ControlHeight.compact,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    gap: Spacing.element,
-    paddingHorizontal: Spacing.surface,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    marginTop: 24,
-    marginBottom: Spacing.element,
-  },
-  seeMoreText: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
   },
 
   // History grouped like the Ledger: an uppercase label + total, then the rows in one card

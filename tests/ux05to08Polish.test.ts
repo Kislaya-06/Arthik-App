@@ -25,7 +25,6 @@ describe('UX-06: full-screen backdrops are skipped by the screen reader', () => 
   const HIDDEN = 'accessible={false} importantForAccessibility="no"';
   it.each([
     ['components/CadenceSwitchModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
-    ['components/VaultSpendingGuardModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
     ['components/PeriodRenewalModal.tsx', `<Pressable style={StyleSheet.absoluteFill} onPress={onClose} ${HIDDEN} />`],
     ['components/CustomDatePickerModal.tsx', `<Pressable style={styles.backdrop} onPress={onClose} ${HIDDEN} />`],
     ['components/ui/BottomSheetModal.tsx', `<PressableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} ${HIDDEN} />`],

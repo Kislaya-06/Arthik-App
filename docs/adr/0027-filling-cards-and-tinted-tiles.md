@@ -3,6 +3,7 @@
 - Status: Active (owner-approved 2026-12-02)
 - Amended 2026-12-03 (point 10): the top card is bright coral again, and Dark / AMOLED tiles are plain cards
 - Amended 2026-12-03 (point 11): only Insights cards fill; the Savings allowance card and the Add Transaction bar are gone
+- Amended 2026-12-03 (point 15): the Savings budget line moved under the Gullak card; calmer history; plain Deposit sheet
 - Amends: ADR 0026 point 9
 - Code: `src/components/ui/FillSurface.tsx`, `src/lib/fillEdge.ts`, `src/components/InsightTile.tsx`,
   `src/lib/insights/spendCalendar.ts`, `src/components/BudgetLeftText.tsx`, `tint*` in `src/config/theme.ts`;
@@ -46,7 +47,7 @@ the state of the money to be clear before any text is read, and was ready to dro
    more colour in every theme. Rejected: bright pastel tiles everywhere (too much light on AMOLED, every card asks for attention).
 11. **Fills only on Insights** (owner request 2026-12-03). The Savings allowance card repeated Home (left, spent, budget, what
     rolls over tonight), and its switch was the Smart Budget switch of Profile, so the card is gone. The one thing people came
-    for, "Change", is a text link beside the budget amount inside the Gullak card. Budget changes that start tomorrow keep their
+    for, "Change", is a text link beside the budget amount (inside the Gullak card at first, under it since point 15). Budget changes that start tomorrow keep their
     notice with a cancel button (`ScheduledBudgetNotices`), drawn only when something is scheduled.
     On Add Transaction the coral bar was a third bright block between the amount and the form and looked like a button. It is now
     one centred line under the amount (`BudgetLeftText`): "₹110 left today", or "₹50 over today's budget" in `coralText`. It is
@@ -67,6 +68,17 @@ the state of the money to be clear before any text is read, and was ready to dro
     Insights drew about 60 frames a second while nobody touched them. Both now play once when the screen opens and are still after
     6 seconds, then again when the screen or the app comes back. Measured on the emulator after the change: 0 frames in 5 idle
     seconds on Home, History and Insights. Savings still draws frames for the streak flame, which is content, not background.
+15. **Calmer Savings** (owner-approved 2026-12-03). The Gullak card said too much: total, budget, "Change", best streak, days
+    saved and the button. It now has the total, what came in this month and Deposit. The
+    first version (32px amount, one grey line) looked empty and unlike Home, so the card took the Home card's type and layout:
+    40px amount, two columns ("Saved in Dec", "Deposited in Dec", the `INS-002` numbers) and a large piggy where Home has its ring. The budget and "Change" are one plain
+    line under it (`SavingsBudgetRow`), and the best streak is in the Streak Calendar only.
+    Most history rows were red "Over budget", although income had paid for them. A day over budget is now a grey "₹0 Saved", and
+    red means one thing: Gullak money was used ("-₹31 From Gullak"), read from the money waterfall (`GUL-008`). Every row has an
+    icon, and older groups load on scroll instead of with "See More".
+    The Deposit sheet was a full violet popup unlike every other sheet. It is now a `BottomSheetModal` with a violet badge only.
+    The owner had turned down a softer violet before and approved this change by name; the card and the Budget edit popup keep
+    the vivid violet.
 
 ## Consequences
 

@@ -65,6 +65,7 @@
         "version": "2.1.0",
         "title": "Insights at a Glance",
         "highlights": [
+          "Simpler Savings: the Gullak card matches the Home card and shows what you saved and deposited this month, history is red only when money left your Gullak and loads as you scroll, and the deposit and Not enough balance sheets are cleaner with bigger keys",
           "Steadier screen: after a slow moment, popups, switches, rings and swiped rows no longer vanish or show an old state. Small screens fit better, and Paid via shows above the keypad",
           "Adding is clearer: the note sits under the amount and Save says what is missing. A detail page says where the money came from in one line and shows other entries with the same name",
           "Calmer Home: a one-line greeting, a matching Pure Mode card, and no zero rows in details",
@@ -75,7 +76,7 @@
           "Clearer Insights and Home: the safe daily amount now counts your budget only, and it says so when you are over budget. Largest purchase shows its name, and Home says what is left so far while Insights says what is left for the full week or month",
           "History filters: the new button next to search finds entries by type, amount, date and how you paid",
           "Slide to confirm: Gullak deposits, money paid back and budget type changes now need a slide, so a stray tap cannot move money",
-          "Insights at a glance: a bright coral top card fills up as you use your budget, tiles show one key number each in clear colours, and the Monthly tab has a new calendar that shows your costliest days. Add Transaction shows how much budget is left while you type, and Savings is shorter: your budget and Change are now inside the Gullak card",
+          "Insights at a glance: a bright coral top card fills up as you use your budget, tiles show one key number each in clear colours, and the Monthly tab has a new calendar that shows your costliest days. Add Transaction shows how much budget is left while you type, and Savings is shorter",
           "Richer colours in Dark and AMOLED: tiles and cards are easier to tell apart, and the background comes to rest after 6 seconds to save battery",
           "Smoother delete in History: after a swipe, Delete now fills the row with red, slides it out and folds it away, with a 5-second Undo bar instead of a popup. Popups and sheets also open without any bounce",
           "Cleaner, easier look: stronger grey text, shorter labels, new icons (a dark icon on a soft colour, with the category shown on every entry), and simpler Home, Savings, History and Insights screens in Light, Dark and AMOLED. The Home card now shows what is left, spent and your budget once each",

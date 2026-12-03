@@ -21,9 +21,9 @@ const dep = (date: string, amount: number) => ({
 });
 
 describe('savingsRowValue (one source for the row amount and the group total)', () => {
-  it('daily rows: saved, over budget, exact budget, untracked', () => {
+  it('daily rows: saved, over budget (nothing saved), exact budget, untracked', () => {
     expect(savingsRowValue(day('2026-11-19', 250, 0, 250, 'saved'))).toEqual({ kind: 'saved', amount: 250 });
-    expect(savingsRowValue(day('2026-11-18', 0, 300, 250, 'missed'))).toEqual({ kind: 'over', amount: 50 });
+    expect(savingsRowValue(day('2026-11-18', 0, 300, 250, 'missed'))).toEqual({ kind: 'over', amount: 0 });
     expect(savingsRowValue(day('2026-11-17', 0, 250, 250, 'even'))).toEqual({ kind: 'even', amount: 0 });
     expect(savingsRowValue(day('2026-11-16', 0, 40, 0, 'unknown'))).toEqual({ kind: 'unknown', amount: 0 });
   });
@@ -32,8 +32,31 @@ describe('savingsRowValue (one source for the row amount and the group total)', 
     expect(savingsRowValue(dep('2026-11-18', 500))).toEqual({ kind: 'deposit', amount: 500 });
     const period = (p: any) => ({ id: 'p', date: '2026-10-31', period: p });
     expect(savingsRowValue(period({ status: 'saved', amountSaved: 900, spentAmount: 100, budgetAmount: 1000 }))).toEqual({ kind: 'saved', amount: 900 });
-    expect(savingsRowValue(period({ status: 'missed', amountSaved: 0, spentAmount: 1200, budgetAmount: 1000 }))).toEqual({ kind: 'over', amount: 200 });
+    expect(savingsRowValue(period({ status: 'missed', amountSaved: 0, spentAmount: 1200, budgetAmount: 1000 }))).toEqual({ kind: 'over', amount: 0 });
     expect(savingsRowValue(period({ status: 'even', amountSaved: 0, spentAmount: 1000, budgetAmount: 1000 }))).toEqual({ kind: 'even', amount: 0 });
+  });
+});
+
+describe('GUL-008: a row is red only when Gullak money was used', () => {
+  const over = day('2026-11-18', 0, 300, 250, 'missed');
+  it('₹50 over, ₹20 of it paid from income: the row shows the ₹30 that left Gullak', () => {
+    expect(savingsRowValue({ ...over, gullakDrawn: 30 })).toEqual({ kind: 'drawn', amount: 30 });
+  });
+  it('over budget but income paid all of it: nothing saved, nothing taken', () => {
+    expect(savingsRowValue({ ...over, gullakDrawn: 0 })).toEqual({ kind: 'over', amount: 0 });
+  });
+  it('a day without a budget that used Gullak says so too', () => {
+    expect(savingsRowValue({ ...day('2026-11-16', 0, 40, 0, 'unknown'), gullakDrawn: 40 })).toEqual({ kind: 'drawn', amount: 40 });
+  });
+  it('a finished week that used Gullak', () => {
+    const period: any = { status: 'missed', amountSaved: 0, spentAmount: 1200, budgetAmount: 1000 };
+    expect(savingsRowValue({ period, gullakDrawn: 120 })).toEqual({ kind: 'drawn', amount: 120 });
+  });
+  it('the group total counts what left Gullak, not the overspend', () => {
+    const [g] = groupSavingsHistory(
+      [{ ...over, gullakDrawn: 30 }, day('2026-11-17', 0, 400, 250, 'missed'), day('2026-11-16', 100, 150, 250, 'saved')], 'week', TODAY
+    );
+    expect(g).toMatchObject({ savedTotal: 100, drawnTotal: 30 });
   });
 });
 
@@ -54,12 +77,12 @@ describe('groupSavingsHistory', () => {
     expect(groups[0].items.map((i) => i.id)).toEqual(['daily_2026-11-19', 'dep_2026-11-18', 'daily_2026-11-17']);
   });
 
-  it('group totals add up exactly what the rows show (saved + deposits, and overspend separately)', () => {
+  it('group totals add up exactly what the rows show (saved + deposits; a day over budget adds nothing)', () => {
     const [thisWeek, lastWeek] = groupSavingsHistory(items, 'week', TODAY);
     expect(thisWeek.savedTotal).toBe(750);
-    expect(thisWeek.overTotal).toBe(50);
+    expect(thisWeek.drawnTotal).toBe(0);
     expect(lastWeek.savedTotal).toBe(350);
-    expect(lastWeek.overTotal).toBe(0);
+    expect(lastWeek.drawnTotal).toBe(0);
   });
 
   it('months: this month, then month names (year only when it is not this year)', () => {
@@ -81,7 +104,7 @@ describe('groupSavingsHistory', () => {
   });
 });
 
-describe('pageSavingsGroups ("See More" never cuts a week in half)', () => {
+describe('pageSavingsGroups (more rows never cut a week in half)', () => {
   const g = (n: number) => ({ items: Array.from({ length: n }) });
   it('shows whole groups until the target is reached', () => {
     const groups = [g(4), g(7), g(7), g(7)];
@@ -98,11 +121,11 @@ describe('pageSavingsGroups ("See More" never cuts a week in half)', () => {
 });
 
 describe('groupTotalText (same look as the History day headers)', () => {
-  it('saved only, over only, both, nothing', () => {
-    expect(groupTotalText({ savedTotal: 1750, overTotal: 0 })).toEqual({ text: '+₹1,750', tone: 'income' });
-    expect(groupTotalText({ savedTotal: 0, overTotal: 120 })).toEqual({ text: '−₹120', tone: 'expense' });
-    expect(groupTotalText({ savedTotal: 500, overTotal: 50.5 })).toEqual({ text: '−₹50.50   +₹500', tone: 'mixed' });
-    expect(groupTotalText({ savedTotal: 0, overTotal: 0 })).toEqual({ text: '₹0', tone: 'zero' });
+  it('saved only, taken only, both, nothing', () => {
+    expect(groupTotalText({ savedTotal: 1750, drawnTotal: 0 })).toEqual({ text: '+₹1,750', tone: 'income' });
+    expect(groupTotalText({ savedTotal: 0, drawnTotal: 120 })).toEqual({ text: '−₹120', tone: 'expense' });
+    expect(groupTotalText({ savedTotal: 500, drawnTotal: 50.5 })).toEqual({ text: '−₹50.50   +₹500', tone: 'mixed' });
+    expect(groupTotalText({ savedTotal: 0, drawnTotal: 0 })).toEqual({ text: '₹0', tone: 'zero' });
   });
 });
 

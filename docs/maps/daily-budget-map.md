@@ -336,7 +336,7 @@ graph TD
    - Budget threshold alert preferences, evening rollover nudges, and notification status sync.
    - Inbox is shown in date sections (TODAY / YESTERDAY / THIS WEEK / THIS MONTH / month names), one card each (`src/lib/notificationGroups.ts`).
 7a. **`src/components/savings/SavingsHistorySection.tsx` + `SavingsRecordRow.tsx`**:
-   - Savings history grouped by week (daily budget) or month (weekly / monthly), with each group's total in its header. Row amounts and group totals both come from `savingsRowValue` (`src/lib/savingsHistoryGroups.ts`); display only, no new money math.
+   - Savings history grouped by week (daily budget) or month (weekly / monthly), with each group's total in its header. Row amounts and group totals both come from `savingsRowValue` (`src/lib/savingsHistoryGroups.ts`); display only, no new money math. "From Gullak" amounts come from the money waterfall (`GUL-008`): `byDate[date].gullakDrawn` for a day, `overspendFundingBetweenDates(...).coveredByGullak` for a period; a day inside a listed period shows none, so nothing counts twice. "Saved in Dec" and "Deposited in Dec" on the Gullak card are `autoSaved` and `manualDeposits` of `computeMonthlyGullakSavings(...)` (`INS-002`).
 8. **`src/screens/GullakDepositDetailScreen.tsx`**:
    - Manual Gullak deposits history, external inflow attribution, and deposit removal.
 9. **`src/screens/ExpenseDetailScreen.tsx`**:

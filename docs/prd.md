@@ -89,10 +89,10 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 
 | Feature | Detail |
 |---|---|
-| Gullak balance | Total accumulated savings headline with PiggyBank badge. |
-| Budget & Change | The running budget amount (daily / weekly / monthly) with a "Change" link, inside the Gullak card. What is left and spent is on Home. |
-| Scheduled change notice | Shown under the Gullak card only when a budget change starts tomorrow: target amount and 1-tap cancel. |
-| Savings timeline | Past saved days, weekly / monthly periods and manual deposits, grouped by week (daily budget) or month (weekly / monthly) with each group's total. |
+| Gullak balance | Total saved, unspent budget saved and money deposited this month, and the Deposit button. |
+| Budget & Change | The running budget amount (daily / weekly / monthly) with a "Change" link, as one line under the Gullak card. What is left and spent is on Home. |
+| Scheduled change notice | Shown under the budget line only when a budget change starts tomorrow: target amount and 1-tap cancel. |
+| Savings timeline | Past saved days, weekly / monthly periods and manual deposits, grouped by week (daily budget) or month (weekly / monthly) with each group's total. Older groups load on scroll. Over-budget days are grey "₹0 Saved"; red only when Gullak money was used. |
 | Filter | All / This Week / This Month / Deposits. |
 | Streak Calendar | Visual calendar (StreakCalendarModal) showing saved/missed/neutral days and monthly matrices. |
 | Deposit management | Add and remove manual Gullak deposits. |

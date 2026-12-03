@@ -105,9 +105,9 @@ describe('OPT-43: one reduce-motion source', () => {
 });
 
 describe('OPT-44: haptics follow the map', () => {
-  it('Vault guard: pills and chips are selection ticks, only the keypad key keeps its impact', () => {
+  it('Vault guard: amount chips are selection ticks (the Cash | UPI switch has its own), only the keypad key keeps its impact', () => {
     const src = read('src/components/VaultSpendingGuardModal.tsx');
-    expect((src.match(/Haptics\.selectionAsync\(\)/g) ?? []).length).toBe(3);
+    expect((src.match(/Haptics\.selectionAsync\(\)/g) ?? []).length).toBe(1);
     expect((src.match(/Haptics\.impactAsync/g) ?? []).length).toBe(1);
     expect(src).toMatch(/handleKeyPress[\s\S]{0,120}impactAsync\(Haptics\.ImpactFeedbackStyle\.Light\)\.catch/);
   });

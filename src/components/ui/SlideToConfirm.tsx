@@ -25,10 +25,6 @@ export interface SlideToConfirmProps {
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
   loading?: boolean;
-  /** Colours for a coloured sheet. Default: mint track, navy text, white thumb. */
-  trackColor?: string;
-  labelColor?: string;
-  thumbIconColor?: string;
 }
 
 const THUMB = 48;
@@ -45,13 +41,10 @@ export const SlideToConfirm: React.FC<SlideToConfirmProps> = ({
   onConfirm,
   disabled = false,
   loading = false,
-  trackColor,
-  labelColor,
-  thumbIconColor,
 }) => {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
-  const text = labelColor ?? colors.forestGreen;
+  const text = colors.forestGreen;
   const x = useSharedValue(0);
   const startX = useSharedValue(0);
   const travel = useSharedValue(1);
@@ -141,7 +134,7 @@ export const SlideToConfirm: React.FC<SlideToConfirmProps> = ({
           onAccessibilityAction={() => {
             if (!blocked) void confirm();
           }}
-          style={[styles.track, { backgroundColor: trackColor ?? colors.mintGreen, opacity: disabled ? 0.5 : 1 }]}
+          style={[styles.track, { backgroundColor: colors.mintGreen, opacity: disabled ? 0.5 : 1 }]}
         >
           <Animated.View style={[styles.labelBox, labelStyle]}>
             <Text style={[styles.label, { color: text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -155,9 +148,9 @@ export const SlideToConfirm: React.FC<SlideToConfirmProps> = ({
           </Animated.View>
           <Animated.View style={[styles.thumb, { backgroundColor: colors.white }, thumbStyle]}>
             {loading || confirmed ? (
-              <ActivityIndicator size="small" color={thumbIconColor ?? colors.forestGreen} />
+              <ActivityIndicator size="small" color={text} />
             ) : (
-              <ArrowRight size={22} strokeWidth={2.4} color={thumbIconColor ?? colors.forestGreen} />
+              <ArrowRight size={22} strokeWidth={2.4} color={text} />
             )}
           </Animated.View>
         </View>

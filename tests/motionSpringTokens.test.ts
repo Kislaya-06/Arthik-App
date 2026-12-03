@@ -52,10 +52,10 @@ describe('Finding 05 Invariant: Zero Loose Underdamped Spring Drift in Modals', 
     expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
   });
 
-  it('VaultSpendingGuardModal uses Motion.springs.sheet without hardcoded tension: 70', () => {
+  it('VaultSpendingGuardModal uses the shared BottomSheetModal, so it has no motion of its own', () => {
     const src = readComponent('src/components/VaultSpendingGuardModal.tsx');
-    expect(src).not.toContain('tension: 70');
-    expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
+    expect(src).toContain('<BottomSheetModal');
+    expect(src).not.toContain('Animated');
   });
 
   it('BudgetEditModal uses Motion.springs.sheet without hardcoded tension: 70', () => {

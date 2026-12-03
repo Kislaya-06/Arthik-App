@@ -24,7 +24,7 @@ When filtering transactions on `HistoryScreen`, switching category pills (`Bounc
 
 ### 2. SectionList Virtualization Tuning & Progressive Section Pagination with 'See More' (`HistoryScreen`)
 - **Incremental Progressive Section Pagination (4 Days)**: Capped initial mount on "All" or any category filter to the first 4 active date sections (~4–8 transactions), eliminating Main UI thread view inflation stalls (~80–120ms).
-- **Explicit 'See More' Button Flow**: Replaced automatic `onEndReached` streaming with an explicit "See More" button (matching the `SavingsScreen` pattern). When tapped, the next 4 days of transactions load with haptic feedback, preventing background view inflation from interrupting category pill spring transitions.
+- **Explicit 'See More' Button Flow**: Replaced automatic `onEndReached` streaming with an explicit "See More" button (the `SavingsScreen` pattern at that time; Savings history loads on scroll since 2026-12-03, ADR 0027 point 15). When tapped, the next 4 days of transactions load with haptic feedback, preventing background view inflation from interrupting category pill spring transitions.
 - **`startTransition` Decoupling**: Wrapped filter state updates in `React.startTransition` so list reconciliation yields to Reanimated's UI-thread spring.
 - Preserved pinned virtualization parameters: `initialNumToRender={12}`, `maxToRenderPerBatch={10}`, and `windowSize={21}`.
 - Memoized item row callbacks (`handlePress`) in `TransactionRowItem` and `GullakRowItem` preventing row re-renders.

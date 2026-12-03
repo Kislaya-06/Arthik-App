@@ -114,7 +114,6 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
     showVaultGuard,
     setShowVaultGuard,
     vaultLiquidity,
-    isBudgetModeEnabled,
     backdatedSpendingNotice,
     shortfallAmount,
     editShortfall,
@@ -788,14 +787,9 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
         <VaultSpendingGuardModal
           visible={showVaultGuard}
           onClose={() => setShowVaultGuard(false)}
-          expenseAmount={editShortfall || (shortfallAmount > 0 ? shortfallAmount : evaluatedAmount)}
+          shortfall={editShortfall || (shortfallAmount > 0 ? shortfallAmount : evaluatedAmount)}
+          available={editShortfall ? undefined : vaultLiquidity.totalVaultLiquidity}
           onAddMoneyAndSave={handleSaveWithIncome}
-          onAddIncomeFirst={() => {
-            setShowVaultGuard(false);
-            onTypeChange('income');
-          }}
-          isBudgetMode={isBudgetModeEnabled}
-          totalVaultLiquidity={editShortfall ? 0 : vaultLiquidity.totalVaultLiquidity}
         />
 
       </ScrollView>
