@@ -52,7 +52,8 @@ describe('OPT-42: large text safety on fixed-size shapes', () => {
 
   const capped: Array<[string, number]> = [
     ['src/components/ui/StatusBadge.tsx', 1],
-    ['src/components/ui/SegmentedControl.tsx', 2],
+    // Badge only: the labels use the smaller of this cap and what fits their slot (segmentedLabelFit).
+    ['src/components/ui/SegmentedControl.tsx', 1],
     ['src/components/BouncyCategoryFilter.tsx', 3],
     ['src/components/KeyButton.tsx', 1],
     ['src/components/StreakCalendarModal.tsx', 2],

@@ -28,6 +28,7 @@
  *
  * No React / React Native imports: deterministic and unit-testable.
  */
+import { FIXED_SHAPE_MAX_FONT_SCALE } from './fontScale';
 
 export interface PillSpring {
   stiffness: number;
@@ -343,3 +344,16 @@ export function isOpaqueColor(color: string | undefined | null): boolean {
 
 /** Shadow under the moving pill. Same look as Android elevation 2, drawn behind (never above) the fill. */
 export const PILL_BOX_SHADOW = '0px 2px 2px 0px rgba(0, 0, 0, 0.14), 0px 1px 5px 0px rgba(0, 0, 0, 0.12)';
+
+/**
+ * One text size for every label of a control: the wanted size, smaller only when the longest label does not fit its
+ * slot (narrow phone). `maxScale` is how much the system font may still grow it. Never use `adjustsFontSizeToFit` here:
+ * on Android it loses a few pixels on every step of its search, so a 14px label that fits came out at about 12px.
+ * Widths are a close upper estimate for Quicksand 600 (capitals 0.7em, the rest 0.56em).
+ */
+export function segmentedLabelFit(labels: readonly string[], size: number, room: number): { size: number; maxScale: number } {
+  const ems = Math.max(...labels.map((l) => [...l].reduce((sum, ch) => sum + (/[A-Z]/.test(ch) ? 0.7 : 0.56), 0)));
+  if (room <= 0 || ems <= 0) return { size, maxScale: FIXED_SHAPE_MAX_FONT_SCALE };
+  const fits = room / ems;
+  return { size: Math.max(11, Math.min(size, fits)), maxScale: Math.min(FIXED_SHAPE_MAX_FONT_SCALE, Math.max(1, fits / size)) };
+}

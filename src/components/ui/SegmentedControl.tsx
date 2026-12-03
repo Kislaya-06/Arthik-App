@@ -28,6 +28,7 @@ import {
   capWidthFor,
   edgeSpringsFor,
   inactiveLabelOpacity,
+  segmentedLabelFit,
   isOpaqueColor,
   labelActiveProgress,
   optionWidthFor,
@@ -43,7 +44,7 @@ import {
   setPendingSelection,
 } from '../../lib/selectionCommitFence';
 import { useRestKey } from '../../hooks/useRestKey';
-import { BorderRadius, FontSize, FontFamily, LineHeight, Spacing, ControlHeight, Motion } from '../../config/theme';
+import { BorderRadius, FontFamily, LineHeight, Spacing, ControlHeight, Motion } from '../../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../../lib/fontScale';
 
 /**
@@ -96,7 +97,8 @@ interface OptionItemProps {
   onPress: () => void;
   activeColor: string;
   inactiveColor: string;
-  fontSize?: number;
+  fontSize: number;
+  labelMaxScale: number;
   iconSize?: number;
   index?: number;
   totalOptions?: number;
@@ -118,6 +120,7 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
   activeColor,
   inactiveColor,
   fontSize,
+  labelMaxScale,
   iconSize = 16,
   index = 0,
   totalOptions = 1,
@@ -153,17 +156,14 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
     <Text
         key="text"
         numberOfLines={1}
-        // A narrow phone shrinks a long name ("This Month") instead of cutting it.
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+        maxFontSizeMultiplier={Math.min(FIXED_SHAPE_MAX_FONT_SCALE, labelMaxScale)}
         style={[
           styles.optionLabel,
           {
             color,
             fontFamily: FontFamily.semibold,
             marginLeft: IconComponent ? 6 : 0,
-            ...(fontSize ? { fontSize, lineHeight: fontSize + 4 } : {}),
+            fontSize,
           },
         ]}
       >
@@ -374,7 +374,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
   inactiveTextColor,
   backgroundColor,
   borderColor,
-  fontSize,
+  fontSize = 15,
   iconSize,
   testID,
   commitOnSettle = false,
@@ -422,6 +422,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
 
   const trackInset = Spacing.micro;
   const optionWidth = optionWidthFor(containerWidth, normalizedOptions.length, trackInset);
+  const iconRoom = normalizedOptions.some((o) => o.icon) ? (iconSize ?? 16) + 6 : 0;
+  const labelFit = segmentedLabelFit(normalizedOptions.map((o) => o.label), fontSize, optionWidth - iconRoom);
 
   const snapTo = useCallback((targetIndex: number, optWidth: number) => {
     cancelAnimation(pillLeft);
@@ -682,7 +684,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = React.memo(({
             onPress={() => handleSelect(option.key, idx)}
             activeColor={resolvedActiveText}
             inactiveColor={resolvedInactiveText}
-            fontSize={fontSize}
+            fontSize={labelFit.size}
+            labelMaxScale={labelFit.maxScale}
             iconSize={iconSize}
             index={idx}
             totalOptions={normalizedOptions.length}
@@ -752,7 +755,6 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   optionLabel: {
-    fontSize: FontSize.bodySmall,
     lineHeight: LineHeight.bodySmall,
     textAlign: 'center',
     includeFontPadding: false,

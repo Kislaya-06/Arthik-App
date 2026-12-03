@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
+import { segmentedLabelFit } from '../src/lib/segmentedMotion';
 
 vi.mock('react', async () => {
   const actual = await vi.importActual<any>('react');
@@ -440,5 +442,25 @@ describe('SegmentedControl touch fence (deferred selection can never be read sta
     el.props.children[1].props.children[1].props.onPress();
     expect(onChange).toHaveBeenCalledWith('UPI');
     expect(fence.hasPendingSelection()).toBe(false);
+  });
+});
+
+describe('segmentedLabelFit: one readable size for all labels', () => {
+  const home = ['All', 'Daily', 'Weekly', 'Monthly'];
+  it('keeps the full size when the longest label fits (Home at 411dp and 320dp)', () => {
+    expect(segmentedLabelFit(home, 15, 88).size).toBe(15);
+    expect(segmentedLabelFit(home, 15, 65).size).toBe(15);
+  });
+  it('shrinks all labels together only when the longest does not fit, never under 11', () => {
+    const narrow = segmentedLabelFit(['All', 'This Week', 'This Month'], 15, 65);
+    expect(narrow.size).toBeLessThan(12);
+    expect(narrow.maxScale).toBe(1);
+    expect(segmentedLabelFit(['A very long option name'], 15, 40).size).toBe(11);
+  });
+  it('before the first layout it uses the wanted size', () => {
+    expect(segmentedLabelFit(home, 15, 0).size).toBe(15);
+  });
+  it('never uses adjustsFontSizeToFit (it shrinks text that fits on Android)', () => {
+    expect(readFileSync('src/components/ui/SegmentedControl.tsx', 'utf8')).not.toMatch(/^\s*adjustsFontSizeToFit/m);
   });
 });

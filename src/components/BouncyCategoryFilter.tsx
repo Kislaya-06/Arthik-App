@@ -21,7 +21,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../store/themeStore';
-import { Spacing, BorderRadius, FontFamily, FontSize, ControlHeight, ThemeColors, Motion } from '../config/theme';
+import { Spacing, BorderRadius, FontFamily, ControlHeight, ThemeColors, Motion } from '../config/theme';
 import { FIXED_SHAPE_MAX_FONT_SCALE } from '../lib/fontScale';
 import {
   PILL_BOX_SHADOW,
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   label: {
-    fontSize: FontSize.bodySmall,
+    fontSize: 15, // same as SegmentedControl
     includeFontPadding: false,
   },
 });
