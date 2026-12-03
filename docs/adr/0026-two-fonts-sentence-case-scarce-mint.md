@@ -36,4 +36,4 @@ the Light greys were about 3:1 on white.
 
 - Ships by OTA: the fonts are TTF assets loaded with `useFonts`; no native code changed.
 - `RollingText` supports only Quicksand, because its glyph widths are stored in `fontMetrics.ts`.
-- The Save buttons of money back keep their dot ("Save as Income · ₹…"): canonical rule `SPL-005` fixes that text.
+- The Save buttons of money back first kept their dot. Since 3 Dec 2026 they read "Save ₹X as income" and "Settle ₹X with <person>" (owner decision, `SPL-005`).

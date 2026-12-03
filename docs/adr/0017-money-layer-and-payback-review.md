@@ -21,7 +21,7 @@ Accepted (20 October 2026). Canonical rules: `BUD-009`, `MNY-001`, `SPL-005` (po
    - Replaced duplicate filter loops across weekly, monthly, yearly insights, and `SavingsScreen`.
 3. **Friend's Payback Review Resolution (`SPL-005 point 5`)**:
    - In `ReviewSheet.tsx`, `settleWith` explicitly passes `{ clearNeedsCategory: true }` to `classifyEvent`, preventing the prompt from reappearing.
-   - The primary footer button indicates action state with `"Saving <Person>'s payback · ₹X"`.
+   - The primary footer button indicates action state with `"Saving <Person>'s payback, ₹X"`.
    - In `src/store/expense/moneyBack.ts`, `convertIncomeToMoneyBack` triggers `finishLinkedAutoLogReview` to cleanly reconcile and dismiss any pending review event when settling via transaction details or notifications.
 
 ## Consequences

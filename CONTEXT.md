@@ -138,7 +138,7 @@ A row (`transaction_class = 'recovery'`) for money that came back for expenses a
 - *_Avoid_*: Repayment income, Reimbursement
 
 **Pure Deficit Auto-Balance**:
-The automatic real-income balancing transaction created when a user switches from Pure Mode to Budget Mode while in deficit (`R = computeTotalAccountRemaining(st, expenses) < 0`, canonical rule `PUR-001`). Creates exactly one income row for $D = \text{round2}(-R)$ with note `Auto-balance (Pure Mode deficit)`, backdated to the earliest expense causing Gullak draw $\ge D$. Excluded from the Home budget chip `periodIncome` but fully counted in all-time inflows and the money waterfall.
+The automatic real-income balancing transaction created when a user switches from Pure Mode to Budget Mode while in deficit (`R = computeTotalAccountRemaining(st, expenses) < 0`, canonical rule `PUR-001`). Creates exactly one income row for $D = \text{round2}(-R)$ with note `Balance added for Budget Mode` (older rows: `Auto-balance (Pure Mode deficit)`), backdated to the earliest expense causing Gullak draw $\ge D$. Excluded from the Home budget chip `periodIncome` but fully counted in all-time inflows and the money waterfall.
 - *Code location*: `src/store/dailyBudget/planActions.ts` (`balancePureDeficitIfNeeded`, `balancePureDeficit`), `src/store/dailyBudget/deficitCheck.ts` (cold-start marker: runs once, only on server-fresh expenses, before the new day's allowance), `src/lib/transactionUtils.ts` (`PURE_DEFICIT_NOTE`), `src/lib/homeCalculations.ts` (`calculatePeriodSummary`)
 - *_Avoid_*: Fake Income, Deficit Penalty, Balance Reset
 
