@@ -74,12 +74,12 @@ describe('budgetModeUtils (pure helpers)', () => {
 
     it('returns tomorrow label for next day change', () => {
       // 2026-10-02 is Friday
-      expect(formatEffectiveFrom('2026-10-02', '2026-10-01', 'daily')).toBe('Takes effect tomorrow (Fri, 2 Oct)');
+      expect(formatEffectiveFrom('2026-10-02', '2026-10-01', 'daily')).toBe('Takes effect tomorrow, Fri 2 Oct');
     });
 
     it('returns next Monday copy for weekly amount changes', () => {
       // 2026-10-05 is Monday
-      expect(formatEffectiveFrom('2026-10-05', '2026-10-01', 'weekly')).toBe('Takes effect next Monday (5 Oct)');
+      expect(formatEffectiveFrom('2026-10-05', '2026-10-01', 'weekly')).toBe('Takes effect next Monday, 5 Oct');
     });
 
     it('returns 1st of month copy for monthly amount changes', () => {

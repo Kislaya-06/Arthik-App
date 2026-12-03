@@ -281,7 +281,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       if (balance < 0) {
         Alert.alert(
           'Your balance is below zero',
-          `When Budget Mode starts, we will add the missing amount (${formatCurrency(-balance)} right now) to your income.`,
+          `When Budget Mode starts, we will add the missing amount to your income. Right now it is ${formatCurrency(-balance)}.`,
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Continue', onPress: turnOn },
@@ -305,7 +305,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         if (todaySpent > 0) {
           Alert.alert(
             'Change Daily Budget?',
-            `You have spent ${formatCurrency(todaySpent)} today. Your new daily budget (${formatCurrency(evaluatedAmount)}) will take effect tomorrow at 12:00 AM. Today's budget (${formatCurrency(dailyBudgetAmount)}) remains active.\n\nDo you want to confirm?`,
+            `You have spent ${formatCurrency(todaySpent)} today. Your new daily budget of ${formatCurrency(evaluatedAmount)} will take effect tomorrow at 12:00 AM. Today's budget of ${formatCurrency(dailyBudgetAmount)} stays active.\n\nDo you want to confirm?`,
             [
               { text: 'Cancel', style: 'cancel' },
               {
@@ -330,7 +330,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         if (currentWeekSpent > 0) {
           Alert.alert(
             'Change Weekly Budget?',
-            `You have spent ${formatCurrency(currentWeekSpent)} this week. Your new budget of ${formatCurrency(evaluatedAmount)} will take effect next Monday at 12:00 AM. Your current budget (${formatCurrency(weeklyBudgetAmount)}) stays active until Sunday.\n\nDo you want to confirm?`,
+            `You have spent ${formatCurrency(currentWeekSpent)} this week. Your new budget of ${formatCurrency(evaluatedAmount)} will take effect next Monday at 12:00 AM. Your current budget of ${formatCurrency(weeklyBudgetAmount)} stays active until Sunday.\n\nDo you want to confirm?`,
             [
               { text: 'Cancel', style: 'cancel' },
               {
@@ -355,7 +355,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         if (currentMonthSpent > 0) {
           Alert.alert(
             'Change Monthly Budget?',
-            `You have spent ${formatCurrency(currentMonthSpent)} this month. Your new budget of ${formatCurrency(evaluatedAmount)} will take effect on the 1st of next month at 12:00 AM. Your current budget (${formatCurrency(monthlyBudgetAmount)}) stays active until then.\n\nDo you want to confirm?`,
+            `You have spent ${formatCurrency(currentMonthSpent)} this month. Your new budget of ${formatCurrency(evaluatedAmount)} will take effect on the 1st of next month at 12:00 AM. Your current budget of ${formatCurrency(monthlyBudgetAmount)} stays active until then.\n\nDo you want to confirm?`,
             [
               { text: 'Cancel', style: 'cancel' },
               {
@@ -432,7 +432,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
             <View style={styles.pendingBody}>
               <Text style={[styles.pendingBannerTitle, { color: colors.textPrimary }]}>Scheduled change</Text>
               <Text style={[styles.pendingBannerSubtitle, { color: colors.textSecondary }]}>
-                {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)} (${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)})`}
+                {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)}\n${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)}`}
               </Text>
             </View>
             <PressableOpacity

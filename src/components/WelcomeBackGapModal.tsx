@@ -45,8 +45,8 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
 
   const dateSummary =
     from === to
-      ? format(parseISO(from), 'EEE, d MMM')
-      : `${format(parseISO(from), 'd MMM')} – ${format(parseISO(to), 'd MMM')}`;
+      ? `on ${format(parseISO(from), 'EEE d MMM')}`
+      : `from ${format(parseISO(from), 'd MMM')} to ${format(parseISO(to), 'd MMM')}`;
   const money = `₹${formatAmountWithCommas(String(amount))}`;
 
   const handleSave = () => {
@@ -73,7 +73,7 @@ export const WelcomeBackGapModal: React.FC<WelcomeBackGapModalProps> = ({
         {/* Title & Context */}
         <Text style={[styles.title, { color: colors.textPrimary }]}>Welcome back</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          You had no recorded activity ({dateSummary}).
+          You added nothing {dateSummary}.
         </Text>
 
         {/* Unspent Allowance Card */}

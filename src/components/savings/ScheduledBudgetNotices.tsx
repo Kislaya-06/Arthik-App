@@ -65,8 +65,8 @@ export const ScheduledBudgetNotices: React.FC<ScheduledBudgetNoticesProps> = Rea
         <Notice
           title={
             pendingPlanChange.isEnabled
-              ? `Tomorrow: Switch to ${pendingPlanChange.cadence.charAt(0).toUpperCase() + pendingPlanChange.cadence.slice(1)} (${formatCurrency(pendingPlanChange.amount)})`
-              : 'Tomorrow: Switching to Pure Mode'
+              ? `Tomorrow: switch to ${pendingPlanChange.cadence.charAt(0).toUpperCase() + pendingPlanChange.cadence.slice(1)}, ${formatCurrency(pendingPlanChange.amount)}`
+              : 'Tomorrow: switch to Pure Mode'
           }
           subtitle={carried > 0 ? `About ${formatCurrency(carried)} will be carried forward at midnight` : 'Starts at 12:00 AM'}
           onCancel={onCancelPendingPlan}
