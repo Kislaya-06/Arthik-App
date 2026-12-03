@@ -31,7 +31,7 @@ export const InsightBreakdownCard: React.FC<Props> = ({ title, headline, segment
   const total = segments.reduce((s, x) => s + x.amount, 0);
   const shown = segments.filter((s) => s.amount > 0);
   const share = (amount: number) => (amount / total < 0.005 ? '<1%' : `${Math.round((amount / total) * 100)}%`);
-  const summary = shown.map((s) => `${s.label}${s.hint ? ` (${s.hint})` : ''} ${formatCurrency(s.amount)}, ${share(s.amount)}`).join('. ');
+  const summary = shown.map((s) => `${s.label}${s.hint ? `, ${s.hint},` : ''} ${formatCurrency(s.amount)}, ${share(s.amount)}`).join('. ');
 
   return (
     <View

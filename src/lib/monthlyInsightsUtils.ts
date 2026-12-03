@@ -783,6 +783,6 @@ export function computeMonthlyPeakWeek(
     status: 'peak',
     peakWeek: maxWeek.day,
     share,
-    text: `${maxWeek.day} had highest outflow (${share}% of month)`,
+    text: `${maxWeek.day} had highest outflow, ${share}% of the month`,
   };
 }

@@ -152,7 +152,7 @@ const CashFlowColumn: React.FC<CashFlowColumnProps> = React.memo(({
       onPress={() => onWeekPress?.(w)}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       accessibilityRole="button"
-      accessibilityLabel={`${w.day} (${w.subLabel}): In ${formatCurrency(w.income)}, Out ${formatCurrency(w.spent)}`}
+      accessibilityLabel={`${w.day}, ${w.subLabel}: In ${formatCurrency(w.income)}, Out ${formatCurrency(w.spent)}`}
     >
       {/* Dual Capsule Bars Container */}
       <View style={styles.barsContainer}>

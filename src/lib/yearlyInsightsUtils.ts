@@ -481,9 +481,9 @@ export function compute12MonthCashFlow(
   if (totalSpent === 0) {
     chartSubtitle = `No expenses logged in ${targetYearStr}`;
   } else if (activeMonthsCount <= 1 && peakMonthName !== 'None') {
-    chartSubtitle = `${peakMonthName} in progress (${formatCurrency(peakMonthSpent)} outflow)`;
+    chartSubtitle = `${peakMonthName} in progress, ${formatCurrency(peakMonthSpent)} spent`;
   } else {
-    chartSubtitle = `${peakMonthName} had highest outflow (${formatCurrency(peakMonthSpent)}). ${surplusMonthsCount} of ${activeMonthsCount} months in surplus.`;
+    chartSubtitle = `${peakMonthName} had highest outflow, ${formatCurrency(peakMonthSpent)}. ${surplusMonthsCount} of ${activeMonthsCount} months in surplus.`;
   }
 
   return {

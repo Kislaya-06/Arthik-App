@@ -175,8 +175,8 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
     : prev.percentChange === null
       ? `${formatCurrency(0)} spent in the ${plural(summary.days, 'day', 'days')} before`
       : prev.percentChange === 0
-        ? `About the same as the ${plural(summary.days, 'day', 'days')} before (${formatCurrency(prev.total)})`
-        : `${Math.abs(prev.percentChange)}% ${prev.percentChange > 0 ? 'more' : 'less'} than the ${plural(summary.days, 'day', 'days')} before (${formatCurrency(prev.total)})`;
+        ? `About the same as the ${plural(summary.days, 'day', 'days')} before, ${formatCurrency(prev.total)}`
+        : `${Math.abs(prev.percentChange)}% ${prev.percentChange > 0 ? 'more' : 'less'} than the ${plural(summary.days, 'day', 'days')} before, ${formatCurrency(prev.total)}`;
 
   const facts: InsightGridItem[] = [];
   if (budget > 0) {
