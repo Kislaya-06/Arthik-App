@@ -335,7 +335,7 @@ export const ReviewSheet: React.FC<Props> = ({
       {discovery ? (
         <View style={styles.discoveryBadge}>
           <ShieldCheck size={12} color={colors.textSecondary} />
-          <Text style={[styles.discoveryBadgeText, { color: colors.textSecondary }]}>Discovery</Text>
+          <Text style={[styles.discoveryBadgeText, { color: colors.textSecondary }]}>Learning</Text>
         </View>
       ) : null}
 
@@ -362,7 +362,7 @@ export const ReviewSheet: React.FC<Props> = ({
     </View>
   );
 
-  let title = categoryOnly ? 'Categorize' : discovery ? 'Teach Format' : 'Review Transaction';
+  let title = categoryOnly ? 'Categorize' : discovery ? 'Help us read this' : 'Review Transaction';
   let content: React.ReactNode = null;
   let footer: React.ReactNode = null;
 
@@ -551,7 +551,7 @@ export const ReviewSheet: React.FC<Props> = ({
         {/* ── Optional note: empty saves the payee name, as before ── */}
         {!discovery ? (
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>NOTE (OPTIONAL)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Note (optional)</Text>
             <View style={[styles.amountBox, { backgroundColor: colors.inputBg }]}>
               <TextInput
                 value={noteText}
@@ -767,7 +767,7 @@ export const ReviewSheet: React.FC<Props> = ({
         <AppButton
           label={
             discovery
-              ? 'Teach Format'
+              ? 'Help us read this'
               : settlingWith && pickedPerson && settleSummary
               ? settlingButtonLabel(pickedPerson.name, settleSummary.settles, money)
               : pickedPerson && settleSummary

@@ -8,6 +8,8 @@ import { ScreenHeader as SharedScreenHeader } from '../ui/ScreenHeader';
 import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../../config/theme';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
+import { ChevronRotator } from '../ui/ChevronRotator';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
 
 /** Small building blocks shared by every Automatic Logging screen (Arthik design language). */
 
@@ -53,7 +55,24 @@ export const Bullet: React.FC<{ children: React.ReactNode; tone?: 'ok' | 'no' | 
   );
 };
 
-/** The reassurance strip that repeats "Discovery = learning, not logging". */
+/** Extra detail that is there on request, so a step stays one heading, one line and one button. */
+export const LearnMore: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { colors } = useTheme();
+  const [open, setOpen] = React.useState(false);
+  const reduceMotion = useReduceMotion();
+  return (
+    <View>
+      <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} onPress={() => setOpen((v) => !v)} style={styles.learnRow}
+        accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <Text style={[styles.learnText, { color: colors.textPrimary }]}>Learn more</Text>
+        <ChevronRotator isOpen={open} color={colors.textSecondary} reduceMotion={reduceMotion} />
+      </PressableOpacity>
+      {open ? children : null}
+    </View>
+  );
+};
+
+/** The reassurance strip that repeats "learning only: nothing is logged". */
 export const Reassurance: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { colors } = useTheme();
   return (
@@ -159,6 +178,8 @@ export const BetaPill: React.FC<{ small?: boolean }> = ({ small }) => {
 };
 
 const styles = StyleSheet.create({
+  learnRow: { minHeight: ControlHeight.standard, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.micro },
+  learnText: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   beta: { borderWidth: 1, borderRadius: BorderRadius.pill, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },
   betaSmall: { paddingHorizontal: 6, paddingVertical: 1 },
   betaText: { fontSize: FontSize.micro, fontFamily: FontFamily.semibold, letterSpacing: 0.8 },

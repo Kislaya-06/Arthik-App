@@ -5,8 +5,8 @@ import type { AutoLogEvent, AutoLogMode, ReviewReason, TrackedAccount } from './
 
 /** One vocabulary everywhere (spec §46). */
 export const STATE_COPY = {
-  discovery: { title: 'Discovery', body: 'Learning from messages. Nothing is logged.' },
-  recovery: { title: 'Recovery', body: 'Checking activity from the period Automatic Logging was paused.' },
+  discovery: { title: 'Learning', body: 'Learning from messages. Nothing is logged.' },
+  recovery: { title: 'Catching up', body: 'Checking activity from the period Automatic Logging was paused.' },
   live: { title: 'Automatic Logging Active', body: 'New supported transactions are being detected.' },
   paused: { title: 'Automatic Logging Paused', body: 'Nothing is being detected or logged right now.' },
   attention: { title: 'Automatic Logging needs attention', body: 'Something is stopping detection from working fully.' },
@@ -38,7 +38,7 @@ export const accountLabelFromKey = (key: string | null, accounts: TrackedAccount
 
 export const money = (n: number | null | undefined) => (n == null ? '—' : formatCurrency(n));
 
-export const eventTitle = (e: AutoLogEvent) => e.merchant || (e.direction === 'credit' ? 'Money received' : e.direction === 'debit' ? 'Payment' : 'Financial message');
+export const eventTitle = (e: AutoLogEvent) => e.merchant || (e.direction === 'credit' ? 'Money received' : e.direction === 'debit' ? 'Payment' : 'Bank message');
 
 export const directionWord = (e: AutoLogEvent) => (e.direction === 'credit' ? 'Received' : e.direction === 'debit' ? 'Debited' : 'Unclear');
 

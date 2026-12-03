@@ -20,7 +20,7 @@ import { Spacing, FontSize, FontFamily, LineHeight, BorderRadius } from '../../c
 import { AppButton } from '../../components/ui/AppButton';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { GradientIconBadge } from '../../components/GradientIconBadge';
-import { BetaPill, Body, Bullet, Card, Checkbox, Heading, ProgressBar, Reassurance, ScreenHeader, SectionLabel, StepDots } from '../../components/autolog/AutoLogUi';
+import { BetaPill, Body, Bullet, Card, Checkbox, Heading, ProgressBar, LearnMore, Reassurance, ScreenHeader, SectionLabel, StepDots } from '../../components/autolog/AutoLogUi';
 import { ReviewSheet } from '../../components/autolog/ReviewSheet';
 import { EmailSourceInfo } from '../../components/autolog/EmailSourceInfo';
 import * as service from '../../features/autoLog/service';
@@ -252,7 +252,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
           {gap && gap > 3600_000 ? (
             <Card tone="peach">
               <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Arthik was unavailable for {formatGap(gap)}.</Text>
-              <Body>Messages from this period may still exist on your phone. We'll use them for discovery only.</Body>
+              <Body>Messages from this period may still exist on your phone. We'll only learn from them.</Body>
               <Body style={{ marginTop: Spacing.element, fontFamily: FontFamily.semibold }}>
                 We will NOT add transactions from these {formatGap(gap)} to your history.
               </Body>
@@ -282,12 +282,10 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
         <>
           {hero(<Zap size={30} color={colors.forestGreen} />, 'Automatic Logging', 'Log expenses and income without typing them.')}
           <Card>
-            <SectionLabel>How it works</SectionLabel>
-            <Bullet tone="ok">Expenses and income are detected automatically from bank SMS and bank email alerts.</Bullet>
-            <Bullet tone="ok">Everything is processed on this phone.</Bullet>
-            <Bullet tone="ok">You choose which bank accounts to track.</Bullet>
-            <Bullet tone="ok">Anything uncertain waits for your review. Arthik never guesses.</Bullet>
-            <Bullet tone="ok">You can pause or turn it off at any time.</Bullet>
+            <Body muted>A bank SMS like</Body>
+            <Body style={{ marginTop: Spacing.micro }}>"Rs 250 debited from A/c XX1234 to ZOMATO"</Body>
+            <Body muted style={{ marginTop: Spacing.group }}>becomes an entry</Body>
+            <Body style={{ marginTop: Spacing.micro, fontFamily: FontFamily.semibold }}>Zomato, ₹250 spent</Body>
           </Card>
           <Reassurance>
             Old messages will only help Arthik understand your bank/account formats. They will not be added as transactions.
@@ -301,6 +299,16 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
               Some bank messages may be missed or read wrongly. Anything Arthik is unsure about waits for your review, and you can correct or report any automatic entry.
             </Body>
           </Card>
+          <LearnMore>
+          <Card>
+            <SectionLabel>How it works</SectionLabel>
+            <Bullet tone="ok">Expenses and income are detected automatically from bank SMS and bank email alerts.</Bullet>
+            <Bullet tone="ok">Everything is processed on this phone.</Bullet>
+            <Bullet tone="ok">You choose which bank accounts to track.</Bullet>
+            <Bullet tone="ok">Anything uncertain waits for your review. Arthik never guesses.</Bullet>
+            <Bullet tone="ok">You can pause or turn it off at any time.</Bullet>
+          </Card>
+          </LearnMore>
         </>
       );
       footer = <AppButton label="Continue" size="cta" onPress={next} />;
@@ -311,7 +319,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
           {hero(<MessageSquareText size={30} color={colors.forestGreen} />, 'Allow SMS access', 'Needed to detect bank transaction messages.')}
           <Card>
             <Bullet tone="ok">Only supported bank transaction messages are processed.</Bullet>
-            <Bullet tone="no">Personal messages are not used — they are filtered out on the phone before anything else happens.</Bullet>
+            <Bullet tone="no">Personal messages are not used. They are filtered out on the phone before anything else happens.</Bullet>
             <Bullet tone="no">OTP messages are ignored.</Bullet>
             <Bullet tone="no">SMS text is never uploaded.</Bullet>
           </Card>
@@ -400,15 +408,16 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
         <>
           {hero(<BatteryCharging size={30} color={colors.forestGreen} />, 'Background reliability')}
           <Card>
-            <Body>
-              Android may restrict apps from running in the background to save battery. This can prevent Arthik from detecting transactions while the app is closed.
-            </Body>
+            <Body>Android may stop Arthik in the background to save battery.</Body>
             <View style={[styles.recommend, { backgroundColor: colors.mintGreenSoft }]}>
               <Text style={[styles.recommendText, { color: colors.textPrimary }]}>Recommended: Battery usage → Unrestricted</Text>
             </View>
-            <Body muted>App info → App battery usage (or "Battery") → Unrestricted.</Body>
           </Card>
-          <Reassurance>Arthik is optimized to use very little battery and does not continuously perform heavy processing in the background.</Reassurance>
+          <LearnMore>
+            <Card>
+              <Body muted>App info → App battery usage (or "Battery") → Unrestricted. Without it, transactions can be missed while the app is closed. Arthik uses very little battery.</Body>
+            </Card>
+          </LearnMore>
           {batteryOk ? (
             <Card tone="mint">
               <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>✓ Background reliability is ready</Text>
@@ -463,7 +472,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             )}
           </Card>
           <Reassurance>
-            {mode === 'learn' ? 'This is discovery only. No transaction from this period will be added.' : 'This is discovery only. No old transaction is being added.'}
+            {mode === 'learn' ? 'Learning only. No transaction from this period will be added.' : 'Learning only. No old transaction is being added.'}
           </Reassurance>
         </>
       );
@@ -578,7 +587,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
         <>
           <Heading>A few messages need your help</Heading>
           <Body muted style={{ marginBottom: Spacing.block }}>
-            Arthik found messages that look financial but could not confidently understand them. Reviewing them helps Automatic Logging work better.
+            Arthik could not read these bank messages. Help it understand them.
           </Body>
           <Reassurance>Reviewing only teaches Arthik. Nothing will be added to your history.</Reassurance>
           {items.map((e) => (
@@ -597,7 +606,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             </Card>
           ))}
           <Body muted style={{ textAlign: 'center' }}>
-            The more accurately you accept, correct, or reject detections, the better Automatic Logging becomes.
+            Your choices teach Arthik.
           </Body>
         </>
       );
@@ -608,7 +617,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       const trackedCount = mode === 'learn' ? selected.size : selected.size + missingPrevious.filter((p) => missingChoice[keyOf(p)] !== 'remove').length;
       body = finalCounts ? (
         <>
-          {hero(<CheckCircle2 size={32} color={colors.forestGreen} />, mode === 'resetup' ? '✓ Setup complete' : '✓ Discovery complete')}
+          {hero(<CheckCircle2 size={32} color={colors.forestGreen} />, mode === 'resetup' ? '✓ Setup complete' : '✓ Learning complete')}
           <Card>
             {mode === 'learn' ? (
               <>
@@ -663,7 +672,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ScreenHeader
-        title={mode === 'learn' ? 'Discovery' : 'Set up'}
+        title={mode === 'learn' ? 'Learning' : 'Set up'}
         onBack={step === 'complete' ? undefined : leave}
         right={<StepDots count={steps.length} index={stepIndex} />}
       />
