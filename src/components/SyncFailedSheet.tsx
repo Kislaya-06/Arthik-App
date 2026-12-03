@@ -12,6 +12,14 @@ const WHAT: Record<FailedSyncItem['type'], string> = { add: 'New entry', update:
 const titleOf = (i: FailedSyncItem) => i.expense?.note || 'Transaction';
 const amountOf = (i: FailedSyncItem) => (i.expense?.amount ? formatCurrency(Number(i.expense.amount)) : '');
 
+/** The stored reason is technical (it can be a raw server message), so people see plain words instead. */
+const reasonOf = ({ errorReason }: FailedSyncItem) =>
+  /category/i.test(errorReason)
+    ? 'its category is no longer available.'
+    : /attempts|network|timeout|fetch/i.test(errorReason)
+      ? 'Arthik could not reach the server.'
+      : 'the server did not accept it.';
+
 /** Entries the server refused: each can be tried again or thrown away on its own. This is real money. */
 export const SyncFailedSheet: React.FC<{ visible: boolean; onClose: () => void }> = ({ visible, onClose }) => {
   const { colors, isDark } = useTheme();
@@ -56,7 +64,7 @@ export const SyncFailedSheet: React.FC<{ visible: boolean; onClose: () => void }
               <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>{titleOf(i)}</Text>
               <Text style={[styles.title, { color: colors.textPrimary }]}>{amountOf(i)}</Text>
             </View>
-            <Text style={[styles.reason, { color: colors.textSecondary }]}>{WHAT[i.type]}: {i.errorReason}</Text>
+            <Text style={[styles.reason, { color: colors.textSecondary }]}>{WHAT[i.type]}: {reasonOf(i)}</Text>
             <View style={styles.actions}>
               <AppButton label="Retry" size="compact" variant="outline" onPress={() => { void retry(i.id); }} />
               <AppButton
