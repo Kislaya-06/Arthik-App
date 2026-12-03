@@ -335,7 +335,7 @@ export const createSyncActions = (
         useNotificationStore.getState().addNotification({
           id: 'gullak_calculation_fixed',
           title: 'We fixed a calculation',
-          message: `Your Gullak is now ${formatCurrency(metrics.totalAccumulatedSavings)} (it showed ${formatCurrency(before)} before).`,
+          message: `Your Gullak is now ${formatCurrency(metrics.totalAccumulatedSavings)}. It showed ${formatCurrency(before)} before.`,
           type: 'general',
           data: { screen: 'Savings' },
         });

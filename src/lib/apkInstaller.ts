@@ -55,7 +55,7 @@ export async function downloadApk(
 
   const result = await task.downloadAsync();
   if (!result || result.status < 200 || result.status >= 300) {
-    throw new Error(`Download failed (HTTP ${result?.status ?? 'no response'})`);
+    throw new Error('Download failed. Check your internet and try again.');
   }
   const info = await FileSystem.getInfoAsync(result.uri);
   if (!info.exists || (info.size ?? 0) < 1_000_000) {

@@ -649,14 +649,14 @@ export function computePeakDaysSubtitle(weeklyData: DaySpendingData[]): string {
   const peakDays = weeklyData.filter((d) => d.amount === maxAmount);
   if (peakDays.length === 1) {
     const fullName = getFullDayName(peakDays[0].day);
-    return `Peak: ${fullName} (${formatCurrency(maxAmount)})`;
+    return `Peak: ${fullName}, ${formatCurrency(maxAmount)}`;
   }
 
   if (peakDays.length === 2) {
-    return `Peak: ${peakDays[0].day} & ${peakDays[1].day} (${formatCurrency(maxAmount)})`;
+    return `Peak: ${peakDays[0].day} & ${peakDays[1].day}, ${formatCurrency(maxAmount)}`;
   }
 
-  return `Peak: Multiple days (${formatCurrency(maxAmount)})`;
+  return `Peak: Multiple days, ${formatCurrency(maxAmount)}`;
 }
 
 function getFullDayName(abbr: string): string {

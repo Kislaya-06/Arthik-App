@@ -676,7 +676,7 @@ export const ExpenseFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   value={note}
                   onChangeText={handleNoteChange}
                   maxLength={MAX_NOTE_CHARS}
-                  placeholder="Add a note (optional)"
+                  placeholder="Add a note"
                   placeholderTextColor={colors.textMuted}
                   keyboardAppearance={isDark ? 'dark' : 'light'}
                   style={[styles.noteInput, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}

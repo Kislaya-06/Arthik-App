@@ -62,7 +62,6 @@ export const HomeTransactionItem = React.memo<HomeTransactionItemProps>(({
         colors={colors}
         isDark={isDark}
         onPress={handlePress}
-        dateMode="historyTime"
       />
     </StaggerRow>
   );
@@ -94,7 +93,6 @@ export const HomeGullakItem = React.memo<HomeGullakItemProps>(({
           deposit={deposit}
           colors={colors}
           isDark={isDark}
-          hideDate
         />
       </PressableOpacity>
     </StaggerRow>

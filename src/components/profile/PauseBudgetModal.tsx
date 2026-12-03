@@ -57,14 +57,14 @@ export const PauseBudgetModal: React.FC<PauseBudgetModalProps> = ({
           </Text>
 
           <Text style={[styles.pauseModalDesc, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-            Your Gullak balance ({formatCurrency(totalAccumulatedSavings)}) and streaks stay 100% safe. You can switch back anytime.
+            Your Gullak balance of {formatCurrency(totalAccumulatedSavings)} and your streaks stay safe. You can switch back anytime.
           </Text>
           <Text style={[styles.pauseModalDesc, { color: colors.textSecondary, fontFamily: FontFamily.medium, marginTop: Spacing.element }]}>
             {(() => {
               const left = visible && typeof getCarryableAmount === 'function' ? getCarryableAmount() : 0;
               if ((budgetCadence === 'weekly' || budgetCadence === 'monthly') && left > 0) {
                 const w = budgetCadence === 'weekly' ? 'week' : 'month';
-                return `At midnight, what is left of this ${w}'s budget (${formatCurrency(left)} now) moves to your Gullak.`;
+                return `At midnight, what is left of this ${w}'s budget moves to your Gullak. Right now it is ${formatCurrency(left)}.`;
               }
               return 'In Pure Mode your spending is paid from your income first, then your Gullak.';
             })()}

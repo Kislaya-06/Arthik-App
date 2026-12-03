@@ -8,8 +8,12 @@
  */
 export type TransactionClass = 'normal' | 'self_transfer' | 'recovery';
 
-/** Fixed note prefix identifying auto-balanced Pure Mode deficit income transactions (PUR-001). */
-export const PURE_DEFICIT_NOTE = 'Auto-balance (Pure Mode deficit)';
+/** Fixed note of the income that balances a Pure Mode deficit (PUR-001). */
+export const PURE_DEFICIT_NOTE = 'Balance added for Budget Mode';
+/** The same note as saved before 3 Dec 2026. Those rows stay in the database, so it must stay recognised. */
+const OLD_PURE_DEFICIT_NOTE = 'Auto-balance (Pure Mode deficit)';
+export const isPureDeficitNote = (note?: string | null): boolean =>
+  typeof note === 'string' && (note.startsWith(PURE_DEFICIT_NOTE) || note.startsWith(OLD_PURE_DEFICIT_NOTE));
 
 /** Structured classification. Missing/unknown values (including the retired 'reimbursement') behave as 'normal'. */
 export const getTransactionClass = (item?: { transaction_class?: string | null } | null): TransactionClass =>

@@ -19,7 +19,7 @@ export const weeklyDigestCopy = (s: { logged: number; pending: number }): { titl
     s.logged <= 0
       ? `${plural(s.pending, 'payment needs', 'payments need')} your review.`
       : s.pending > 0
-      ? `${plural(s.logged, 'payment', 'payments')} logged for you · ${review}.`
+      ? `${plural(s.logged, 'payment', 'payments')} logged for you, ${review}.`
       : `${plural(s.logged, 'payment', 'payments')} logged for you. Nothing to review.`;
   return { title: 'Your week with Automatic Logging', body };
 };

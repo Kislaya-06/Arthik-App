@@ -121,7 +121,7 @@ export const CheckLine: React.FC<{ ok: boolean; label: string; onFix?: () => voi
       {ok ? <Check size={18} color={colors.mintGreenDark} strokeWidth={3} /> : <AlertTriangle size={18} color="#F59E0B" />}
       <Text style={[styles.checkLabel, { color: colors.textPrimary }]}>
         {label}
-        {!ok && optional ? <Text style={{ color: colors.textSecondary }}> (optional)</Text> : null}
+        {!ok && optional ? <Text style={{ color: colors.textSecondary }}>, optional</Text> : null}
       </Text>
       {!ok && onFix ? (
         <PressableOpacity activeOpacity={PRESS_DIM_OPACITY} onPress={onFix} hitSlop={8} style={[styles.fixBtn, { backgroundColor: colors.cardSubtle }]}>

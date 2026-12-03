@@ -376,7 +376,7 @@ With the introduction of Budget Modes, the store orchestrates two high-level tra
   - Preserves past active budget allowances in all-time, monthly, and weekly Inflow metrics (Real-Money Invariant).
   - Spending is never blocked: user may spend into negative without `VaultSpendingGuardModal` or AutoLog liquidity blockers (`SEC-001` amend).
   - A pool left at a switch to Pure Mode moves its leftover to Gullak; a same-period return takes it back minus Pure Gullak draws (`PUR-002`).
-  - Switching to Budget Mode with negative remaining ($R < 0$) automatically creates one real income transaction for deficit $D = \text{round2}(-R)$ with note `Auto-balance (Pure Mode deficit)`, backdated to the earliest expense causing Gullak draw $\ge D$ (`PUR-001`), and posts a `pure_deficit_balanced` notification.
+  - Switching to Budget Mode with negative remaining ($R < 0$) automatically creates one real income transaction for deficit $D = \text{round2}(-R)$ with note `Balance added for Budget Mode` (older rows: `Auto-balance (Pure Mode deficit)`), backdated to the earliest expense causing Gullak draw $\ge D$ (`PUR-001`), and posts a `pure_deficit_balanced` notification.
   - Hero Card tap is disabled in Pure Mode (`onOpenDetails` and the title chevron guarded), preventing opening the multi-cadence period breakdown sheet.
 - **Budget Mode (`isBudgetModeEnabled: true`)**:
   - Enables the 5th `'Savings'` tab with fluid spring entrance/exit.

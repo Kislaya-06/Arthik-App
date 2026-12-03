@@ -74,7 +74,7 @@ export function formatCadenceBudgetSubtitle(
 
 /**
  * Formats "effective from" copy for UI in clear, concise English:
- * e.g. "Takes effect today", "Takes effect tomorrow (Thu, 2 Oct)", "Takes effect next Monday (6 Oct)", "Takes effect on 1 Nov".
+ * e.g. "Takes effect today", "Takes effect tomorrow, Thu 2 Oct", "Takes effect next Monday, 6 Oct", "Takes effect on 1 Nov".
  */
 export function formatEffectiveFrom(
   effectiveFromStr: string,
@@ -90,10 +90,10 @@ export function formatEffectiveFrom(
   const diffDays = differenceInCalendarDays(d, today);
 
   if (diffDays === 1) {
-    return `Takes effect tomorrow (${format(d, 'EEE, d MMM')})`;
+    return `Takes effect tomorrow, ${format(d, 'EEE d MMM')}`;
   }
   if (cadence === 'weekly') {
-    return `Takes effect next Monday (${format(d, 'd MMM')})`;
+    return `Takes effect next Monday, ${format(d, 'd MMM')}`;
   }
   if (cadence === 'monthly') {
     return `Takes effect on ${format(d, 'd MMM')}`;

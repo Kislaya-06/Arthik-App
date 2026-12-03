@@ -394,7 +394,7 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
             {showHow && (
               <View style={styles.notes}>
                 <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  New {targetLabel.toLowerCase()} budget: {targetPeriodInfo.dateRange}{isToDaily ? '' : ` (${targetPeriodInfo.remainingDays} days)`}.
+                  New {targetLabel.toLowerCase()} budget: {targetPeriodInfo.dateRange}{isToDaily ? '' : `, ${targetPeriodInfo.remainingDays} days`}.
                 </Text>
                 <Text style={[styles.activationText, { color: colors.textSecondary }]}>
                   Gullak: {isFromDaily
@@ -404,7 +404,7 @@ export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
                     : `${formatCurrency(plan.unspentAmount)} will be saved at midnight.`}
                 </Text>
                 <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  Next deposit: at the end of the {targetLabel} cycle ({targetPeriodInfo.endDateFormatted}).
+                  Next deposit: {targetPeriodInfo.endDateFormatted}, when this {targetLabel.toLowerCase()} budget ends.
                 </Text>
               </View>
             )}

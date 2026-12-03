@@ -65,7 +65,6 @@ import { perfMark, perfSummary } from '../lib/perfMarks';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
 import { styles } from './HomeScreen.styles';
 import { HomeTransactionItem, HomeGullakItem } from './home/HomeRecentItems';
-import { getDateHeaderTitle } from './history/historyHelpers';
 
 type HomeScreenProps = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Home'>,
@@ -646,23 +645,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           ) : (
             <View style={styles.recentTxViewport}>
               {recentTx.map((item, idx) => {
-                const heading = item.date !== recentTx[idx - 1]?.date && (
-                  <Text accessibilityRole="header" style={[styles.dayHeading, idx > 0 && styles.dayHeadingNext, { color: colors.textMuted }]}>
-                    {getDateHeaderTitle(item.date, todayKey)}
-                  </Text>
-                );
                 if (item.kind === 'gullak') {
                   return (
-                    <React.Fragment key={`gullak-${item.data.id}`}>
-                      {heading}
-                      <HomeGullakItem
-                        deposit={item.data}
-                        colors={colors}
-                        isDark={isDark}
-                        onPress={handleGullakDepositPress}
-                        index={idx}
-                      />
-                    </React.Fragment>
+                    <HomeGullakItem
+                      key={`gullak-${item.data.id}`}
+                      deposit={item.data}
+                      colors={colors}
+                      isDark={isDark}
+                      onPress={handleGullakDepositPress}
+                      index={idx}
+                    />
                   );
                 }
                 const e = item.data;
@@ -670,6 +662,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 const isIncome = isIncomeTransaction(e);
                 const row = (
                   <HomeTransactionItem
+                    key={e.id}
                     expense={e}
                     category={cat}
                     isIncome={isIncome}
@@ -679,12 +672,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                     index={idx}
                   />
                 );
-                return (
-                  <React.Fragment key={e.id}>
-                    {heading}
-                    {idx === 0 ? <TourTarget id="home.recent">{row}</TourTarget> : row}
-                  </React.Fragment>
-                );
+                return idx === 0 ? <TourTarget key={e.id} id="home.recent">{row}</TourTarget> : row;
               })}
             </View>
           )}

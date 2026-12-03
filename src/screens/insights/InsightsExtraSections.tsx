@@ -143,7 +143,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       label: 'No-spend days',
       accessory: <TileRing share={ns.daysCounted > 0 ? ns.count / ns.daysCounted : 0} color={colors.inkDays} />,
       detail: ns.longest && ns.longest.length > 1
-        ? `Longest run: ${ns.longest.length} days (${shortDate(ns.longest.start)} – ${shortDate(ns.longest.end)})`
+        ? `Longest run: ${ns.longest.length} days, ${shortDate(ns.longest.start)} – ${shortDate(ns.longest.end)}`
         : ns.count === 0 ? 'Every finished day had some spending' : 'Days you spent nothing at all',
     }));
   }
@@ -188,7 +188,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       note: c.name,
       pill: up ? formatRise(s.ratio) : `−${Math.round((1 - s.ratio) * 100)}%`,
       pillColor: up ? colors.coralText : colors.mintText,
-      detail: `Usually ${formatCurrency(Math.round(s.average))} (${baseWord} average)`,
+      detail: `Usually ${formatCurrency(Math.round(s.average))}, ${baseWord} average`,
       onPress: () => onOpenCategory(c.id),
     }));
   }

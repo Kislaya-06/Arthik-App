@@ -18,14 +18,24 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
   in History. It is red only when Gullak paid or nothing covered it, else orange. Folded Gullak savings show their total.
   Older alerts say "budget", not "limit". No calculation changed.
 
+### Changed (Words)
+- **Plain words everywhere (OTA)**: brackets, arrows, dots and technical words are gone from budget changes, dialogs, Insights,
+  splits, notifications, help and Automatic Logging. A scheduled budget now says "Weekly, ₹300" and, on the next line,
+  "Takes effect tomorrow, Fri 4 Dec". Entries that could not be saved say why in plain words.
+  Review buttons read "Save ₹500 as income" and "Settle ₹500 with Rahul" (`SPL-005`), and the income that balances a Pure Mode
+  deficit is called "Balance added for Budget Mode" (`PUR-001`, older entries keep their note). No calculation changed.
+
+### Changed (Savings)
+- **Savings history (OTA)**: a day in Pure Mode says "No budget" and what you spent, not "Untracked". No calculation changed.
+
 ### Changed (Home)
 - **Steady Home card (OTA)**: the card keeps one height on All, Daily, Weekly and Monthly, so Recent Transactions no longer
   jumps. The Gullak row shows on every one of them, and money taken from Gullak is always the line under the amount. No calculation changed.
 - **Easier to read switches (OTA)**: the words in All / Daily / Weekly / Monthly and every similar switch are bigger. They
   were drawn smaller than planned on Android.
 - **Home (OTA)**: what friends owe you is only in the Ledger, and the Ledger button has no red dot. The Gullak row says what is in your Gullak
-  and what tonight adds ("₹4,200 in Gullak, +₹140 tonight"). Recent transactions are grouped by day with the time under
-  each name, and row icons line up with the headings (History and category pages too). No calculation changed.
+  and what tonight adds ("₹4,200 in Gullak, +₹140 tonight"). In Recent Transactions the date is under each amount
+  again, without day headings, and row icons line up with the headings (History and category pages too). No calculation changed.
 
 ### Changed (Add Transaction)
 - **Add Transaction (OTA)**: the note is the last row of the details card. "Enter an amount" opens the keypad, and

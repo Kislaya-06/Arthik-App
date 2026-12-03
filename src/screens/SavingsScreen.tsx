@@ -125,7 +125,7 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
       const currentCadenceLabel = budgetCadence.charAt(0).toUpperCase() + budgetCadence.slice(1);
 
       title = 'Discard Scheduled Switch?';
-      message = `Your upcoming ${targetCadence} budget (${formatCurrency(pendingPlanChange.amount)}) will be cancelled. Your current ${currentCadenceLabel} budget remains active.`;
+      message = `Your upcoming ${targetCadence} budget of ${formatCurrency(pendingPlanChange.amount)} will be cancelled. Your current ${currentCadenceLabel} budget remains active.`;
       destructiveLabel = 'Discard Switch';
     }
 

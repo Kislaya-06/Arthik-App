@@ -299,9 +299,9 @@ export function weeklyRecapCopy(ctx: PlanContext): Copy {
   if (profile === 'gullak' && cadence === 'daily' && week.daysTracked > 0) {
     const parts = [`${week.daysUnderBudget} of ${week.daysTracked} days under budget`];
     if (week.savedToGullak > 0) parts.push(`${money(week.savedToGullak)} added to your Gullak`);
-    return { title, body: parts.join(' · ') };
+    return { title, body: parts.join(', ') };
   }
-  return { title, body: topLine(week).join(' · ') };
+  return { title, body: topLine(week).join(', ') };
 }
 
 export function monthlyRecapCopy(ctx: PlanContext): Copy {
@@ -318,7 +318,7 @@ export function monthlyRecapCopy(ctx: PlanContext): Copy {
   if (month.topCategory) parts.push(`Top: ${month.topCategory.name} ${money(month.topCategory.amount)}`);
   parts.push(`${month.txnCount} ${plural(month.txnCount, 'transaction', 'transactions')}`);
   if (profile === 'gullak' && month.savedToGullak > 0) parts.push(`${money(month.savedToGullak)} added to your Gullak`);
-  return { title: `${monthName}: ${money(month.spent)} spent`, body: parts.join(' · ') };
+  return { title: `${monthName}: ${money(month.spent)} spent`, body: parts.join(', ') };
 }
 
 // ─── In-app event copy (inbox, and a banner for "over the limit") ────────────
@@ -403,7 +403,7 @@ export function limitCopy(i: LimitCopyInput): Copy {
   const days = i.remainingDays ?? 0;
   return {
     title: `${pct}% of ${word} budget used`,
-    body: `${money(i.remaining)} left${days > 0 ? ` · ${days} ${plural(days, 'day', 'days')} to go` : ''}.`,
+    body: `${money(i.remaining)} left${days > 0 ? `, ${days} ${plural(days, 'day', 'days')} to go` : ''}.`,
   };
 }
 

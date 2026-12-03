@@ -275,7 +275,7 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
       expect(peak.status).toBe('peak');
       expect(peak.peakWeek).toBe('W1');
       expect(peak.share).toBe(60); // 12000 / 20000
-      expect(peak.text).toBe('W1 had highest outflow (60% of month)');
+      expect(peak.text).toBe('W1 had highest outflow, 60% of the month');
 
       // Single active week in progress
       const earlyWeeks = [

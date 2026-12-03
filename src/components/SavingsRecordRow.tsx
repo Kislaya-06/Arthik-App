@@ -80,7 +80,7 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
       return `Manual deposit, ${dateLabel}`;
     }
     if (isUnknown) {
-      return `Spent ${formatCurrency(rec!.spent)} (Budget untracked)`;
+      return rec!.spent > 0 ? `Spent ${formatCurrency(rec!.spent)}` : 'Nothing spent';
     }
     if (!(rec!.spent > 0)) return `Nothing spent of ${formatCurrency(rec!.budget)}`;
     return `Spent ${formatCurrency(rec!.spent)} of ${formatCurrency(rec!.budget)}`;
@@ -94,7 +94,7 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
     kind === 'drawn' ? 'From Gullak'
     : kind === 'saved' || kind === 'over' ? 'Saved'
     : kind === 'even' ? (isPeriod ? 'Budget met' : 'Exact budget')
-    : kind === 'unknown' ? 'Untracked'
+    : kind === 'unknown' ? 'No budget' // Pure Mode or a skipped day
     : null; // a deposit is already named in its subtitle
 
   const isInteractive = Boolean(onPress || onDeleteDeposit);
@@ -141,9 +141,7 @@ const SavingsRecordRowBase: React.FC<SavingsRecordRowProps> = ({
 
       <View style={styles.recordRightRow}>
         <View style={styles.recordAmountCol}>
-          {kind === 'unknown' ? (
-            <Text style={[styles.recordAmount, { color: colors.textMuted }]}>—</Text>
-          ) : (
+          {kind === 'unknown' ? null : (
             <AmountText
               role="row"
               value={amount}
@@ -208,11 +206,6 @@ const styles = StyleSheet.create({
   },
   chevronIcon: {
     marginLeft: 6,
-  },
-  recordAmount: {
-    fontSize: 16,
-    fontFamily: FontFamily.semibold,
-    fontVariant: ['tabular-nums'],
   },
   recordStatusText: {
     fontSize: 12,

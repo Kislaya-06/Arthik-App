@@ -320,10 +320,8 @@ export const MoneyBackSheet: React.FC<MoneyBackSheetProps> = ({ visible, incomeI
                             { color: m.shareAfter === 0 ? colors.forestGreen : colors.textPrimary },
                           ]}
                         >
-                          {m.shareBefore !== m.shareAfter
-                            ? `${formatCurrency(m.shareBefore)} → ${formatCurrency(m.shareAfter)}`
-                            : formatCurrency(m.shareAfter)}
-                          {m.shareAfter === 0 ? ' (Settled)' : ''}
+                          {m.shareAfter === 0 ? 'Settled' : formatCurrency(m.shareAfter)}
+                          {m.shareBefore !== m.shareAfter ? `, was ${formatCurrency(m.shareBefore)}` : ''}
                         </Text>
                       </View>
                     ))}

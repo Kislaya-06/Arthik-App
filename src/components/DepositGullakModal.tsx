@@ -295,7 +295,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
               <Text style={[styles.helperText, { color: isExceedingIncome ? colors.danger : colors.textSecondary }]}>
                 {isIncome
                   ? isExceedingIncome
-                    ? `Amount exceeds available income (${formatCurrency(availableIncome)})`
+                    ? `You have only ${formatCurrency(availableIncome)} of income available`
                     : `${formatCurrency(availableIncome)} available`
                   : 'This also increases your balance.'}
               </Text>
@@ -330,7 +330,7 @@ export const DepositGullakModal: React.FC<DepositGullakModalProps> = ({
                 style={[styles.noteInput, field, { color: colors.textPrimary }]}
                 value={note}
                 onChangeText={setNote}
-                placeholder="Note (e.g. Festival gift)"
+                placeholder="Note, like Festival gift"
                 placeholderTextColor={colors.textMuted}
                 maxLength={50}
                 returnKeyType="done"

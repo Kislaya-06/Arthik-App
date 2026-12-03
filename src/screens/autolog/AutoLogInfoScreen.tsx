@@ -68,26 +68,26 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
               <SectionLabel>What Arthik reads</SectionLabel>
               <Text style={[styles.sub, { color: colors.textPrimary }]}>Used</Text>
               <Bullet tone="ok">Supported bank transaction SMS</Bullet>
-              <Bullet tone="ok">If you turn it on: bank transaction email notifications from Gmail, Outlook and other supported email apps (sender, subject and preview only, not your inbox)</Bullet>
+              <Bullet tone="ok">If you turn it on: bank transaction email notifications from Gmail, Outlook and other supported email apps. Only the sender, subject and preview, not your inbox</Bullet>
               <Text style={[styles.sub, { color: colors.textPrimary, marginTop: Spacing.group }]}>Not used as transaction inputs</Text>
               <Bullet tone="no">OTP messages</Bullet>
               <Bullet tone="no">Personal SMS</Bullet>
-              <Bullet tone="no">Promotional / unrelated messages</Bullet>
+              <Bullet tone="no">Promotional and unrelated messages</Bullet>
               <Bullet tone="no">Notifications from non-banking or unsupported apps</Bullet>
               <Bullet tone="no">Personal or unrelated emails, and old emails from before you turned email on</Bullet>
             </Card>
             <Card>
               <SectionLabel>What leaves your phone</SectionLabel>
               <Body>
-                Only what Arthik needs to notice a re-install: whether Automatic Logging is on, a few timestamps (setup, last active, signed out), and your tracked accounts as bank name + last 4 digits. Never SMS text, notification text, senders or amounts.
+                Only what Arthik needs to notice a re-install: whether Automatic Logging is on, when you set it up, last used it and signed out, and the bank name and last 4 digits of your tracked accounts. Never SMS text, notification text, senders or amounts.
               </Body>
               <Body muted style={{ marginTop: Spacing.element }}>
                 The transactions themselves sync like any transaction you add by hand.
               </Body>
             </Card>
             <Card>
-              <SectionLabel>Improve detection (sharing)</SectionLabel>
-              <Body>Off. Arthik does not share messages to improve its parser. If this is ever offered, it will be opt-in, masked on your phone first, and you will see exactly what would be shared.</Body>
+              <SectionLabel>Sharing messages with us</SectionLabel>
+              <Body>Off. Arthik does not share your messages. If we ever offer this, you choose first, private details are hidden on your phone, and you see exactly what would be shared.</Body>
             </Card>
           </>
         ) : (
@@ -104,16 +104,16 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
             </Card>
             <Card>
               <SectionLabel>When a payment happens</SectionLabel>
-              <Bullet>A bank SMS or email alert arrives → Arthik checks amount, direction, time, account and reference.</Bullet>
-              <Bullet>If both an SMS and an email describe the same payment, they are unified into one transaction ("Matched automatically").</Bullet>
-              <Bullet>Confirmed bank transaction on a tracked account → logged automatically. Arthik never guesses.</Bullet>
-              <Bullet>Unsure about category or format → waits in Pending Review for your confirmation.</Bullet>
+              <Bullet>When a bank SMS or email arrives, Arthik checks the amount, time, account and reference, and if money came in or went out.</Bullet>
+              <Bullet>If both an SMS and an email describe the same payment, they become one transaction.</Bullet>
+              <Bullet>A confirmed payment on a tracked account is logged by itself. Arthik never guesses.</Bullet>
+              <Bullet>If Arthik is not sure, the payment waits for you in Pending Review.</Bullet>
             </Card>
             <Card>
-              <SectionLabel>Bank emails (optional)</SectionLabel>
-              <Bullet>Some banks and cards send an email instead of an SMS. Turn on Automatic Logging → Email notifications.</Bullet>
+              <SectionLabel>Bank emails</SectionLabel>
+              <Bullet>Some banks and cards send an email instead of an SMS. You can turn on Email notifications in Automatic Logging.</Bullet>
               <Bullet>An email alone can log a transaction only when the sender is a known bank and the account is one you track. Emails from payment apps or unknown senders are never logged on their own. They wait in Pending Review.</Bullet>
-              <Bullet>If the email describes a payment Arthik already has (same reference, or the same amount, account and merchant), it is added as another source, never as a second transaction, even if it arrives hours later.</Bullet>
+              <Bullet>If the email describes a payment Arthik already has, it is never added a second time, even if it arrives hours later.</Bullet>
               <Bullet>If it could be more than one existing payment, it waits in Pending Review.</Bullet>
             </Card>
             <Card>
@@ -126,14 +126,14 @@ export const AutoLogInfoScreen: React.FC<Props> = ({ navigation, route }) => {
             </Card>
             <Card>
               <SectionLabel>Signing out, reinstalling</SectionLabel>
-              <Bullet>Signed out → nothing is logged. When you sign in, choose: recover the missed period, or only learn from it.</Bullet>
-              <Bullet>App uninstalled or data cleared → setup starts fresh. The unavailable period is never added as transactions.</Bullet>
+              <Bullet>While you are signed out, nothing is logged. When you sign in, you choose to recover the missed payments or only learn from them.</Bullet>
+              <Bullet>If you uninstall the app or clear its data, setup starts fresh. Payments from that time are never added.</Bullet>
               <Bullet>Clearing cache does not affect Automatic Logging.</Bullet>
             </Card>
             <Card>
               <SectionLabel>Teaching Arthik</SectionLabel>
               <Body>
-                The more accurately you accept, correct, or reject detections, the better Automatic Logging becomes. "Remember Zomato → Food & Drinks" makes future Zomato payments log straight into that category. "Ignore similar" only ignores that exact message format from that sender.
+                The more accurately you accept, correct, or reject detections, the better Automatic Logging becomes. If you ask it to remember Zomato as Food & Drinks, future Zomato payments go straight into that category. "Ignore similar" only ignores that exact message format from that sender.
               </Body>
             </Card>
           </>

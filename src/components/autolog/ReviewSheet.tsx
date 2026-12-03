@@ -89,7 +89,7 @@ export const ReviewSheet: React.FC<Props> = ({
   const [settlingWith, setSettlingWith] = useState<string | null>(null);
   /**
    * The person the user CHOSE as the payer (SPL-005). Nothing is chosen automatically, not even a likely match:
-   * the footer button only turns into "Settle with …" after the user taps a person, and saving as income stays the
+   * the footer button only turns into "Settle ₹X with …" after the user taps a person, and saving as income stays the
    * default until then.
    */
   const [pickedPersonKey, setPickedPersonKey] = useState<string | null>(null);
@@ -181,7 +181,7 @@ export const ReviewSheet: React.FC<Props> = ({
 
   // Empty -> undefined: the payee name is saved, exactly as before notes existed.
   const note = noteText.trim() || undefined;
-  const defaultNote = event.merchant || (type === 'income' ? 'Income (auto)' : 'Expense (auto)');
+  const defaultNote = event.merchant || (type === 'income' ? 'Automatic income' : 'Automatic expense');
 
   const handleSave = () => {
     if (needsAmount && !amount) {
@@ -551,7 +551,7 @@ export const ReviewSheet: React.FC<Props> = ({
         {/* ── Optional note: empty saves the payee name, as before ── */}
         {!discovery ? (
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Note (optional)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Note</Text>
             <View style={[styles.amountBox, { backgroundColor: colors.inputBg }]}>
               <TextInput
                 value={noteText}
@@ -775,10 +775,10 @@ export const ReviewSheet: React.FC<Props> = ({
               : categoryOnly
               ? 'Save Category'
               : type === 'income'
-              ? `Save as Income · ${money(amount)}`
+              ? `Save ${money(amount)} as income`
               : shortfall > 0
               ? `Add ${money(shortfall)} income & log`
-              : `Save as Expense · ${money(amount)}`
+              : `Save ${money(amount)} as expense`
           }
           variant="primary"
           size="cta"

@@ -58,7 +58,7 @@ the Gullak.
 **Pure Mode** (`PUR-*`):
 - Spending is never blocked and may go negative (`SEC-001`).
 - A running weekly / monthly leftover moves to Gullak at the switch to Pure Mode (`PUR-002`). Pure spending uses income, then Gullak.
-- Switching Pure → Budget with a negative Remaining adds one balancing income (note `Auto-balance (Pure Mode deficit)`)
+- Switching Pure → Budget with a negative Remaining adds one balancing income (note `Balance added for Budget Mode` (older rows: `Auto-balance (Pure Mode deficit)`))
   and a notification (`PUR-001`). It counts in Total Income but not in the Home budget chip.
 - Mode switches take effect tomorrow at 12:00 AM; switching back the same day cancels it (`PUR-003`). A new account or
   one with no expenses turns Budget Mode on today (`BPR-002`).
@@ -185,7 +185,7 @@ New money logic goes here, with a test (`MNY-001`).
 **Transaction identity**
 | File | Job |
 |---|---|
-| `transactionUtils.ts` | `classifyTransaction` (the one classifier, row only, ADR 0023), `isCountedIncome`, `isCountedExpense`, `isIncomeTransaction` (display direction), `isExcludedFromTotals`, `getTransactionClass`, `PURE_DEFICIT_NOTE` |
+| `transactionUtils.ts` | `classifyTransaction` (the one classifier, row only, ADR 0023), `isCountedIncome`, `isCountedExpense`, `isIncomeTransaction` (display direction), `isExcludedFromTotals`, `getTransactionClass`, `PURE_DEFICIT_NOTE`, `isPureDeficitNote` |
 | `transferRules.ts` | Self-transfer rule matching: by note only, never by amount |
 | `paymentUtils.ts` | Payment-mode icons and labels |
 

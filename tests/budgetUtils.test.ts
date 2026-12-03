@@ -317,7 +317,7 @@ describe('getBackdatedSpendingNotice - Behavior & Shortfall Tests', () => {
     expect(notice?.hasShortfall).toBe(false);
     expect(notice?.shortfallAmount).toBe(0);
     expect(notice?.title).toBe('Sunday had no active budget');
-    expect(notice?.description).toContain('₹400 will be drawn from your Gullak (₹500 available)');
+    expect(notice?.description).toContain('₹400 will come from your Gullak. It has ₹500.');
   });
 
   it('formats "Yesterday" correctly for the day immediately before today', () => {
@@ -350,7 +350,7 @@ describe('getBackdatedSpendingNotice - Behavior & Shortfall Tests', () => {
     });
 
     expect(notice).not.toBeNull();
-    expect(notice?.description).toBe('Expenses on this date will be drawn from your Gullak (₹500 available).');
+    expect(notice?.description).toBe('Expenses on this date come from your Gullak. It has ₹500.');
   });
 
   it('returns shortfall notice with exact calculated shortage when amount exceeds available vault liquidity', () => {
@@ -369,7 +369,7 @@ describe('getBackdatedSpendingNotice - Behavior & Shortfall Tests', () => {
     expect(notice).not.toBeNull();
     expect(notice?.hasShortfall).toBe(true);
     expect(notice?.shortfallAmount).toBe(300);
-    expect(notice?.title).toBe('Sunday had no budget · ₹300 short');
+    expect(notice?.title).toBe('Sunday had no budget, ₹300 short');
     expect(notice?.description).toBe('You only have ₹100 in Gullak. Add ₹300 to log this expense.');
   });
 
@@ -388,7 +388,7 @@ describe('getBackdatedSpendingNotice - Behavior & Shortfall Tests', () => {
     expect(notice).not.toBeNull();
     expect(notice?.hasShortfall).toBe(true);
     expect(notice?.shortfallAmount).toBe(250);
-    expect(notice?.title).toBe('Sunday had no budget · Balance ₹0');
+    expect(notice?.title).toBe('Sunday had no budget, balance is ₹0');
     expect(notice?.description).toBe('Your balance is ₹0. Please add money first to log this expense.');
   });
 });

@@ -29,7 +29,7 @@ export const createMutationActions = (
 
     // Defense-in-depth: validate categoryId format if provided
     if (categoryId && !isValidUUID(categoryId)) {
-      throw new Error(`Invalid category selected (${categoryId}). Please select a valid category.`);
+      throw new Error('This category is no longer available. Choose another one.');
     }
 
     // P0.4: Generate client-side UUID (no temp_ prefix).
@@ -181,7 +181,7 @@ export const createMutationActions = (
 
     // Defense-in-depth: validate categoryId format if provided
     if (categoryId && !isValidUUID(categoryId)) {
-      throw new Error(`Invalid category selected (${categoryId}). Please select a valid category.`);
+      throw new Error('This category is no longer available. Choose another one.');
     }
 
     const previousExpense = get().expenses.find((e) => e.id === id);

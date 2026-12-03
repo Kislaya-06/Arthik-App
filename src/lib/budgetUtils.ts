@@ -169,17 +169,17 @@ export function getBackdatedSpendingNotice(
   let description = '';
 
   if (availableLiquidity <= 0) {
-    title = `${dayName} had no budget · Balance ₹0`;
+    title = `${dayName} had no budget, balance is ₹0`;
     description = `Your balance is ₹0. Please add money first to log this expense.`;
   } else if (hasShortfall) {
-    title = `${dayName} had no budget · ${formatCurrency(shortfallAmount)} short`;
+    title = `${dayName} had no budget, ${formatCurrency(shortfallAmount)} short`;
     description = `You only have ${formatCurrency(effectiveAvailable)} in Gullak. Add ${formatCurrency(shortfallAmount)} to log this expense.`;
   } else {
     title = `${dayName} had no active budget`;
     if (numAmount > 0) {
-      description = `${formatCurrency(numAmount)} will be drawn from your Gullak (${formatCurrency(gullakAvailable)} available).`;
+      description = `${formatCurrency(numAmount)} will come from your Gullak. It has ${formatCurrency(gullakAvailable)}.`;
     } else {
-      description = `Expenses on this date will be drawn from your Gullak (${formatCurrency(gullakAvailable)} available).`;
+      description = `Expenses on this date come from your Gullak. It has ${formatCurrency(gullakAvailable)}.`;
     }
   }
 

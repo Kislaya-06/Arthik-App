@@ -61,8 +61,8 @@ describe('shortPersonName (the footer button must never overflow)', () => {
 });
 
 describe('settleButtonLabel / settlingButtonLabel', () => {
-  it('reads "Settle with Rahul · ₹500"', () => {
-    expect(settleButtonLabel('Rahul', 500, money)).toBe('Settle with Rahul · ₹500');
+  it('reads "Settle ₹500 with Rahul"', () => {
+    expect(settleButtonLabel('Rahul', 500, money)).toBe('Settle ₹500 with Rahul');
   });
 
   it('drops the amount when it is not known yet (amount still to be entered)', () => {
@@ -72,13 +72,13 @@ describe('settleButtonLabel / settlingButtonLabel', () => {
 
   it('a very long name plus a big amount still fits in a short label', () => {
     const label = settleButtonLabel('Venkata Subrahmanyam Iyer', 1234567.5, money);
-    // "Settle with " (12) + name (<= 14) + " · " (3) + amount text
-    expect(label.length).toBeLessThanOrEqual(12 + SETTLE_BUTTON_NAME_MAX + 3 + '₹1234567.5'.length);
-    expect(label.startsWith('Settle with ')).toBe(true);
+    // "Settle " (7) + amount text + " with " (6) + name (<= 14)
+    expect(label.length).toBeLessThanOrEqual(7 + 6 + SETTLE_BUTTON_NAME_MAX + '₹1234567.5'.length);
+    expect(label.startsWith('Settle ₹1234567.5 with ')).toBe(true);
   });
 
   it('keeps the canonical saving text (SPL-005)', () => {
-    expect(settlingButtonLabel('Rahul', 500, money)).toBe("Saving Rahul's payback · ₹500");
+    expect(settlingButtonLabel('Rahul', 500, money)).toBe("Saving Rahul's payback, ₹500");
     expect(settlingButtonLabel('Rahul', null, money)).toBe("Saving Rahul's payback");
   });
 });

@@ -29,7 +29,7 @@ interface Props {
 
 const REASONS: Array<[ProblemReason, string]> = [
   ['wrong_amount', 'Wrong amount'],
-  ['wrong_type', 'Wrong type (income ↔ expense)'],
+  ['wrong_type', 'Income and expense are mixed up'],
   ['duplicate', 'Duplicate'],
   ['wrong_account', 'Wrong account'],
   ['not_transaction', 'Should not have been detected'],
@@ -118,7 +118,7 @@ export const WhyLoggedCard: React.FC<Props> = ({ expenseId, onEditAmount, onDele
           <Text style={[styles.text, { color: colors.textPrimary }]}>{money(main.amount)}{main.merchant ? `, ${main.merchant}` : ''}</Text>
           <Text style={[styles.sub, { color: colors.textSecondary }]}>Arthik detected:</Text>
           <Text style={[styles.text, { color: colors.textPrimary }]}>
-            • {main.source === 'email' ? `Financial email detected (${main.sender})` : `${main.sender} transaction ${kindWord(main)}`}
+            • {main.source === 'email' ? `Bank email from ${main.sender}` : `${main.sender} transaction ${kindWord(main)}`}
           </Text>
           <Text style={[styles.text, { color: colors.textPrimary }]}>• Amount: {money(main.amount)}</Text>
           <Text style={[styles.text, { color: colors.textPrimary }]}>• {main.direction === 'credit' ? 'Credit' : 'Debit'} transaction</Text>

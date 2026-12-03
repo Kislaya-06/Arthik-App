@@ -325,7 +325,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
         { day: 'Mon', dateStr: '2026-09-21', amount: 100 },
         { day: 'Sat', dateStr: '2026-09-26', amount: 1450 },
       ];
-      expect(computePeakDaysSubtitle(data)).toBe('Peak: Saturday (₹1,450)');
+      expect(computePeakDaysSubtitle(data)).toBe('Peak: Saturday, ₹1,450');
     });
 
     it('formats tied peak days', () => {
@@ -333,7 +333,7 @@ describe('Weekly Insights Pure Analytics & Engine', () => {
         { day: 'Tue', dateStr: '2026-09-22', amount: 500 },
         { day: 'Fri', dateStr: '2026-09-25', amount: 500 },
       ];
-      expect(computePeakDaysSubtitle(data)).toBe('Peak: Tue & Fri (₹500)');
+      expect(computePeakDaysSubtitle(data)).toBe('Peak: Tue & Fri, ₹500');
     });
   });
 });
