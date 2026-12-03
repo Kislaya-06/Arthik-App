@@ -17,6 +17,8 @@ import { useTheme } from '../store/themeStore';
 import { useNetworkStore } from '../store/networkStore';
 import { CategoryRowItem } from '../components/CategoryRowItem';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { MoveCategorySheet } from '../components/MoveCategorySheet';
+import { moveCategoryEntries } from '../lib/moveCategory';
 import { Spacing, BorderRadius, FontSize, FontFamily, ControlHeight } from '../config/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ManageCategories'>;
@@ -39,6 +41,8 @@ export const ManageCategoriesScreen: React.FC<Props> = ({ navigation, route }) =
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [kind, setKind] = React.useState<CategoryKind>(route.params?.kind === 'income' ? 'income' : 'expense');
   const visibleCategories = useMemo(() => categoriesOfKind(categories, kind), [categories, kind]);
+  const updateExpense = useExpenseStore((s) => s.updateExpense);
+  const [moveFrom, setMoveFrom] = React.useState<Category | null>(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -71,11 +75,12 @@ export const ManageCategoriesScreen: React.FC<Props> = ({ navigation, route }) =
 
     const count = categoryExpenseCounts[categoryId] || 0;
     if (count > 0) {
-      Alert.alert(
-        "Cannot Delete",
-        "This category has existing transactions. You must reassign or delete them first before deleting this category.",
-        [{ text: "OK" }]
-      );
+      const from = categories.find((c) => c.id === categoryId) ?? null;
+      if (!from || categoriesOfKind(categories, kind).length < 2) {
+        Alert.alert('Cannot delete', 'This category has entries. Add another category to move them to, or delete the entries first.');
+        return;
+      }
+      setMoveFrom(from);
       return;
     }
     
@@ -101,7 +106,39 @@ export const ManageCategoriesScreen: React.FC<Props> = ({ navigation, route }) =
         }
       ]
     );
-  }, [isDeleting, isOffline, categoryExpenseCounts, deleteCategory, fetchCategories]);
+  }, [isDeleting, isOffline, categoryExpenseCounts, deleteCategory, fetchCategories, categories, kind]);
+
+  const handleMoveTo = (to: Category) => {
+    const from = moveFrom;
+    if (!from) return;
+    setMoveFrom(null);
+    const count = categoryExpenseCounts[from.id] || 0;
+    Alert.alert(
+      'Move and delete',
+      `Move ${count} ${count === 1 ? 'entry' : 'entries'} from ${from.name} to ${to.name}, then delete ${from.name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Move and delete',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              const rows = useExpenseStore.getState().expenses.filter((e) => e.category_id === from.id);
+              await moveCategoryEntries(rows, to.id, updateExpense);
+              // Delete only a category that is really empty now.
+              if (!useExpenseStore.getState().expenses.some((e) => e.category_id === from.id)) await deleteCategory(from.id);
+              await fetchCategories();
+            } catch (e: any) {
+              Alert.alert('Could not move', toFriendlyMessage(e, 'Some entries were not moved. Please try again.'));
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleEdit = useCallback((id: string) => {
     navigation.navigate('AddEditCategory', { categoryId: id });
@@ -186,6 +223,14 @@ export const ManageCategoriesScreen: React.FC<Props> = ({ navigation, route }) =
       >
         <Plus size={24} color={colors.forestGreen} />
       </Pressable>
+
+      <MoveCategorySheet
+        from={moveFrom}
+        count={moveFrom ? categoryExpenseCounts[moveFrom.id] || 0 : 0}
+        targets={visibleCategories.filter((c) => c.id !== moveFrom?.id)}
+        onPick={handleMoveTo}
+        onClose={() => setMoveFrom(null)}
+      />
     </View>
   );
 };

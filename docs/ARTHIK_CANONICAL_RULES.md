@@ -695,7 +695,9 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Canonical Definition:**
   1. A category cannot be deleted if active transactions are associated with it (`categoryExpenseCounts > 0`).
   2. The application UI blocks deletion and prompts the user to reassign or delete the associated transactions first.
-- **Code Enforcement:** `src/screens/ManageCategoriesScreen.tsx`, `src/store/categoryStore.ts`
+  3. (Owner approved 2026-12-03) The prompt may move all of them to another category of the same side (`CAT-004`) in one confirmed step and then delete the empty category. Only the category changes: amounts, dates and notes stay.
+- **Code Enforcement:** `src/screens/ManageCategoriesScreen.tsx`, `src/store/categoryStore.ts`, `src/lib/moveCategory.ts`
+- **Verified By:** `tests/moveCategory.test.ts`
 
 #### `CAT-003`: Foreign Key Deletion Integrity (Database Level)
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)

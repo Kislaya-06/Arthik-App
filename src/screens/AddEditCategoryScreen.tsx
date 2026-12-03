@@ -147,7 +147,7 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
         {/* Live Preview */}
@@ -229,7 +229,8 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
                 style={[
                   styles.colorOption,
                   { backgroundColor: colorHex },
-                  isSelected && styles.colorOptionSelected,
+                  // The ring uses the text colour: a black ring vanished on the black AMOLED page.
+                  isSelected && [styles.colorOptionSelected, { borderColor: colors.textPrimary }],
                 ]}
                 onPress={() => setSelectedColor(colorHex)}
                 accessibilityLabel={`Select color ${colorHex}`}
@@ -240,6 +241,10 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
           })}
         </View>
 
+      </ScrollView>
+
+      {/* Always in reach: Save stays at the bottom, below the scrolling choices */}
+      <View style={{ paddingTop: Spacing.group, paddingBottom: Math.max(insets.bottom, Spacing.block) }}>
         {/* Save Button */}
         <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
           style={[
@@ -265,8 +270,7 @@ export const AddEditCategoryScreen: React.FC<Props> = ({ navigation, route }) =>
             </Text>
           )}
         </PressableOpacity>
-
-      </ScrollView>
+      </View>
     </View>
   );
 };
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.gutter,
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: Spacing.gutter,
   },
 
   // Preview
@@ -370,16 +374,13 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   colorOptionSelected: {
-    borderWidth: 3,
-    borderColor: '#000000',
-    transform: [{ scale: 1.08 }],
+    borderWidth: 3, // no scale: the first swatch's ring was cut at the left edge
   },
 
   // Save Button
   saveBtn: {
     height: ControlHeight.cta,
     borderRadius: BorderRadius.pill,
-    marginTop: Spacing.gutter,
     alignItems: 'center',
     justifyContent: 'center',
   },
