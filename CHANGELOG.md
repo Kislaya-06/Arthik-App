@@ -13,6 +13,8 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
 ### Added
+- **Cleaner Ledger (OTA)**: the people of a group sit in one card with lines between them. The paid-back bar and its
+  "back of" line show only after some money has come back. No numbers changed.
 - **Calmer Notifications (OTA)**: the unread dot shows only on money alerts. Three or more daily Gullak savings
   in one date section fold into one row, also with alerts between them. A message read on a later day shows the
   date instead of "today" or "yesterday". Nothing is removed.
