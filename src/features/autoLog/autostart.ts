@@ -11,27 +11,27 @@ export interface AutostartGuide {
 const GUIDES: Array<[RegExp, AutostartGuide]> = [
   [/xiaomi|redmi|poco/i, {
     brand: 'Xiaomi, Redmi or POCO',
-    steps: ['Open Settings → Apps → Manage apps → Arthik.', 'Turn on Autostart.', 'Tap Battery saver and choose No restrictions.'],
+    steps: ['Open Settings, Apps, Manage apps, Arthik.', 'Turn on Autostart.', 'Tap Battery saver and choose No restrictions.'],
   }],
   [/oppo|realme|oneplus/i, {
     brand: 'OPPO, realme or OnePlus',
-    steps: ['Open Settings → Apps → Arthik.', 'Turn on Allow auto launch (or Auto launch).', 'Tap Battery usage and allow background activity.'],
+    steps: ['Open Settings, Apps, Arthik.', 'Turn on Allow auto launch or Auto launch.', 'Tap Battery usage and allow background activity.'],
   }],
   [/vivo|iqoo/i, {
     brand: 'vivo or iQOO',
-    steps: ['Open Settings → Apps → Autostart (or i Manager → App manager → Autostart).', 'Turn on Arthik.', 'In Battery → Background power use, allow Arthik.'],
+    steps: ['Open Settings, Apps, Autostart. On some phones it is in i Manager, App manager.', 'Turn on Arthik.', 'In Battery, Background power use, allow Arthik.'],
   }],
   [/samsung/i, {
     brand: 'Samsung',
-    steps: ['Open Settings → Apps → Arthik → Battery.', 'Choose Unrestricted.', 'In Battery → Background usage limits, make sure Arthik is not in Sleeping apps.'],
+    steps: ['Open Settings, Apps, Arthik, Battery.', 'Choose Unrestricted.', 'In Battery, Background usage limits, make sure Arthik is not in Sleeping apps.'],
   }],
   [/huawei|honor/i, {
     brand: 'Huawei or Honor',
-    steps: ['Open Settings → Battery → App launch.', 'Find Arthik and turn off Manage automatically.', 'Turn on Auto-launch and Run in background.'],
+    steps: ['Open Settings, Battery, App launch.', 'Find Arthik and turn off Manage automatically.', 'Turn on Auto-launch and Run in background.'],
   }],
   [/asus/i, {
     brand: 'ASUS',
-    steps: ['Open Mobile Manager → Auto-start manager.', 'Allow Arthik.', 'In Settings → Battery, allow Arthik in the background.'],
+    steps: ['Open Mobile Manager, Auto-start manager.', 'Allow Arthik.', 'In Settings, Battery, allow Arthik in the background.'],
   }],
 ];
 

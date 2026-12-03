@@ -234,7 +234,7 @@ export const logEvent = async (
 ) => {
   const id = e.expenseId || Crypto.randomUUID();
   // The user's own note from the review wins; an empty one falls back to the payee name.
-  const note = customNote?.trim() || e.merchant || (type === 'income' ? 'Income (auto)' : 'Expense (auto)');
+  const note = customNote?.trim() || e.merchant || (type === 'income' ? 'Automatic income' : 'Automatic expense');
   const created = await createTransaction(
     {
       amount: e.amount as number, type, categoryId, note, paymentMode: paymentModeFor(accountKind, type), occurredAt: e.occurredAt,

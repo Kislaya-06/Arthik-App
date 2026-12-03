@@ -288,7 +288,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             <Body style={{ marginTop: Spacing.micro, fontFamily: FontFamily.semibold }}>Zomato, ₹250 spent</Body>
           </Card>
           <Reassurance>
-            Old messages will only help Arthik understand your bank/account formats. They will not be added as transactions.
+            Old messages will only help Arthik understand your bank's messages. They will not be added as transactions.
           </Reassurance>
           <Card tone="peach">
             <View style={styles.liveRow}>
@@ -329,7 +329,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
               <Body>Without it, Automatic Logging cannot work, because bank SMS are the main and most reliable signal.</Body>
               {smsState === 'blocked' ? (
                 <Body style={{ marginTop: Spacing.element }}>
-                  Open App info → Permissions → SMS → Allow. If the option is greyed out, tap ⋮ (top right) → "Allow restricted settings" first.
+                  Open App info, Permissions, SMS, and choose Allow. If the option is grey, first tap the three dots at the top right and choose Allow restricted settings.
                 </Body>
               ) : null}
             </Card>
@@ -363,7 +363,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
       };
       body = (
         <>
-          {hero(<Mail size={30} color={colors.forestGreen} />, 'Bank emails (optional)', 'For banks and cards that email you instead of sending an SMS.')}
+          {hero(<Mail size={30} color={colors.forestGreen} />, 'Bank emails', 'Optional. For banks and cards that email you instead of sending an SMS.')}
           <EmailSourceInfo />
           {!notifOk ? (
             <Card tone="peach">
@@ -410,12 +410,12 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
           <Card>
             <Body>Android may stop Arthik in the background to save battery.</Body>
             <View style={[styles.recommend, { backgroundColor: colors.mintGreenSoft }]}>
-              <Text style={[styles.recommendText, { color: colors.textPrimary }]}>Recommended: Battery usage → Unrestricted</Text>
+              <Text style={[styles.recommendText, { color: colors.textPrimary }]}>Set Battery usage to Unrestricted</Text>
             </View>
           </Card>
           <LearnMore>
             <Card>
-              <Body muted>App info → App battery usage (or "Battery") → Unrestricted. Without it, transactions can be missed while the app is closed. Arthik uses very little battery.</Body>
+              <Body muted>Open App info, then App battery usage or Battery, and choose Unrestricted. Without it, transactions can be missed while the app is closed. Arthik uses very little battery.</Body>
             </Card>
           </LearnMore>
           {batteryOk ? (
@@ -442,7 +442,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
           {hero(<Search size={30} color={colors.forestGreen} />, mode === 'learn' ? 'Understanding your activity' : 'Understanding your data')}
           {learnRange ? (
             <Body muted style={{ textAlign: 'center', marginBottom: Spacing.block }}>
-              We're looking at messages from the period you were signed out ({dateTime(route.params!.from!)} → {dateTime(route.params!.to!)}).
+              We're looking at messages from when you were signed out, {dateTime(route.params!.from!)} to {dateTime(route.params!.to!)}.
             </Body>
           ) : null}
           <Card>
@@ -511,7 +511,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
             <Card>
               <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>No bank accounts found yet</Text>
               <Body muted>
-                That's okay. When a new bank SMS arrives, Arthik will show the account in Automatic Logging → Tracked Accounts so you can choose it.
+                That's okay. When a new bank SMS arrives, Arthik will show the account in Automatic Logging, Tracked Accounts, so you can choose it.
               </Body>
             </Card>
           ) : (
@@ -630,7 +630,7 @@ export const AutoLogSetupScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Bullet tone="ok">{trackedCount} account{trackedCount === 1 ? '' : 's'} selected</Bullet>
                 <Bullet tone="ok">{finalCounts.formats} transaction format{finalCounts.formats === 1 ? '' : 's'} understood</Bullet>
                 {mode === 'resetup' && summary?.newAccountKeys.length ? (
-                  <Bullet tone="ok">{summary.newAccountKeys.filter((k) => !previous.some((p) => keyOf(p) === k)).length} new account(s) found</Bullet>
+                  <Bullet tone="ok">New accounts found: {summary.newAccountKeys.filter((k) => !previous.some((p) => keyOf(p) === k)).length}</Bullet>
                 ) : null}
                 <Bullet tone="ok">{reviewedCount} message{reviewedCount === 1 ? '' : 's'} reviewed</Bullet>
               </>

@@ -90,7 +90,7 @@ export const AutoLogIntroScreen: React.FC<Props> = ({ navigation }) => {
           }}
         />
         <AppButton size="cta" label="Not now" variant="ghost" style={{ marginTop: Spacing.group }} onPress={() => navigation.goBack()} />
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>You can turn it on later from Profile → Automatic Logging.</Text>
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>You can turn it on later in Profile, Automatic Logging.</Text>
       </View>
     </View>
   );

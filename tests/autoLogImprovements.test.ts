@@ -291,7 +291,7 @@ describe('Weekly summary notification', () => {
     vi.setSystemTime(new Date(2026, 10, 23, 9, 0)); // next Monday
     await service.processQueue(U, { notify: true });
     expect(notifyMock.notifyWeeklyDigest).toHaveBeenCalledTimes(1);
-    expect(notifyMock.notifyWeeklyDigest).toHaveBeenCalledWith('Your week with Automatic Logging', '2 payments logged for you · 2 need your review.', expect.any(String)); // logged without a category = still to review
+    expect(notifyMock.notifyWeeklyDigest).toHaveBeenCalledWith('Your week with Automatic Logging', '2 payments logged for you, 2 need your review.', expect.any(String)); // logged without a category = still to review
 
     vi.setSystemTime(new Date(2026, 10, 24, 9, 0));
     await service.processQueue(U, { notify: true });

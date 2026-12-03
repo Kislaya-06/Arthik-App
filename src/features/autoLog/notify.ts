@@ -130,7 +130,7 @@ const present = async (
 const amt = (n: number | null) => (n == null ? '' : formatCurrency(n));
 
 export const notifyPreview = (key: string, amount: number | null, merchant: string | null) =>
-  present(notificationIdFor(key), 'Payment detected', `${amt(amount)}${merchant ? ` · ${merchant}` : ''}\nWaiting for bank confirmation…`, {
+  present(notificationIdFor(key), 'Payment detected', `${amt(amount)}${merchant ? `, ${merchant}` : ''}\nWaiting for bank confirmation…`, {
     screen: 'AutoLogCenter',
   });
 
@@ -156,9 +156,9 @@ export const notifyLogged = (
       notificationIdFor(key),
       `✓ ${amt(amount)} logged`,
       moneyBackQuestion
-        ? `${merchant ? `${merchant} · ` : ''}${moneyBackQuestion} Tap to answer.`
-        : `${merchant ? `${merchant} · ` : ''}${isIncome ? 'Income' : 'Expense'} · ${
-            buttons.length ? 'Choose a category' : 'Automatically detected'
+        ? `${merchant ? `${merchant}. ` : ''}${moneyBackQuestion} Tap to answer.`
+        : `${merchant ? `${merchant}. ` : ''}${isIncome ? 'Income' : 'Expense'}. ${
+            buttons.length ? 'Choose a category.' : 'Logged for you.'
           }`,
       { screen: 'ExpenseDetail', expenseId, eventId: key },
       buttons,
@@ -201,6 +201,6 @@ export const notifyUnlockToChange = (key: string, expenseId: string) =>
   });
 
 export const notifyNeedsReview =(key: string, amount: number | null, merchant: string | null, question: string) =>
-  present(notificationIdFor(key), `${amt(amount)}${merchant ? ` · ${merchant}` : ''}`, `${question} Tap to review.`, {
+  present(notificationIdFor(key), `${amt(amount)}${merchant ? `, ${merchant}` : ''}`, `${question} Tap to review.`, {
     screen: 'AutoLogReview',
   });

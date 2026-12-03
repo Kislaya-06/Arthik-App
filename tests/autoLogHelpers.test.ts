@@ -60,9 +60,9 @@ describe('Weekly Automatic Logging summary', () => {
   it('says what was logged and what needs review', () => {
     expect(weeklyDigestCopy({ logged: 18, pending: 2 })).toEqual({
       title: 'Your week with Automatic Logging',
-      body: '18 payments logged for you · 2 need your review.',
+      body: '18 payments logged for you, 2 need your review.',
     });
-    expect(weeklyDigestCopy({ logged: 1, pending: 1 })?.body).toBe('1 payment logged for you · 1 needs your review.');
+    expect(weeklyDigestCopy({ logged: 1, pending: 1 })?.body).toBe('1 payment logged for you, 1 needs your review.');
     expect(weeklyDigestCopy({ logged: 5, pending: 0 })?.body).toBe('5 payments logged for you. Nothing to review.');
     expect(weeklyDigestCopy({ logged: 0, pending: 3 })?.body).toBe('3 payments need your review.');
   });

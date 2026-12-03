@@ -64,7 +64,7 @@ describe('Automatic Logging notification: category buttons', () => {
   it('adds only Undo when the category is already known', async () => {
     await notifyLogged('ev1', 250, 'Zomato', 'ex1', false, null, false);
     expect(buttonsOf(scheduled[0])).toEqual(['autolog:undo']);
-    expect(scheduled[0].content.body).toContain('Automatically detected');
+    expect(scheduled[0].content.body).toContain('Logged for you');
   });
 
   it('adds only Undo for income or for a money-back question', async () => {
@@ -78,7 +78,7 @@ describe('Automatic Logging notification: category buttons', () => {
     saved = [];
     await notifyLogged('ev1', 250, 'Zomato', 'ex1', false, null, true);
     expect(buttonsOf(scheduled[0])).toEqual(['autolog:undo']);
-    expect(scheduled[0].content.body).toContain('Automatically detected');
+    expect(scheduled[0].content.body).toContain('Logged for you');
   });
 
   it('leaves the "payment detected" preview unchanged', async () => {

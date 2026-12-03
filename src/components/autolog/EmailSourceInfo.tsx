@@ -24,8 +24,8 @@ export const EmailSourceInfo: React.FC = () => {
       </Card>
       <Card>
         <SectionLabel>Used</SectionLabel>
-        <Bullet tone="ok">Debit / credit alerts, payment and UPI confirmations, card transaction emails from banks and payment apps</Bullet>
-        <Bullet tone="ok">Only what the email notification shows (sender, subject, preview), not your inbox</Bullet>
+        <Bullet tone="ok">Debit and credit alerts, payment and UPI confirmations, card transaction emails from banks and payment apps</Bullet>
+        <Bullet tone="ok">Only the sender, subject and preview in the notification, not your inbox</Bullet>
         <SectionLabel style={{ marginTop: Spacing.block }}>Not used</SectionLabel>
         <Bullet tone="no">Personal, work and unrelated emails</Bullet>
         <Bullet tone="no">OTP, login, password and security emails</Bullet>
@@ -38,7 +38,7 @@ export const EmailSourceInfo: React.FC = () => {
           <Text style={[styles.title, { color: colors.textPrimary }]}>Processed on this device</Text>
         </View>
         <Body muted style={{ marginTop: Spacing.micro }}>
-          Email content is not uploaded. Only the transaction itself (amount, merchant, date) is saved, like any transaction.
+          Email content is not uploaded. Only the amount, merchant and date are saved, like any transaction.
         </Body>
       </Card>
       <Card>

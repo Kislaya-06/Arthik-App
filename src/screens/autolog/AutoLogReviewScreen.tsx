@@ -367,7 +367,7 @@ export const AutoLogReviewScreen: React.FC<Props> = ({ navigation }) => {
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ScreenHeader
-        title={`Pending Review${items.length ? ` (${items.length})` : ''}`}
+        title="Pending Review"
         onBack={() => navigation.goBack()}
         right={
           items.length > 0 ? (
