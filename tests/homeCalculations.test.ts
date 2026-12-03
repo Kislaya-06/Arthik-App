@@ -228,6 +228,22 @@ describe('calculatePeriodSummary - Hero Summary Card Engine', () => {
       expect(result.displaySpent).toBe(1500);
     });
 
+    it.each(['Balance added for Budget Mode', 'Auto-balance (Pure Mode deficit)'])(
+      'PUR-001: the balancing income "%s" is left out of the period income (new and older rows)',
+      (note) => {
+        const result = calculatePeriodSummary({
+          ...baseParams,
+          activeFilter: 'All',
+          totalIncome: 1500,
+          filtered: [
+            { id: 'a', amount: 500, type: 'income', note, expense_date: '2026-09-15' },
+            { id: 'b', amount: 1000, type: 'income', note: 'Salary', expense_date: '2026-09-15' },
+          ] as any,
+        });
+        expect(result.periodIncome).toBe(1000);
+      },
+    );
+
     it('handles deficit (Total Budget Exceeded) when expenses exceed available', () => {
       const result = calculatePeriodSummary({
         ...baseParams,

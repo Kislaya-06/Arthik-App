@@ -27,7 +27,7 @@ import { formatCurrency, round2 } from './formatters';
 import { DailyRecord, calculateCycleFinancials } from './budgetCalculations';
 import { isDateInPeriod, FilterPeriod } from './dateFilters';
 import { resolvePlanForDate, getPeriodBounds, carryForPeriod, dailyCarryForDate, periodCarryForPeriod } from './budgetPeriods';
-import { isCountedIncome, isCountedExpense, PURE_DEFICIT_NOTE } from './transactionUtils';
+import { isCountedIncome, isCountedExpense, isPureDeficitNote } from './transactionUtils';
 import { BudgetPlanChange } from '../types';
 import type { Expense } from '../store/expenseStore';
 import type { GullakDeposit } from '../store/dailyBudgetStore';
@@ -284,7 +284,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
   const daysCount = periodDates.length;
   const income = round2(totalIncome);
   const autoDeficitSum = (filtered || []).reduce((sum, e: any) => {
-    if (typeof e?.note === 'string' && e.note.startsWith(PURE_DEFICIT_NOTE)) {
+    if (isPureDeficitNote(e?.note)) {
       return sum + (Number(e.amount) || 0);
     }
     return sum;
