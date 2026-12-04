@@ -2,9 +2,10 @@
  * When Home shows the "you saved money" confetti: once per saving, on the first open after a budget saved.
  * It waits for the lock screen, update popup, tour and other popups (`blocked`).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DevSettings } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from '@react-navigation/native';
 import { pickSavingsCelebration, SavingsCelebrationData } from '../lib/savingsCelebration';
 import { addDaysToDateKey } from '../money/dateKeys';
 import { useAuthStore } from '../store/authStore';
@@ -17,7 +18,8 @@ import { useTourStore } from '../store/tourStore';
 const seenKey = (userId: string) => `@arthik_savings_celebrated_${userId}`;
 const SETTLE_MS = 700;
 
-export function useSavingsCelebration({ today, focused, blocked }: { today: string; focused: boolean; blocked: boolean }) {
+// Focus is read with useFocusEffect only: useIsFocused would re-render the whole Home screen on every tab change.
+export function useSavingsCelebration({ today, blocked }: { today: string; blocked: boolean }) {
   const userId = useAuthStore((s) => s.user?.id);
   const expensesLoaded = useExpenseStore((s) => s.isExpensesLoaded);
   const hydrated = useDailyBudgetStore((s) => !!userId && s.hydratedForUserId === userId);
@@ -51,17 +53,22 @@ export function useSavingsCelebration({ today, focused, blocked }: { today: stri
     [decided, budgetOn, records, periods, today, seen]
   );
 
-  const canShow = focused && !blocked && !locked && !otaVisible && !touring;
+  const canShow = !blocked && !locked && !otaVisible && !touring;
 
-  useEffect(() => {
-    if (!pending || !userId || shown || !canShow) return;
-    const timer = setTimeout(() => {
-      setShown(pending);
-      setSeen({ userId, since: pending.lastDate });
-      AsyncStorage.setItem(seenKey(userId), pending.lastDate).catch(() => {});
-    }, SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [pending, userId, shown, canShow]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!pending || !userId || shown || !canShow) return;
+      const timer = setTimeout(() => {
+        setShown(pending);
+        setSeen({ userId, since: pending.lastDate });
+        AsyncStorage.setItem(seenKey(userId), pending.lastDate).catch(() => {});
+      }, SETTLE_MS);
+      return () => clearTimeout(timer);
+    }, [pending, userId, shown, canShow])
+  );
+
+  // Leaving Home (a tapped notification) closes the popup.
+  useFocusEffect(useCallback(() => () => setShown(null), []));
 
   // Developer menu only: look at the celebration without waiting for midnight. Saves nothing.
   useEffect(() => {
