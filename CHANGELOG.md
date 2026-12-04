@@ -27,7 +27,7 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
   its saved days no longer read "0 Saved Weeks" (`INS-002`).
 - **One answer for a monthly budget (OTA)**: the Weekly tab no longer says "Healthy pace" when the top card says you are over the week's part (`INS-002`).
 - **Cash Flow adds up (OTA)**: the monthly chart also counts entries dated before you joined, like the top card. Only the budget starts on the day you joined (`INS-006`).
-- **Fair "Higher than usual" (OTA)**: for a new user the average leaves out the weeks and months before the first day of your history.
+- **Fair "Higher than usual" (OTA)**: for a new user the average leaves out the weeks and months before the first day of your history (`INS-014`).
 - **Small words (OTA)**: on Saturday the weekend average counts only Saturday, a finished month or year no longer says "so far" or "in progress", and an empty year says that nothing was logged.
 
 ### Fixed (Offline entries, budgets and Automatic Logging)

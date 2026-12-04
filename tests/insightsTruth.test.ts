@@ -121,7 +121,7 @@ describe('Insights: one answer on the screen (owner decisions 2026-12-04)', () =
     expect(r.monthlyCashFlowData).toMatchObject({ totalSpent: r.currentTotal, totalIncome: 900 });
     expect(r.monthlyCashFlowData.weeks.map((w: any) => w.spent)).toEqual([2000, 0, 50, 0]);
   });
-  it('a category average leaves out the months before the first day of history', () => {
+  it('INS-014: a category average leaves out the months before the first day of history', () => {
     const rows = (now: number) => spend({ '2026-10-10': 1000, '2026-11-10': 1000, '2026-12-10': now }, 'food');
     const months = [['2026-11-01', '2026-11-30'], ['2026-10-01', '2026-10-31'], ['2026-09-01', '2026-09-30']].map(([start, end]) => ({ start, end }));
     const dec = { start: '2026-12-01', end: '2026-12-31' };

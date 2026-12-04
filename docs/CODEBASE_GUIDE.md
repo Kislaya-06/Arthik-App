@@ -215,7 +215,7 @@ New money logic goes here, with a test (`MNY-001`).
 spend, budget health, safe daily pace and its over-budget text (`INS-001`, `budgetPaceNote`), day-matched comparisons, multi-cadence savings.
 `useInsightsData` judges a week / month against a budget only when it had one (`hasBudget`, `INS-004`), counts from the local
 sign-up day (`joinedKey`) and keys everything that reads "now" on `todayKey` (`tests/insightsTruth.test.ts`).
-`lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average,
+`lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average `INS-014`,
 time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`, Gullak ETA `INS-009`), `moneyFlows.ts`
 (split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides and the numbers of their drawings),
 `categoryMonths.ts` (a category's last 6 months and average, `INS-013`),
