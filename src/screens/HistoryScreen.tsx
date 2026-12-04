@@ -883,7 +883,7 @@ export const HistoryScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={[styles.monthButtonText, { color: colors.textPrimary }]} numberOfLines={1}>
                     {monthShortTitle(shownMonth)}
                   </Text>
-                  <ChevronDown size={14} color={colors.textSecondary} />
+                  <ChevronDown size={16} color={colors.textSecondary} style={styles.monthChevron} />
                 </PressableOpacity>
               </TourTarget>
             ) : null}

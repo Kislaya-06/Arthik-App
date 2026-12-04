@@ -23,12 +23,12 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'Celebrate Your Savings',
+    title: ota?.title || 'A Little Polish',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
-          'When your budget saves money for your Gullak, your next visit starts with a small confetti party',
-          'It shows how much you saved and your streak. Your own Gullak deposits do not start it',
+          'The month button on History now matches the Search and Filter buttons',
+          'The new week or month popup no longer repeats the saved amount after the celebration',
         ],
   };
 };

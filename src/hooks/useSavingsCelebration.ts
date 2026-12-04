@@ -76,5 +76,7 @@ export function useSavingsCelebration({ today, focused, blocked }: { today: stri
     /** True while later popups must hold back: not decided yet, or a celebration is waiting or open. */
     celebrationDue: !decided || !!(pending || shown),
     closeCelebration: () => setShown(null),
+    /** Savings up to this day were already celebrated, so later popups do not repeat them. */
+    celebratedUpTo: seen?.since ?? null,
   };
 }
