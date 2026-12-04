@@ -12,17 +12,16 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { DonutChart } from './DonutChart';
 import { RollingText } from './RollingText';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { amountTracking, Spacing, ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
 import { formatCurrency, round2 } from '../lib/formatters';
 import { calculatePureHeroMetrics } from '../lib/homeCalculations';
-import { heroCardCopy } from '../lib/heroCardCopy';
+import { heroCardCopy, budgetPillOf, isSpentPill } from '../lib/heroCardCopy';
 import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { PeriodSummaryInfo } from '../lib/budgetPeriods';
-import { monthlyAllowanceFromWeeklyBudget } from '../money/budgetAllowance';
-import { todayDateKey } from '../money/dateKeys';
 
 export type BrandedHeroCardProps = {
   primaryAmount: number;
@@ -34,7 +33,6 @@ export type BrandedHeroCardProps = {
   activeFilter: string;
   todayBudget: number;
   todayRemaining: number;
-  todayRecordSpent: number;
   colors: ThemeColors;
   isDark: boolean;
   onNavigateSavings: () => void;
@@ -45,6 +43,8 @@ export type BrandedHeroCardProps = {
   /** Gullak total now (Savings card number), named in the Gullak row. */
   gullakBalance?: number;
   cadencePeriodSummary?: PeriodSummaryInfo | null;
+  /** Days of the Weekly / Monthly view up to today. */
+  daysSoFar?: number;
   /** e.g. "Add only ₹50 today": part of today's budget is money carried over from the last plan. */
   carryNote?: string | null;
   /** Tap on the card: opens the details sheet (budget, money in, Gullak of the period). */
@@ -115,11 +115,11 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   activeFilter,
   todayBudget,
   todayRemaining,
-  todayRecordSpent,
   colors,
   isDark,
   onNavigateSavings,
   cadencePeriodSummary,
+  daysSoFar = 1,
   periodIncome = 0,
   remainingIncome = 0,
   remainingDeposits = 0,
@@ -173,49 +173,22 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
     return { ...metrics, title: calculatePureHeroMetrics(activeFilter, 0, periodSpent).title, totalRemaining: metrics.totalExpense, isDeficit: false };
   }, [activeFilter, pureInflow, periodSpent]);
 
-  const effectivePrimaryAmount = useMemo(() => {
-    if (!isBudgetModeEnabled) return pureMetrics.totalRemaining;
-    if (isCadenceMode && cadencePeriodSummary) {
-      if (budgetCadence === 'weekly') {
-        if (activeFilter === 'Weekly') {
-          return cadencePeriodSummary.isOver ? cadencePeriodSummary.overBy : cadencePeriodSummary.remaining;
-        }
-        if (activeFilter === 'Daily') {
-          return todayRecordSpent;
-        }
-        if (activeFilter === 'Monthly') {
-          return cadencePeriodSummary.projectedMonthlyBudget ?? Math.round(monthlyAllowanceFromWeeklyBudget(cadencePeriodSummary.budget, todayDateKey()));
-        }
-      } else if (budgetCadence === 'monthly') {
-        if (activeFilter === 'Monthly') {
-          return cadencePeriodSummary.isOver ? cadencePeriodSummary.overBy : cadencePeriodSummary.remaining;
-        }
-        if (activeFilter === 'Weekly') {
-          return cadencePeriodSummary.suggestedWeeklyPace ?? Math.round((cadencePeriodSummary.remaining / cadencePeriodSummary.remainingDays) * 7);
-        }
-        if (activeFilter === 'Daily') {
-          return todayRecordSpent;
-        }
-      }
-    }
-    return primaryAmount;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, todayRecordSpent, pureMetrics.totalRemaining, primaryAmount]);
-
-  const effectiveIsOver = useMemo(() => {
-    if (!isBudgetModeEnabled) return pureMetrics.isDeficit;
-    if (isCadenceMode && cadencePeriodSummary) {
-      if (budgetCadence === 'weekly') {
-        if (activeFilter === 'Weekly') return cadencePeriodSummary.isOver;
-        if (activeFilter === 'Daily') return cadencePeriodSummary.isOver;
-        if (activeFilter === 'Monthly') return false;
-      } else if (budgetCadence === 'monthly') {
-        if (activeFilter === 'Monthly') return cadencePeriodSummary.isOver;
-        if (activeFilter === 'Weekly') return false;
-        if (activeFilter === 'Daily') return cadencePeriodSummary.isOver;
-      }
-    }
-    return isOverBudgetPeriod;
-  }, [isBudgetModeEnabled, isCadenceMode, cadencePeriodSummary, budgetCadence, activeFilter, pureMetrics.isDeficit, isOverBudgetPeriod]);
+  // UX-005: a pill that is not the running budget's own shows what was spent, with no ring.
+  const budgetPill = budgetPillOf(budgetCadence);
+  const spentPill = isBudgetModeEnabled && isSpentPill(activeFilter, budgetPill);
+  const ownPeriod = isCadenceMode && activeFilter === budgetPill ? cadencePeriodSummary ?? null : null;
+  const effectivePrimaryAmount = !isBudgetModeEnabled
+    ? pureMetrics.totalRemaining
+    : spentPill
+      ? periodSpent
+      : ownPeriod
+        ? ownPeriod.isOver ? ownPeriod.overBy : ownPeriod.remaining
+        : primaryAmount;
+  const effectiveIsOver = !isBudgetModeEnabled
+    ? pureMetrics.isDeficit
+    : spentPill
+      ? false
+      : ownPeriod ? ownPeriod.isOver : isOverBudgetPeriod;
 
   // Budget Mode words and columns. Pure Mode keeps its own title and Inflow / Outflow.
   const budgetCopy = useMemo(
@@ -235,9 +208,11 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
             todayBudget,
             todayRemaining,
             cadence: isCadenceMode ? cadencePeriodSummary ?? null : null,
+            budgetPill,
+            daysSoFar,
           })
         : null,
-    [isBudgetModeEnabled, activeFilter, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, gullakBalance, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary]
+    [isBudgetModeEnabled, activeFilter, totalAvailable, periodBudgetPool, periodSpent, periodIncome, remainingIncome, remainingDeposits, effectiveIsOver, gullakDrawnAmount, gullakBalance, todayBudget, todayRemaining, isCadenceMode, cadencePeriodSummary, budgetPill, daysSoFar]
   );
 
   const columns = budgetCopy
@@ -251,16 +226,8 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   const textColorPrimary = colors.forestGreen;
   const textColorSecondary = isDark ? 'rgba(26, 43, 76, 0.85)' : 'rgba(26, 43, 76, 0.80)';
 
-  // The ring reads the spending of the same stretch as the card: today, the running budget period, or the pill.
-  const ringSpent = !isBudgetModeEnabled
-    ? pureMetrics.outflow
-    : isCadenceMode && cadencePeriodSummary
-      ? activeFilter === 'Daily'
-        ? todayRecordSpent
-        : activeFilter.toLowerCase() === budgetCadence
-          ? cadencePeriodSummary.spent
-          : periodSpent
-      : periodSpent;
+  // The ring reads the spending of the same stretch as the card: the running budget period, or the pill.
+  const ringSpent = !isBudgetModeEnabled ? pureMetrics.outflow : ownPeriod ? ownPeriod.spent : periodSpent;
 
   // Numbers are handed to <RollingText/> as their FINAL value. Each digit rolls on its own (odometer style,
   // native thread) whenever the value changes. Numbers render statically on screen entry without focus delay.
@@ -439,22 +406,26 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
           ]}
           pointerEvents="none"
         >
-          {/* One expense ring in BOTH modes: spent / money of the period, real percent with a second lap (UX-004). */}
-          <DonutChart
-            size={82}
-            strokeWidth={9.5}
-            spent={ringSpent}
-            total={isBudgetModeEnabled ? totalAvailable : pureMetrics.inflow}
-            colors={colors}
-            trackColor="rgba(26, 43, 76, 0.14)"
-            baseColor="transparent"
-            label="spent"
-            spentColor={effectiveIsOver ? '#EF4444' : '#E05A47'}
-            overflowColor="#991B1B"
-            textColor={effectiveIsOver ? overColor : textColorPrimary}
-            subtextColor={textColorSecondary}
-            triggerKey={activeFilter}
-          />
+          {spentPill ? (
+            <CalendarDays size={32} color={textColorSecondary} strokeWidth={2} />
+          ) : (
+            /* One expense ring in BOTH modes: spent / money of the period, real percent with a second lap (UX-004). */
+            <DonutChart
+              size={82}
+              strokeWidth={9.5}
+              spent={ringSpent}
+              total={isBudgetModeEnabled ? totalAvailable : pureMetrics.inflow}
+              colors={colors}
+              trackColor="rgba(26, 43, 76, 0.14)"
+              baseColor="transparent"
+              label="spent"
+              spentColor={effectiveIsOver ? '#EF4444' : '#E05A47'}
+              overflowColor="#991B1B"
+              textColor={effectiveIsOver ? overColor : textColorPrimary}
+              subtextColor={textColorSecondary}
+              triggerKey={activeFilter}
+            />
+          )}
         </View>
         </Animated.View>
       </Pressable>

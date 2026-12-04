@@ -35,7 +35,7 @@ export const createMutationActions = (
     // P0.4: Generate client-side UUID (no temp_ prefix).
     // Automatic Logging passes its own id so the transaction stays linked to its source message.
     const newId = options?.id && isValidUUID(options.id) ? options.id : Crypto.randomUUID();
-    const nowIso = new Date().toISOString();
+    const nowIso = options?.createdAt ?? new Date().toISOString();
     const optimisticExpense: Expense = {
       id: newId,
       user_id: user.id,
@@ -112,6 +112,7 @@ export const createMutationActions = (
         category_id: categoryId || null,
         transaction_class: options?.transactionClass ?? 'normal',
         transfer_rule_id: options?.transferRuleId ?? null,
+        created_at: nowIso,
         ...extraColumnsFor(optimisticExpense),
       };
 

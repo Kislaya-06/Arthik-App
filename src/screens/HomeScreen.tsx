@@ -60,6 +60,8 @@ import { isIncomeTransaction } from '../lib/transactionUtils';
 import { getDisplayName } from '../lib/profileUtils';
 import { useTheme } from '../store/themeStore';
 import { BouncyFilterToggle } from '../components/BouncyFilterToggle';
+import { budgetPillOf } from '../lib/heroCardCopy';
+import { countDaysInclusive, toDateKey } from '../money/dateKeys';
 import { FontFamily, Spacing } from '../config/theme';
 import { perfMark, perfSummary } from '../lib/perfMarks';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
@@ -312,7 +314,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   );
   const {
     todayBudget,
-    todayRecordSpent,
     todayRemaining,
     cadencePeriodSummary,
     primaryAmount,
@@ -389,6 +390,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     if (!c || c.funded <= 0) return null;
     return carryCoverCopy({ date: todayKey, mode: c.mode, budget: c.base + c.extraBudget, funded: c.funded, toAdd: c.toAdd, remainingAfter: c.remainingAfter }).title;
   }, [isBudgetModeEnabled, planChanges, dailyRecords, dailyBudgetAmount, todayKey]);
+
+  // Days of the Weekly / Monthly view up to today (from sign-up, if that came later).
+  const daysSoFar = useMemo(() => {
+    const start = toDateKey(activeFilter === 'Weekly' ? startOfWeek(referenceDate, WEEK_OPTIONS) : startOfMonth(referenceDate));
+    const from = userCreatedAtStr && userCreatedAtStr > start ? userCreatedAtStr : start;
+    return Math.max(1, countDaysInclusive(from, todayKey));
+  }, [activeFilter, referenceDate, userCreatedAtStr, todayKey]);
 
   // Date range label shown below filter pills for quick orientation
   const filterDateLabel = useMemo(() => {
@@ -571,6 +579,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             value={selectedFilter}
             onChange={handleFilterChange}
             options={FILTERS}
+            dotted={isBudgetModeEnabled ? budgetPillOf(cadencePeriodSummary?.cadence ?? budgetCadence) : undefined}
             commitOnSettle
           />
         </View>
@@ -591,8 +600,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           activeFilter={activeFilter}
           todayBudget={todayBudget}
           todayRemaining={todayRemaining}
-          todayRecordSpent={todayRecordSpent}
           cadencePeriodSummary={cadencePeriodSummary}
+          daysSoFar={daysSoFar}
           colors={colors}
           isDark={isDark}
           onNavigateSavings={handleNavigateSavings}

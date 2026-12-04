@@ -123,7 +123,7 @@ The recursive multi-period allocation drawdown (canonical rule `CAR-001` Mode B)
 - *_Avoid_*: Budget Top-up, Virtual Rollover, Inflated Pool
 
 **Deficit**:
-Spending that budget, income and Gullak together could not cover. Gullak never goes below zero. Only later income pays a deficit, never later savings (`WAT-001`).
+Spending that budget, income and Gullak together could not cover. Gullak never goes below zero. Only later income pays a deficit, never later savings (`WAT-001`). New income never pays back what Gullak already paid (`WAT-002`).
 - *Code location*: `src/lib/periods/pools.ts` (`PoolClosure`), `src/lib/moneyWaterfall.ts`
 - *_Avoid_*: Pure Income, Restored Income, Expired Budget
 

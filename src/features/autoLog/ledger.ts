@@ -56,12 +56,15 @@ export const createTransaction = async (tx: NewTransaction, presetId?: string): 
   const date = format(new Date(tx.occurredAt), 'yyyy-MM-dd');
   const categoryId = tx.categoryId && isValidUUID(tx.categoryId) ? tx.categoryId : null;
   const note = tx.note.slice(0, 200);
+  // WAT-002: the money moved when the message came, also when it is logged days later.
+  const createdAt = new Date(Math.min(tx.occurredAt, Date.now())).toISOString();
 
   if (storeReady()) {
     if (useExpenseStore.getState().expenses.some((e) => e.id === id)) return id;
     try {
       await useExpenseStore.getState().addExpense(tx.amount, categoryId, note, tx.paymentMode, date, tx.type, {
         id,
+        createdAt,
       });
       return id;
     } catch {
@@ -75,7 +78,7 @@ export const createTransaction = async (tx: NewTransaction, presetId?: string): 
     if (!userId) return null;
     const { error } = await supabase.from('expenses').upsert(
       {
-        id, user_id: userId, amount: tx.amount, note, payment_mode: tx.paymentMode, expense_date: date, type: tx.type, category_id: categoryId,
+        id, user_id: userId, amount: tx.amount, note, payment_mode: tx.paymentMode, expense_date: date, type: tx.type, category_id: categoryId, created_at: createdAt,
       },
       { onConflict: 'id', ignoreDuplicates: true }
     );

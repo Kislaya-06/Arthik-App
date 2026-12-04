@@ -90,12 +90,18 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `src/lib/budgetCalculations.ts`
 - **Verified By:** `tests/budgetCalculations.test.ts`, `tests/moneyWaterfall.test.ts`
 
-#### `WAT-002`: Same-Day Chronological Ordering (Income First)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
+#### `WAT-002`: Money Is Replayed in the Order It Was Added
+- **Status:** `APPROVED BY OWNER` (changed 2026-12-04; replaces "income of a day comes before its expenses")
 - **Canonical Definition:**
-  On any calendar date containing both income and expenses, income transactions are evaluated BEFORE expense transactions. Any incoming funds received on day D are instantly available to absorb expenses incurred on day D, preventing artificial same-day Gullak deductions.
+  1. Inside one day, income, deposits and expenses are replayed in the order they were added (`created_at`).
+  2. **New income never goes back into Gullak:** it does not pay an expense that was added before it. What Gullak paid stays paid. The income stays income. It still pays a deficit first (`WAT-001` #4).
+  3. **Income dated in the past is money only from the day it was added.** It still shows, and counts as received, on its own date. A "from income" deposit follows the same day.
+  4. Gullak grows only by unspent budget when a budget ends (`GUL-001`) and by the user's own deposit. Corrections still return money where it came from: money back, and editing or deleting an expense.
+  5. **Exception:** the automatic balance income of `PUR-001` counts on its own date, before everything else of that day.
+  6. The time is the moment of entry on the phone. An offline entry keeps it when it uploads later. An Automatic Logging entry takes the time of its bank message, also when it is logged days later.
+  7. A row without a time: income counts as first in its day, an expense (one being typed) as last.
 - **Code Enforcement:** `src/lib/moneyWaterfall.ts`
-- **Verified By:** `tests/moneyWaterfall.test.ts`
+- **Verified By:** `tests/incomeNeverRefillsGullak.test.ts`, `tests/moneyWaterfall.test.ts`
 
 #### `BUD-001`: Canonical Cycle Financial Engine (`calculateCycleFinancials`)
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
@@ -508,6 +514,7 @@ This document is the **single authoritative canonical source of truth** for all 
        reaches outside it counts by its days.
      - A weekly / monthly budget that came back after Pure Mode in the same period (`PUR-002`) is one part.
      - On the day before a switch, Home and Insights still use the budget that runs today.
+     - Since `UX-005` (2026-12-04) a Home pill longer than the budget shows only what was spent. The two Home points below still set the money of that view in the details sheet.
      - Home, Weekly / Monthly pill, daily budget now and a weekly / monthly budget earlier in the same view: the earlier
        budget counts with what it paid. Its leftover is in Gullak or in the carried money, so nothing is counted twice and
        spending it paid never shows as over budget.
@@ -821,12 +828,27 @@ This document is the **single authoritative canonical source of truth** for all 
 #### `UX-004`: Home Spent Ring Shows the Real Percentage
 - **Status:** `APPROVED` (Owner approved on 2026-11-21; label wording updated 2026-12-03, same calculation)
 - **Canonical Definition:**
-  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Budget + money added" (All) or "Budget + other money" (`INS-004` point 6)), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
+  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Money in" (All) or "Budget + other money" (`INS-004` point 6)). A "Spent" pill (`UX-005`) has no ring, Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
   2. Above 100% the ring draws a second, darker lap over the first, from the top. It draws at most two laps (200% and above = both laps full); the text keeps the real percent up to 999% and shows `999%+` above that.
   3. When the period has no money at all (₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
   4. Display only. It never changes any balance, budget, Gullak or status; it reads the same numbers the card already shows (`MNY-001`).
 - **Code Enforcement:** `src/lib/heroRing.ts` (`heroRingProgress`), `src/components/DonutChart.tsx`, `src/components/BrandedHeroCard.tsx`
 - **Tests:** `tests/heroRing.test.ts`
+
+---
+
+#### `UX-005`: Four Home Pills, One Rule
+- **Status:** `APPROVED BY OWNER` (2026-12-04)
+- **Canonical Definition (Budget Mode):**
+  1. Only the pill of the running budget (it carries a dot, and Home opens on it) and All say "Left". Daily budget: Daily. Weekly: Weekly. Monthly: Monthly.
+  2. Every other pill says "Spent" and shows what was spent, with no ring. No budget is ever estimated for it.
+  3. A pill shorter than the budget shows the guide ("Daily guide" / "Weekly guide", the safe pace) and "Left this week / month". When the budget is over it shows "Over this week / month" and the budget.
+  4. A longer pill shows "Daily average" (spent ÷ days of the view up to today, from sign-up if later) and "Income added".
+  5. All shows "Left in total" with "Spent" and "Money in" (`BAL-001`). The Gullak row is the same on every pill.
+  6. Pure Mode is unchanged (Inflow / Outflow).
+  7. Display only: no balance, budget or Gullak number changes.
+- **Code Enforcement:** `src/lib/heroCardCopy.ts`, `src/components/BrandedHeroCard.tsx`, `src/screens/HomeScreen.tsx`
+- **Verified By:** `tests/heroCardCopy.test.ts`
 
 ---
 
@@ -840,7 +862,7 @@ This document is the **single authoritative canonical source of truth** for all 
   2. If `R >= 0`, do nothing (no auto-income, no notification).
   3. If `R < 0`, calculate deficit $D = \text{round2}(-R)$ ($D > 0$).
   4. Automatically create ONE real income transaction with amount $D$, note `Balance added for Budget Mode`, category `null`, payment mode `'upi'`, class `'normal'`. (Note changed by the owner on 2026-12-03. Rows saved before with `Auto-balance (Pure Mode deficit)` keep that note and are treated exactly the same.)
-  5. Backdate the transaction by scanning counted expenses in reverse chronological order summing Gullak drawn (`fromGullak`); set date to the earliest expense date where cumulative draw $\ge D$ (defaulting to today if not reached), ensuring same-day income precedence (`WAT-002`) absorbs the deficit.
+  5. Backdate the transaction by scanning counted expenses in reverse chronological order summing Gullak drawn (`fromGullak`); set date to the earliest expense date where cumulative draw $\ge D$ (defaulting to today if not reached), so this income, which counts on its own date and before everything else of that day (`WAT-002` #5), absorbs the deficit.
   6. Post one inbox notification (`type: 'pure_deficit_balanced'`) with title *"Pure Mode deficit balanced"* and stable ID `pure_deficit_${dateStr}_${D}`.
   7. Invariant: Total Income never decreases. Repeat Pure Mode cycles only balance the new incremental deficit.
   8. Display Guardrail: The auto-balance income is excluded from `periodIncome` on Home budget summary chips, but fully counted in all-time total income, inflows, and the waterfall.

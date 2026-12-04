@@ -169,7 +169,7 @@ export const MONEY_EXPLAINER_DATA: Record<MoneyExplainerTopic, MoneyExplainerCon
         tag: 'Overspending',
         title: 'What if you spend more?',
         description:
-          'The extra is paid from your income first. Only when income is used up does it come from Gullak.',
+          'The extra is paid from the income you already have. Only when that is used up does it come from Gullak.',
         iconName: 'shield',
       },
     ],

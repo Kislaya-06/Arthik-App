@@ -25,9 +25,9 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     const r = heroCardCopy({ ...daily, totalAvailable: 1750, periodIncome: 1500, remainingIncome: 1500 });
     expect(r.columns[1]).toEqual({ label: 'Budget + income', amount: 1750 });
     expect(r.strip).toBe('Unspent ₹140 goes to Gullak tonight');
-    expect(heroCardCopy({ ...daily, filter: 'All', totalAvailable: 2750, periodIncome: 1500 }).columns[1].label).toBe('Budget + money added');
+    expect(heroCardCopy({ ...daily, filter: 'All', totalAvailable: 2750, periodIncome: 1500 }).columns[1].label).toBe('Money in');
     // INS-004: older money paid Pure Mode days of this week.
-    expect(heroCardCopy({ ...daily, filter: 'Weekly', totalAvailable: 650 }).columns[1].label).toBe('Budget + other money');
+    expect(heroCardCopy({ ...daily, filter: 'Weekly', budgetPill: 'Weekly', totalAvailable: 650 }).columns[1].label).toBe('Budget + other money');
   });
 
   it('over budget: what Gullak paid is in the caption on every pill', () => {
@@ -37,7 +37,7 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
       caption: { text: '₹210 taken from Gullak', fromGullak: true }, strip: 'Nothing goes to Gullak tonight',
     });
     expect(heroCardCopy({ ...over, filter: 'Monthly', gullakDrawn: 210 })).toMatchObject({
-      title: 'Over budget this month', caption: { text: '₹210 taken from Gullak', fromGullak: true }, strip: 'Nothing goes to Gullak tonight',
+      title: 'Spent this month', caption: { text: '₹210 taken from Gullak', fromGullak: true }, strip: 'Nothing goes to Gullak tonight',
     });
   });
 
@@ -74,9 +74,11 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     expect(r).toMatchObject({ title: 'Spent today', caption: null, strip: null });
   });
 
-  it('a daily budget on Weekly / Monthly reaches only up to today, and the title says so', () => {
-    expect(heroCardCopy({ ...daily, filter: 'Weekly' }).title).toBe('Left so far this week');
-    expect(heroCardCopy({ ...daily, filter: 'Monthly' }).title).toBe('Left so far this month');
+  it('UX-005: a daily budget on Weekly / Monthly shows spending, the daily average and income', () => {
+    expect(heroCardCopy({ ...daily, filter: 'Monthly', periodSpent: 652, periodIncome: 146, daysSoFar: 4 })).toMatchObject({
+      title: 'Spent this month',
+      columns: [{ label: 'Daily average', amount: 163 }, { label: 'Income added', amount: 146 }],
+    });
     expect(heroCardCopy(daily).title).toBe('Left today');
   });
 
@@ -97,22 +99,27 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     });
   });
 
-  it('weekly budget on the Daily pill: target, what is left, and the Gullak row', () => {
+  it('UX-005: a shorter pill than the budget shows spending, the guide and what is left', () => {
     expect(heroCardCopy({ ...daily, cadence: weekly })).toEqual({
       title: 'Spent today',
       caption: null,
-      columns: [{ label: 'Daily target', amount: 375 }, { label: 'Left this week', amount: 1500 }],
+      columns: [{ label: 'Daily guide', amount: 375 }, { label: 'Left this week', amount: 1500 }],
       strip: 'Unspent ₹1,500 goes to Gullak on Sunday',
     });
     expect(heroCardCopy({ ...daily, isOver: true, cadence: weeklyOver }).columns).toEqual([
       { label: 'Over this week', amount: 400 }, { label: 'Weekly budget', amount: 2500 },
     ]);
+    const monthly = { ...weekly, cadence: 'monthly' as const, suggestedWeeklyPace: 2625 };
+    expect(heroCardCopy({ ...daily, filter: 'Weekly', cadence: monthly })).toMatchObject({
+      title: 'Spent this week', columns: [{ label: 'Weekly guide', amount: 2625 }, { label: 'Left this month', amount: 1500 }],
+    });
   });
 
-  it('weekly / monthly budget on the pills of another length', () => {
+  it('UX-005: a longer pill than the budget never estimates one', () => {
+    expect(heroCardCopy({ ...daily, filter: 'Monthly', cadence: weekly, periodSpent: 900, daysSoFar: 9 })).toMatchObject({
+      title: 'Spent this month', columns: [{ label: 'Daily average', amount: 100 }, { label: 'Income added', amount: 0 }],
+    });
     const monthly = { ...weekly, cadence: 'monthly' as const };
-    expect(heroCardCopy({ ...daily, filter: 'Monthly', cadence: weekly })).toMatchObject({ title: 'Monthly estimate', caption: { text: '4 days left this week' } });
-    expect(heroCardCopy({ ...daily, filter: 'Weekly', cadence: monthly })).toMatchObject({ title: 'Weekly target', caption: { text: '4 days left, about ₹375/day' } });
     expect(heroCardCopy({ ...daily, filter: 'Monthly', cadence: monthly }).strip).toBe('Unspent ₹1,500 goes to Gullak at month end');
     expect(heroCardCopy({ ...daily, filter: 'All', cadence: weekly })).toMatchObject({ title: 'Left in total', strip: 'Unspent ₹1,500 goes to Gullak on Sunday' });
   });

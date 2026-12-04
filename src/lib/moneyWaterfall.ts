@@ -8,22 +8,22 @@
  *     (the day for daily, the week for weekly, the month for monthly).
  *  2. Only when that budget is used up, the rest is paid from INCOME.
  *  3. Only when income is also used up, the rest is paid from GULLAK.
- *  4. Income NEVER moves into Gullak by itself. Gullak receives only
+ *  4. Income NEVER moves into Gullak. Gullak receives only
  *     (a) the unspent BUDGET at the natural end of a cadence period, and
  *     (b) manual deposits.
  *
- * Money is replayed in time order, so income that arrives TODAY is never eaten by an
- * overspend that happened BEFORE it arrived. Home chips, the Gullak total and the
+ * Money is replayed in the order it was entered, so new income never pays an overspend that was
+ * logged before it (that would hand money back to Gullak). Home chips, the Gullak total and the
  * expense-detail funding card all read from this one function, so they can never disagree.
  *
- * Order inside one day: budget endings / returns of that midnight, then income, then deposits, then expenses
- * (sorted by created_at, then id), then that day's unspent daily budget goes to Gullak.
+ * Order inside one day: budget endings / returns of that midnight, then income, deposits and expenses in the order
+ * they were added (created_at), then that day's unspent daily budget goes to Gullak (WAT-002).
  *
  * With `budgetPeriods` passed, Gullak is ONE running balance, built here and nowhere else: it never goes below
  * zero, and what nothing can cover is a `deficit` that only later INCOME pays (spec 2026-11-28 rules 3-6).
  */
 
-import { todayDateKey, addDaysToDateKey } from '../money/dateKeys';
+import { todayDateKey, addDaysToDateKey, toDateKey } from '../money/dateKeys';
 import { round2 } from './formatters';
 import type { AllowancePause } from './allowancePauses';
 import {
@@ -36,7 +36,7 @@ import {
   BudgetPool,
   BUDGET_RULES_V2_FROM,
 } from './budgetPeriods';
-import { isCountedExpense, isCountedIncome } from './transactionUtils';
+import { isCountedExpense, isCountedIncome, isPureDeficitNote } from './transactionUtils';
 import type { BudgetPeriodRecord, BudgetPlanChange } from '../types';
 
 export type WaterfallKind = 'expense' | 'income';
@@ -48,6 +48,8 @@ export interface WaterfallTx {
   createdAt?: string;
   amount: number;
   kind: WaterfallKind;
+  /** PUR-001 balance income: usable from its own date, before everything else of that day. */
+  fixedDate?: boolean;
 }
 
 export interface WaterfallPool {
@@ -70,6 +72,7 @@ export interface IncomeDepositLike {
   date?: string;
   amount: number | string;
   source?: 'income' | 'external';
+  created_at?: string;
 }
 
 export interface ExpenseFundingSplit {
@@ -140,6 +143,25 @@ export interface ComputeWaterfallParams {
   asOf?: string;
 }
 
+/** When a row was added. `unstamped` is used for a row without a time. */
+const enteredAt = (createdAt: string | undefined, unstamped: number): number =>
+  (createdAt ? Date.parse(createdAt) : NaN) || unstamped;
+/** A spend without a time is one being typed right now (a preview): last. Income without one stays first. */
+const LAST = Number.MAX_SAFE_INTEGER;
+
+/** Income (and a deposit taken from it) is money only from the day it was added, even when dated earlier (WAT-002). */
+function usableFrom(date: string, createdAt?: string): string {
+  const added = createdAt ? toDateKey(new Date(createdAt)) : '';
+  return added > date ? added : date;
+}
+
+/** One thing that moves money inside a day. `rank` breaks equal times: income, deposit, expense. */
+type DayStep = { at: number; rank: 0 | 1 | 2; id: string } & (
+  | { rank: 0; tx: WaterfallTx }
+  | { rank: 1; deposit: IncomeDepositLike; amount: number }
+  | { rank: 2; tx: WaterfallTx }
+);
+
 type PoolEvent = { date: string; pool: BudgetPool; type: 'end' | 'return'; lastDate: string };
 
 /** The midnights on which pools give money to Gullak ('end') or take it back ('return'), oldest first. */
@@ -164,22 +186,29 @@ function poolEvents(pools: BudgetPool[], asOf?: string): PoolEvent[] {
 export function computeMoneyWaterfall(params: ComputeWaterfallParams): WaterfallResult {
   const { txs, deposits = [], resolvePool, excludeExpensesFrom, ungovernedAsOverspend = false, savings, asOf } = params;
 
-  const byDateTx = new Map<string, WaterfallTx[]>();
+  const steps = new Map<string, DayStep[]>();
+  const addStep = (date: string, step: DayStep) => {
+    const list = steps.get(date);
+    if (list) list.push(step);
+    else steps.set(date, [step]);
+  };
   for (const tx of txs) {
     if (!tx.date || !(tx.amount > 0)) continue;
-    if (excludeExpensesFrom && tx.kind === 'expense' && tx.date >= excludeExpensesFrom) continue;
-    const list = byDateTx.get(tx.date);
-    if (list) list.push(tx);
-    else byDateTx.set(tx.date, [tx]);
+    if (tx.kind === 'expense') {
+      if (excludeExpensesFrom && tx.date >= excludeExpensesFrom) continue;
+      addStep(tx.date, { rank: 2, at: enteredAt(tx.createdAt, LAST), id: tx.id, tx });
+    } else if (tx.fixedDate) {
+      addStep(tx.date, { rank: 0, at: 0, id: tx.id, tx });
+    } else {
+      addStep(usableFrom(tx.date, tx.createdAt), { rank: 0, at: enteredAt(tx.createdAt, 0), id: tx.id, tx });
+    }
   }
-  const incomeDeposits = new Map<string, number>();
-  const newMoney = new Map<string, number>();
   for (const d of deposits) {
-    const amt = Number(d.amount) || 0;
-    if (amt <= 0) continue;
-    const key = d.date?.split('T')[0] || '9999-12-31';
-    const map = d.source === 'income' ? incomeDeposits : newMoney;
-    map.set(key, round2((map.get(key) || 0) + amt));
+    const amount = Number(d.amount) || 0;
+    if (amount <= 0) continue;
+    const date = d.date?.split('T')[0] || '9999-12-31';
+    const on = d.source === 'income' && d.date ? usableFrom(date, d.created_at) : date;
+    addStep(on, { rank: 1, at: enteredAt(d.created_at, LAST), id: '', deposit: d, amount });
   }
   const credits = new Map<string, number>();
   for (const c of savings?.credits ?? []) {
@@ -188,7 +217,7 @@ export function computeMoneyWaterfall(params: ComputeWaterfallParams): Waterfall
   const events = savings ? poolEvents(savings.pools, asOf) : [];
 
   const dates = Array.from(
-    new Set([...byDateTx.keys(), ...incomeDeposits.keys(), ...newMoney.keys(), ...credits.keys(), ...events.map((e) => e.date)])
+    new Set([...steps.keys(), ...credits.keys(), ...events.map((e) => e.date)])
   ).sort();
 
   const byExpense: Record<string, ExpenseFundingSplit> = {};
@@ -229,31 +258,33 @@ export function computeMoneyWaterfall(params: ComputeWaterfallParams): Waterfall
     while (nextEvent < events.length && events[nextEvent].date <= date) applyPoolEvent(events[nextEvent++]);
 
     const day = (byDate[date] = byDate[date] || emptyDay());
-    const list = byDateTx.get(date) || [];
+    const list = (steps.get(date) || []).sort((a, b) => a.at - b.at || a.rank - b.rank || a.id.localeCompare(b.id));
 
-    // 1. Income arrives first (WAT-002). It pays any deficit first. Money back is not income (SPL-003).
-    for (const tx of list) {
-      if (tx.kind !== 'income') continue;
-      const repaid = round2(Math.min(deficit, tx.amount));
-      deficit = round2(deficit - repaid);
-      incomeAvail = round2(incomeAvail + tx.amount - repaid);
-      incomeUsed = round2(incomeUsed + repaid);
-      incomeReceived = round2(incomeReceived + tx.amount);
-      day.incomeReceived = round2(day.incomeReceived + tx.amount);
-      day.incomeUsed = round2(day.incomeUsed + repaid);
-    }
+    for (const step of list) {
+      // Income pays any deficit first. Money back is not income (SPL-003). It stays counted on its own date.
+      if (step.rank === 0) {
+        const { tx } = step;
+        const own = (byDate[tx.date] = byDate[tx.date] || emptyDay());
+        const repaid = round2(Math.min(deficit, tx.amount));
+        deficit = round2(deficit - repaid);
+        incomeAvail = round2(incomeAvail + tx.amount - repaid);
+        incomeUsed = round2(incomeUsed + repaid);
+        incomeReceived = round2(incomeReceived + tx.amount);
+        own.incomeReceived = round2(own.incomeReceived + tx.amount);
+        own.incomeUsed = round2(own.incomeUsed + repaid);
+        continue;
+      }
 
-    // 2. Manual deposits: "from income" moves only what exists; new money is added.
-    const fromIncomeDeposit = round2(Math.min(incomeDeposits.get(date) || 0, incomeAvail));
-    incomeAvail = round2(incomeAvail - fromIncomeDeposit);
-    gullak = round2(gullak + fromIncomeDeposit + (newMoney.get(date) || 0));
+      // Manual deposits: "from income" moves only what exists; new money is added.
+      if (step.rank === 1) {
+        const fromIncome = step.deposit.source === 'income';
+        const moving = fromIncome ? round2(Math.min(step.amount, incomeAvail)) : step.amount;
+        if (fromIncome) incomeAvail = round2(incomeAvail - moving);
+        gullak = round2(gullak + moving);
+        continue;
+      }
 
-    // 3. Expenses in order
-    const expenses = list
-      .filter((t) => t.kind === 'expense')
-      .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id));
-
-    for (const tx of expenses) {
+      const { tx } = step;
       const pool = resolvePool(date);
       day.spent = round2(day.spent + tx.amount);
 
@@ -288,7 +319,7 @@ export function computeMoneyWaterfall(params: ComputeWaterfallParams): Waterfall
       byExpense[tx.id] = { fromBudget, fromIncome, fromGullak, short, overspend, governed: true };
     }
 
-    // 4. The day's unspent daily budget reaches Gullak.
+    // The day's unspent daily budget reaches Gullak.
     gullak = round2(gullak + (credits.get(date) || 0));
   }
 
@@ -414,6 +445,7 @@ export interface RawExpenseLike {
   category_id?: string | null;
   type?: string;
   transaction_class?: string | null;
+  note?: string | null;
 }
 
 export function classifyForWaterfall(
@@ -434,6 +466,7 @@ export function classifyForWaterfall(
       createdAt: e.created_at,
       amount,
       kind,
+      fixedDate: kind === 'income' && isPureDeficitNote(e.note),
     });
   }
   return out;
