@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../../config/supabase';
-import { upsertPendingChange } from '../../lib/budgetPeriods';
+import { runExclusive } from '../../lib/queueLock';
 import type { BudgetCadence, BudgetPlanChange, BudgetPeriodRecord } from '../../types';
 import type { DailyBudgetState, ProfileSettingsPatch } from './types';
 import { computeMetrics } from './metrics';
-import { getPendingSettingsKey, getPendingPlanChangesKey, getPendingBudgetPeriodsKey, getStoredList, savePendingSettingsOffline, clearPendingSettingsOffline } from './pendingStorage';
+import { getPendingSettingsKey, getPendingPlanChangesKey, getPendingPlanCutKey, getPendingBudgetPeriodsKey, getStoredList, savePendingSettingsOffline, clearPendingSettingsOffline } from './pendingStorage';
 
 // ---------------------------------------------------------------------------
 // Hydration Helpers (Step 7e)
@@ -142,6 +142,7 @@ export async function persistActivatedPlanSettings(
   const patch: ProfileSettingsPatch = {
     is_budget_mode_enabled: plan.isEnabled,
     is_auto_renew: autoRenew,
+    ...(plan.isEnabled ? { budget_cadence: plan.cadence } : {}),
     ...(plan.isEnabled && plan.cadence === 'daily' && plan.amount > 0 ? { daily_budget: plan.amount } : {}),
   };
   await savePendingSettingsOffline(userId, patch);
@@ -153,7 +154,7 @@ export async function persistActivatedPlanSettings(
       .then(
         ({ error }) => {
           if (!error) {
-            clearPendingSettingsOffline(userId, ['is_budget_mode_enabled', 'is_auto_renew']);
+            clearPendingSettingsOffline(userId, ['is_budget_mode_enabled', 'is_auto_renew', 'budget_cadence']);
           }
         },
         () => {}
@@ -163,19 +164,37 @@ export async function persistActivatedPlanSettings(
   }
 }
 
+export interface PendingPlanWork {
+  queued: BudgetPlanChange[];
+  /** Server rows after this day were cancelled by the user. */
+  cut?: string;
+}
+
+/** The plan rows and the cancel marker that still wait for the server. */
+export function readPendingPlanWork(userId: string): Promise<PendingPlanWork> {
+  const key = getPendingPlanChangesKey(userId);
+  return runExclusive(key, async () => ({
+    queued: await getStoredList<BudgetPlanChange>(key),
+    cut: (await AsyncStorage.getItem(getPendingPlanCutKey(userId)))?.split(' ')[0],
+  }));
+}
+
+const applyPlanWork = (rows: BudgetPlanChange[], { queued, cut }: PendingPlanWork): BudgetPlanChange[] => {
+  const dates = new Set(queued.map((c) => c.effectiveFrom));
+  return [...rows.filter((c) => !dates.has(c.effectiveFrom) && (!cut || c.effectiveFrom <= cut)), ...queued];
+};
+
+/**
+ * `before`: what waited when the server rows were requested. A sync can finish while they download; without it, a
+ * cancelled switch would come back and a new one would be missing.
+ */
 export async function mergePendingPlanChanges(
   userId: string,
-  initialChanges: BudgetPlanChange[]
+  initialChanges: BudgetPlanChange[],
+  before: PendingPlanWork = { queued: [] }
 ): Promise<BudgetPlanChange[]> {
-  let resolvedPlanChanges = [...initialChanges];
-  const pendingChangesKey = getPendingPlanChangesKey(userId);
-  const pendingChanges = await getStoredList<BudgetPlanChange>(pendingChangesKey);
-  if (pendingChanges.length > 0) {
-    for (const pc of pendingChanges) {
-      resolvedPlanChanges = upsertPendingChange(resolvedPlanChanges, pc);
-    }
-  }
-  return resolvedPlanChanges;
+  const merged = applyPlanWork(applyPlanWork(initialChanges, before), await readPendingPlanWork(userId));
+  return merged.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
 }
 
 export async function mergePendingPeriods(

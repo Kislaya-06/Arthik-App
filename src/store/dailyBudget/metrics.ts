@@ -274,6 +274,8 @@ export const leftoverBeforeSwitch = (
   const pools = buildBudgetPools(st.planChanges, plan.effectiveFrom, st.allowancePauses);
   const pool = pools[poolKeyFor(owner, lastDay)];
   if (!pool) return 0;
+  // This budget ended by itself on its last day: its leftover is already in Gullak. Only older carried money can move.
+  if (lastDay === pool.periodEnd) return periodCarryRemaining(before, lastDay);
   const funded = runWaterfall({ expenses }).pools[pool.key]?.budget ?? pool.budget;
   const spent = poolSpentBefore(pools, st.planChanges, pool, plan.effectiveFrom, computeSpentByDate(expenses));
   return Math.max(0, funded - spent) + periodCarryRemaining(before, lastDay);

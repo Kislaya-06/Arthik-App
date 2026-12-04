@@ -340,6 +340,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     if (!cadencePeriodSummary || !currentPeriodKey) return false;
     if (renewalModalDismissed) return false;
     if (lastRenewedPeriodKey === currentPeriodKey) return false;
+    // Started mid-period: the user just chose this budget, so there is nothing to renew.
+    if (cadencePeriodSummary.activeStart > cadencePeriodSummary.periodStart) return false;
     return true;
   }, [isBudgetModeEnabled, budgetCadence, cadencePeriodSummary, currentPeriodKey, lastRenewedPeriodKey, renewalModalDismissed]);
 

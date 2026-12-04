@@ -5,6 +5,7 @@ import X from 'lucide-react-native/icons/x';
 import { PressableOpacity } from '../ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../../lib/pressFeedback';
 import { formatCurrency } from '../../lib/formatters';
+import { plannedLines } from '../../lib/cadenceSwitch';
 import { useTheme } from '../../store/themeStore';
 import { styles } from '../../screens/SavingsScreen.styles';
 import type { BudgetPlanChange } from '../../types';
@@ -40,18 +41,19 @@ const Notice: React.FC<NoticeProps> = ({ title, subtitle, onCancel }) => {
 export interface ScheduledBudgetNoticesProps {
   scheduledNextDailyBudget: number | null;
   onCancelScheduled: () => void;
-  pendingPlanChange: BudgetPlanChange | null;
+  /** Every plan row that starts after today, in order. */
+  plannedChanges: BudgetPlanChange[];
   onCancelPendingPlan: () => void;
 }
 
-/** Savings: budget changes that start tomorrow, each with a cancel button. Nothing is drawn when nothing is scheduled. */
+/** Savings: budget changes that start later, each with a cancel button. Nothing is drawn when nothing is scheduled. */
 export const ScheduledBudgetNotices: React.FC<ScheduledBudgetNoticesProps> = React.memo(({
   scheduledNextDailyBudget,
   onCancelScheduled,
-  pendingPlanChange,
+  plannedChanges,
   onCancelPendingPlan,
 }) => {
-  const carried = pendingPlanChange?.isEnabled ? pendingPlanChange.carriedOverAmount ?? 0 : 0;
+  const carried = plannedChanges[0]?.isEnabled ? plannedChanges[0].carriedOverAmount ?? 0 : 0;
   return (
     <>
       {scheduledNextDailyBudget !== null && scheduledNextDailyBudget > 0 && (
@@ -61,14 +63,10 @@ export const ScheduledBudgetNotices: React.FC<ScheduledBudgetNoticesProps> = Rea
           onCancel={onCancelScheduled}
         />
       )}
-      {pendingPlanChange && (
+      {plannedChanges.length > 0 && (
         <Notice
-          title={
-            pendingPlanChange.isEnabled
-              ? `Tomorrow: switch to ${pendingPlanChange.cadence.charAt(0).toUpperCase() + pendingPlanChange.cadence.slice(1)}, ${formatCurrency(pendingPlanChange.amount)}`
-              : 'Tomorrow: switch to Pure Mode'
-          }
-          subtitle={carried > 0 ? `About ${formatCurrency(carried)} will be carried forward at midnight` : 'Starts at 12:00 AM'}
+          title={plannedChanges[0].isEnabled ? `Next: ${plannedChanges[0].cadence} budget` : 'Next: Pure Mode'}
+          subtitle={[...plannedLines(plannedChanges), ...(carried > 0 ? [`About ${formatCurrency(carried)} will be carried forward`] : [])].join('\n')}
           onCancel={onCancelPendingPlan}
         />
       )}

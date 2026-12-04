@@ -40,10 +40,10 @@ describe('Finding 05 Invariant: Zero Loose Underdamped Spring Drift in Modals', 
     expect(src).toContain('SNAP_BACK_SPRING = Motion.springs.sheet');
   });
 
-  it('CadenceSwitchModal uses Motion.springs.sheet without hardcoded tension: 70', () => {
+  it('CadenceSwitchModal uses the shared BottomSheetModal, so it has no motion of its own', () => {
     const src = readComponent('src/components/CadenceSwitchModal.tsx');
-    expect(src).not.toContain('tension: 70');
-    expect(src).toContain('stiffness: Motion.springs.sheet.stiffness');
+    expect(src).toContain('<BottomSheetModal');
+    expect(src).not.toContain('Animated');
   });
 
   it('PeriodRenewalModal uses Motion.springs.sheet without hardcoded tension: 70', () => {

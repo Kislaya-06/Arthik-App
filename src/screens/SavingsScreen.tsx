@@ -44,6 +44,7 @@ import { SavingsHeader } from '../components/savings/SavingsHeader';
 import { SavingsHeroCard } from '../components/savings/SavingsHeroCard';
 import { SavingsBudgetRow } from '../components/savings/SavingsBudgetRow';
 import { ScheduledBudgetNotices } from '../components/savings/ScheduledBudgetNotices';
+import { TourTarget } from '../components/tour/TourTarget';
 import { SavingsHistorySection } from '../components/savings/SavingsHistorySection';
 import { styles } from './SavingsScreen.styles';
 
@@ -101,38 +102,23 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
   const budgetPeriods = useDailyBudgetStore((s) => s.budgetPeriods);
   const isBudgetModeEnabled = useDailyBudgetStore((s) => s.isBudgetModeEnabled);
   const planChanges = useDailyBudgetStore((s) => s.planChanges);
-  const getPendingPlanChange = useDailyBudgetStore((s) => s.getPendingPlanChange);
   const cancelPendingPlanChange = useDailyBudgetStore((s) => s.cancelPendingPlanChange);
 
-  const pendingPlanChange = useMemo(() => getPendingPlanChange(), [getPendingPlanChange, planChanges]);
+  const plannedChanges = useMemo(() => {
+    const today = todayDateKey();
+    return planChanges.filter((c) => c.effectiveFrom > today).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  }, [planChanges]);
   const handleCancelPendingPlan = useCallback(() => {
-    if (!pendingPlanChange) return;
-
-    let title = 'Discard Scheduled Switch?';
-    let message = 'Your scheduled plan change will be cancelled.';
-    let destructiveLabel = 'Discard';
-
-    if (!isBudgetModeEnabled && pendingPlanChange.isEnabled) {
-      title = 'Cancel Budget Activation?';
-      message = "Smart Budget won't activate tomorrow. You'll stay in Pure Mode.";
-      destructiveLabel = 'Cancel Activation';
-    } else if (isBudgetModeEnabled && !pendingPlanChange.isEnabled) {
-      title = 'Stay in Budget Mode?';
-      message = 'Your scheduled switch to Pure Mode will be cancelled.';
-      destructiveLabel = 'Stay in Budget';
-    } else if (isBudgetModeEnabled && pendingPlanChange.isEnabled) {
-      const targetCadence = pendingPlanChange.cadence.charAt(0).toUpperCase() + pendingPlanChange.cadence.slice(1);
-      const currentCadenceLabel = budgetCadence.charAt(0).toUpperCase() + budgetCadence.slice(1);
-
-      title = 'Discard Scheduled Switch?';
-      message = `Your upcoming ${targetCadence} budget of ${formatCurrency(pendingPlanChange.amount)} will be cancelled. Your current ${currentCadenceLabel} budget remains active.`;
-      destructiveLabel = 'Discard Switch';
-    }
+    const amount = budgetCadence === 'weekly' ? weeklyBudgetAmount : budgetCadence === 'monthly' ? monthlyBudgetAmount : dailyBudgetAmount;
+    const title = 'Cancel this change?';
+    const message = isBudgetModeEnabled
+      ? `Your ${budgetCadence} budget of ${formatCurrency(amount)} continues.`
+      : 'You stay in Pure Mode.';
 
     Alert.alert(title, message, [
       { text: 'Keep', style: 'cancel' },
       {
-        text: destructiveLabel,
+        text: 'Cancel change',
         style: 'destructive',
         onPress: () => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -140,7 +126,7 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
         },
       },
     ]);
-  }, [cancelPendingPlanChange, pendingPlanChange, isBudgetModeEnabled, budgetCadence]);
+  }, [cancelPendingPlanChange, isBudgetModeEnabled, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount]);
 
   const handleDeleteDeposit = useCallback((id: string, amount: number) => {
     // Rules 9 and 12: removing a wrong deposit is a correction; it must not leave spending uncovered.
@@ -357,18 +343,20 @@ export const SavingsScreen: React.FC<SavingsScreenProps> = ({ navigation }) => {
         />
 
         {/* ── The budget that feeds the Gullak ── */}
-        <SavingsBudgetRow
-          budgetCadence={budgetCadence}
-          budgetAmount={budgetCadence === 'weekly' ? weeklyBudgetAmount : budgetCadence === 'monthly' ? monthlyBudgetAmount : dailyBudgetAmount}
-          onChangeBudget={openBudgetModal}
-          colors={colors}
-        />
+        <TourTarget id="savings.budget" scrollRef={scrollRef} style={styles.budgetRowBlock}>
+          <SavingsBudgetRow
+            budgetCadence={budgetCadence}
+            budgetAmount={budgetCadence === 'weekly' ? weeklyBudgetAmount : budgetCadence === 'monthly' ? monthlyBudgetAmount : dailyBudgetAmount}
+            onChangeBudget={openBudgetModal}
+            colors={colors}
+          />
+        </TourTarget>
 
-        {/* ── Budget changes that start tomorrow ── */}
+        {/* ── Budget changes that start later ── */}
         <ScheduledBudgetNotices
           scheduledNextDailyBudget={scheduledNextDailyBudget}
           onCancelScheduled={handleCancelScheduled}
-          pendingPlanChange={pendingPlanChange}
+          plannedChanges={plannedChanges}
           onCancelPendingPlan={handleCancelPendingPlan}
         />
 

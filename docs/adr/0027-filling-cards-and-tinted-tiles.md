@@ -84,6 +84,9 @@ the state of the money to be clear before any text is read, and was ready to dro
     lost its gradient card for a plain one and got the last 6 months with the average of the finished ones (`INS-013`). Custom
     date range uses the same category card as Insights. The year story was text on an empty coral page: each slide now has a
     drawing of its own numbers that fills the page. Sharing a slide as an image is not built: it needs a native library and a new APK.
+17. **A week or month with a budget switch** (owner-approved 2026-12-04). One fill for two budgets said a wrong thing: money spent in
+    Pure Mode or on the old budget filled the new one. The card now fills with the running budget alone,
+    and `BudgetPartsCard` under it lists every budget. A finished week or month with a switch has no fill (`INS-004` point 6).
 
 ## Consequences
 

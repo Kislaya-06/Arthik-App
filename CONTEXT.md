@@ -318,19 +318,29 @@ The strict invariant that Arthik functions as a financial vault: a user cannot e
 - *_Avoid_*: Overdraft, Negative Balance Creation, Phantom Outflow
 
 **Natural Cycle Rollover**:
-The transfer of unspent budget funds into the digital Gullak reserve that occurs exclusively upon the natural completion of a full calendar cycle (Daily at 23:59:59, Weekly on Sunday at 23:59:59, Monthly at month-end). Terminating or switching a cadence mid-period does NOT trigger a Gullak deposit.
+The transfer of unspent budget funds into the digital Gullak reserve that occurs exclusively upon the natural completion of a full calendar cycle (Daily at 23:59:59, Weekly on Sunday at 23:59:59, Monthly at month-end). A budget that a switch ends early is the user's choice: Save to Gullak or Carry forward (`CAR-001`).
 - *Code location*: `src/lib/budgetPeriods.ts` (`buildPeriodsToFinalize`), `src/store/dailyBudget/syncActions.ts` (`checkAndRollover`)
 - *_Avoid_*: Premature Deposit, Mid-Cycle Rollover, Cutoff Deposit
 
 **Cadence Switch Carry-Forward**:
 The choice at a cadence switch that keeps the leftover out of Gullak: it pays the new budget first, and the user adds only the rest. The new budget does not grow. The amount is the real leftover at the switch midnight. The older "add on top" mode is retired (read only for old plans).
-- *Code location*: `src/lib/cadenceSwitch.ts` (`calculateCadenceCarryForward`, `buildCadenceSwitchPlan`), `src/components/CadenceSwitchModal.tsx`
+- *Code location*: `src/store/dailyBudget/cadenceActions.ts`, `src/lib/periods/carry.ts`, `src/components/CadenceSwitchModal.tsx`
 - *_Avoid_*: Rollover Transfer, Switch Deposit, Remainder Flush
+
+**First Budget**:
+The amount a new weekly or monthly budget gets when it starts inside a week or month. The user chooses only the days left (suggested from the normal amount) or the full amount. It has its own plan row; the normal amount follows from the next Monday or the 1st (`BPR-002`).
+- *Code location*: `src/lib/cadenceSwitch.ts` (`firstBudgetFor`), `src/store/dailyBudget/cadenceActions.ts`
+- *_Avoid_*: Proration, Partial Budget
 
 **Cadence-Native Streak**:
 The streak evaluation unit matching the active cadence: Daily evaluates consecutive saved days, Weekly evaluates consecutive saved weeks (Monday–Sunday), and Monthly evaluates consecutive saved calendar months. Mid-period daily variations do not break a Weekly or Monthly streak. Current and best streaks are always rebuilt from the records, so a backdated expense or money back can raise or lower both (`ROL-002`).
 - *Code location*: `src/lib/periods/streak.ts` (`computeCadenceStreak`, re-exported by `src/lib/budgetPeriods.ts`), `src/store/dailyBudgetStore.ts` (`bestStreakByCadence`)
 - *_Avoid_*: Universal Daily Streak, Pace Streak
+
+**Budget Part**:
+One budget inside a week or month in which the budget changed, with its own days, spending and amount. Pure Mode days are a part with no budget. Insights list the parts and compare each with its own budget only (`INS-004` point 6).
+- *Code location*: `src/money/budgetParts.ts` (`budgetPartsOfRange`), `src/screens/insights/BudgetPartsCard.tsx`
+- *_Avoid_*: Blended budget, Mixed budget
 
 **Paused**:
 A date range with no budget because Budget Mode was off (or the user chose not to count those days). In the Streak Calendar it shows a neutral "Paused" badge and never breaks a streak. There is no "paused allowance" state any more.

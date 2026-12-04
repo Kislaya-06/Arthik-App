@@ -4,9 +4,7 @@ import { Motion } from '../config/theme';
 /**
  * sheetTransition.ts
  *
- * The enter / exit motion that CadenceSwitchModal and PeriodRenewalModal each wrote
- * out by hand (identical code, only the off-screen distance and the entrance fade differed). Moved here
- * unchanged so the sheets keep exactly the same feel:
+ * The enter / exit motion of the hand-made PeriodRenewalModal (other sheets use BottomSheetModal):
  *  - open: backdrop fades in over `enterFadeMs` while the sheet springs up (Motion.springs.sheet);
  *  - close: backdrop fades out over 160 ms and the sheet slides down over 180 ms (iOS drawer curve), then the
  *    sheet unmounts;

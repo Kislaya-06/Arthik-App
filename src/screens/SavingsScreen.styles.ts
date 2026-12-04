@@ -118,6 +118,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.group,
     paddingHorizontal: Spacing.micro,
+  },
+  // On the tour target, so the spotlight does not reach the next section.
+  budgetRowBlock: {
     marginBottom: Spacing.surface,
   },
   budgetLabel: {

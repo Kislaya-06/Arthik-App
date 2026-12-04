@@ -65,7 +65,8 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 | Multi-Cadence Budgets | User can configure spending allowances across three native cadences: **Daily**, **Weekly** (Mon–Sun), or **Monthly** (1st to month-end). |
 | Zero-Proration Policy | Budgets configured mid-period are 100% active immediately without fractional day slicing (`isProrated: false`). |
 | Dynamic Pace Guidance | Non-binding guidance: suggested daily pace (`remaining / remainingDays`), suggested weekly pace, and projected monthly spend based on actual 28, 29, 30, or 31 month days. |
-| Next-Day Cadence Switch | Cadence switches schedule for tomorrow at 12:00 AM (00:00:00) so today's budget concludes cleanly under the active plan. |
+| Cadence Switch Start | The user chooses tomorrow or the next clean day (Monday, the 1st, or the day after the running budget ends). The running budget stays until then (`BPR-002`). |
+| First Budget of a Switch | Inside a week / month: only the days left (suggested amount, editable) or the full amount. The normal amount follows from the next one. A too high amount only warns. |
 | Cadence Switch Choice | **Save to Gullak** (default) or **Carry forward**: the leftover pays the new budget first and the user adds only the rest. The final amount is the real leftover at the switch midnight. Unused carry that ends goes to Gullak (`CAR-001`). |
 | Gullak Rollover Protection | Unspent budget rolls into Gullak whenever a budget ends (also at a switch, unless carried forward); normally **strictly upon natural cycle completion** (Daily at 23:59:59, Weekly on Sunday at 23:59:59, Monthly at month-end). Mid-cycle switches carry forward with zero Gullak dumps. |
 | Deficit Isolation | Overspending is settled from available income/Gullak reserves; carried forward deficit is clamped to 0 so new cadences start clean. |
@@ -113,6 +114,7 @@ Every rupee you don't spend today becomes a rupee in your Gullak tonight. No man
 |---|---|
 | Period navigation | Weekly / Monthly / Yearly with tactile bouncy filter pills. |
 | Filling top card | The coral total card fills from the left with the share of the budget used, with the percent and the amount left written on it. The running week / month says "for the full week" / "for the full month", because Home's "Left so far" counts a daily budget only up to today. No budget (Pure Mode, Yearly): a plain coral card. |
+| Budget changed in the week / month | The top card shows the running budget alone. A card under it lists each budget with its days, spending and amount, newest first; Pure Mode days say "No budget" (`INS-004`). |
 | Number tiles | Days left with the safe daily pace (budget alone, never income; over the budget it says so instead, `INS-001`) or daily burn, "Added to Gullak" (auto-saved + manual deposits, `INS-002`), largest purchase, expenses logged. Tiles with an arrow open the matching screen. |
 | Daily spending calendar | Monthly tab: each day is coloured by how much was spent compared with the other days of that month; tapping a day opens it in History. Display only. |
 | Custom date range | A calendar icon in the Insights header ("Custom date range") opens its own page: presets (7 / 30 / 90 days, this year) or From / To dates. Total spent, entries, daily average, same-days-before comparison, categories, highest day, largest purchase, income, habits, shared expenses; Budget Mode adds the estimated budget (no over-budget verdict) and Gullak sources. Works offline (`INS-012`). |

@@ -4,7 +4,7 @@
 > **Status:** ACTIVE — Governed by Owner Approval Protocol  
 > **Repository:** `Arthik-App` (this file lives at `docs/ARTHIK_CANONICAL_RULES.md`)  
 > **Initial Creation:** 2026-10-17  
-> **Last Updated:** 2026-11-28  
+> **Last Updated:** 2026-12-04  
 
 ---
 
@@ -110,15 +110,16 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Verified By:** `tests/budgetCalculations.test.ts`
 
 #### `BUD-009`: One Daily Rate for Every Budget (`budgetAllowedBetweenDates`)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-20)
+- **Status:** `AMENDED` (Owner approved on 2026-10-20; point 6 approved 2026-12-04)
 - **Canonical Definition:**
   1. Every budget is turned into money per day: daily = the daily amount; weekly = weekly amount / 7; monthly = monthly amount / the number of days of the ACTUAL calendar month of that day (Oct 31, Nov 30, Feb 28 or 29).
   2. A stretch of days is worth the sum of its days. A stretch that crosses two months uses each day's own month.
   3. So a full calendar month is worth exactly the monthly amount, in every month, on every screen. A week of a 31-day month on a monthly budget of 3100 is worth 700.
   4. Only days after the user joined and up to today get allowance (`budgetAllowedForActiveDays`).
   5. Weekly, monthly and yearly insights, the month chart and the Home projected monthly budget all use this one function. Dividing a monthly budget by 30, or by 365/12, is forbidden.
+  6. **Budget switched to inside its week / month (owner decision 2026-12-04):** it was given in full (`BPR-002`), so for past and running days its amount is shared over the days from its start to the end of that week / month (₹300 from Friday = ₹100 a day for 3 days). From the next week / month the normal rate applies. The first budget of an account keeps the normal rate (`INS-004`, registration proration).
 - **Code Enforcement:** `src/money/budgetAllowance.ts` (used by `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `chartUtils.ts`, `budgetPeriods.ts`, `BrandedHeroCard.tsx`)
-- **Verified By:** `tests/money/budgetAllowance.test.ts`, `tests/money/goldenNumbers.test.ts`
+- **Verified By:** `tests/money/budgetAllowance.test.ts`, `tests/money/goldenNumbers.test.ts`, `tests/budgetSwitchInsights.test.ts` (#6)
 
 #### `MNY-001`: Screens Read Totals, They Never Re-derive Them
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-20)
@@ -202,14 +203,18 @@ This document is the **single authoritative canonical source of truth** for all 
   3. **Monthly:** Fixed monthly allowance starting on the 1st of the calendar month and concluding on the final day of the month at 23:59:59.
 
 #### `BPR-002`: When a Change Takes Effect
-- **Status:** `APPROVED BY OWNER` (changed 2026-11-28)
+- **Status:** `APPROVED BY OWNER` (changed 2026-11-28, switch choices 2026-12-04)
 - **Canonical Definition:**
-  1. A cadence switch and a Pure / Budget switch take effect **tomorrow at 00:00**.
+  1. A Pure / Budget switch takes effect **tomorrow at 00:00**. A cadence switch starts **tomorrow** or on the next **clean day**, the user chooses: Monday for weekly, the 1st for monthly, and for daily the day after the running week / month ends. Until then the running budget stays as it is. All six switches follow the same steps.
   2. A budget amount change applies **now** if nothing is spent in the current period, else from the next day / Monday / 1st. The new-period popup follows the same rule.
   3. A new account's (or a zero-expense account's) first enable starts today.
-  4. A budget started mid-week / mid-month gives the full amount. If 2 or fewer days (weekly) or 5 or fewer days (monthly) remain, counting the start day, an info popup says the leftover will go to Gullak.
-- **Code Enforcement:** `src/lib/periods/core.ts`, `src/components/BudgetEditModal.tsx`, `src/lib/absence.ts` (`fewDaysLeftNotice`), `src/screens/HomeScreen.tsx`
-- **Verified By:** `tests/simpleMoneyStore.test.ts`, `tests/budgetPeriods.test.ts`
+  4. A budget started mid-week / mid-month gives the full amount. If 2 or fewer days (weekly) or 5 or fewer days (monthly) remain, counting the start day, an info popup says the leftover will go to Gullak. A cadence switch asks instead (point 5) and has no such popup.
+  5. **First budget of a cadence switch inside a week / month:** the user chooses **only the days left** (default: the normal amount ÷ days of that week / month × days left, at least ₹1, and the user can change it) or the **full amount**. The normal amount starts with the next week / month.
+  6. A week / month that already had a budget of the new cadence gets no second one: the switch starts on the next clean day.
+  7. An amount higher than the running budget has left gives a warning only. It never blocks the switch.
+  8. One planned switch at a time. A new choice or a cancel (any time before it starts, also offline) removes every row of the old one. While a switch waits, the app asks the user to cancel it before the running amount is changed.
+- **Code Enforcement:** `src/lib/periods/core.ts`, `src/lib/cadenceSwitch.ts`, `src/store/dailyBudget/cadenceActions.ts`, `src/store/dailyBudget/planSync.ts`, `src/components/BudgetEditModal.tsx`, `src/components/CadenceSwitchModal.tsx`, `src/lib/absence.ts` (`fewDaysLeftNotice`), `src/screens/HomeScreen.tsx`
+- **Verified By:** `tests/simpleMoneyStore.test.ts`, `tests/budgetPeriods.test.ts`, `tests/budgetSwitchFlow.test.ts`
 
 #### `CAR-001`: The Universal Carry-Forward Law (Supreme Owner Specification)
 - **Status:** `APPROVED BY OWNER (SUPREME SPECIFICATION)` (2026-10-17)
@@ -221,6 +226,8 @@ This document is the **single authoritative canonical source of truth** for all 
   2. **Carry forward has one meaning:** the leftover funds the new budget first (day by day, week by week or month by month) and the user adds only the rest. The new budget does not grow. Old plans saved with the retired "add on top" mode keep their old numbers.
      - **Final amount is the real leftover at the midnight of the switch**, not the figure at the moment of choosing.
      - From daily, only still-unused earlier carry can move (today's daily leftover goes to Gullak).
+     - **A weekly / monthly budget that ends by itself the day before the switch (changed 2026-12-04)** is saved to Gullak like always. There is no question, and that money is never carried too.
+     - **With a first budget for only the days left,** the carry pays that budget first and the rest goes on to the next week / month.
 
   3. **The All-Pill Zero Double-Counting Guarantee (Real Money Invariant):**
      - Carried money $U$ was ALREADY counted in the user's Total Account Remaining (`All` filter balance) when the original budget period began.
@@ -238,7 +245,7 @@ This document is the **single authoritative canonical source of truth** for all 
      - Unspent carry cascades forward through each switch using `dailyCarryRemaining`, tracking exactly how much carried cash remains unused.
      - A budget closed by a cadence switch never reopens with a new full amount inside the same period.
 - **Code Enforcement:** `src/lib/budgetPeriods.ts` (`dailyCarryForDate`, `dailyCarryRemaining`, `periodCarryForPeriod`, `periodCarryRemaining`), `src/lib/homeCalculations.ts`, `src/store/dailyBudget/metrics.ts`, `src/lib/notificationPolicy.ts` (`carryEndCopy`), `src/lib/notificationSync.ts` (`buildCarryEnds`), `src/lib/cadenceSwitch.ts`
-- **Verified By:** `tests/cadenceFixes.test.ts`, `tests/carryAllocationWeeklyMonthly.test.ts`
+- **Verified By:** `tests/cadenceFixes.test.ts`, `tests/carryAllocationWeeklyMonthly.test.ts`, `tests/budgetSwitchFlow.test.ts`
 
 ---
 
@@ -414,7 +421,7 @@ This document is the **single authoritative canonical source of truth** for all 
 ### Domain 6: INS — Insights Analytics & Intelligence Engine (Tier 6)
 
 #### `INS-001`: Safe Daily Spending Pace (Weekly & Monthly Breathing Strip)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; budget-only pace and over-budget text approved 2026-12-03)
+- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; budget-only pace and over-budget text approved 2026-12-03; week / month with a budget switch approved 2026-12-04)
 - **Canonical Definition:**
   The breathing strip across Weekly and Monthly Insights dynamically computes the safe spending cushion per remaining day:
   1. **Weekly Safe Daily Pace:** `Math.round(remainingWeeklyBudget / Math.max(1, remainingDaysThroughSunday))`, where `remainingDaysThroughSunday = 7 - elapsedDays + 1` explicitly includes the current active day (e.g. 7 days on Monday through Sunday).
@@ -423,8 +430,9 @@ This document is the **single authoritative canonical source of truth** for all 
      - **Budget alone (owner decision 2026-12-03):** `remainingWeeklyBudget` / `remainingMonthlyBudget` is budget minus spending. Income of the period never raises the pace.
      - **No "safe" pace once the budget is gone (owner decision 2026-12-03):** spending above the budget but within budget + income shows *"Over budget, within income"* (also on a finished period) and the summary line *"₹X over budget, but within this week's / month's income."*. Spending above budget + income shows *"Over budget, spend with care"* (finished period: *"Over budget"*). Budget used to the last rupee shows *"Budget used up"*.
   4. **Finished Periods (owner decision 2026-11-21):** The safe pace is shown only for the current week / month. A finished week or month has nothing left to pace, so its left tile shows **Daily Burn** instead: `Math.round(periodSpent / daysInPeriod)` (7 for a week, the month's day count for a month), the same number Pure Mode shows, with the note "Within budget", "Over budget, within income" or "Over budget".
+  5. **Budget changed inside the week / month (owner decision 2026-12-04):** amount left, over amount and pace are those of the running budget alone, over its own days (`INS-004` point 6): `Math.round(left / days from today to the last day of that budget in the shown week / month)`. Income of the period is not added to it, so the "within income" text is not used.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/lib/insightsCommon.ts` (`budgetPaceNote`, `overWithinIncomeText`), `src/screens/insights/useInsightsData.ts` (`safeDailyPace`, `monthlySafeDailyPace`, `overWithinIncome`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx` (`showSafePace`)
-- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it")
+- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it"), `tests/budgetSwitchInsights.test.ts`
 
 #### `INS-002`: Auto-Saved to Gullak Metrics & Multi-Cadence Savings Cards (Weekly & Monthly Insights)
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19; tile name "Added to Gullak" approved 2026-12-03)
@@ -456,7 +464,7 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `src/lib/monthlyInsightsUtils.ts`, `src/lib/yearlyInsightsUtils.ts`
 
 #### `INS-004`: Mid-Period Registration Proration
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
+- **Status:** `AMENDED` (Owner approved on 2026-10-17; points 4 and 6 on budget switches approved 2026-12-04)
 - **Canonical Definition:**
   For users who registered mid-week or mid-month, effective budget pacing is prorated to active registered days:
   `Effective Budget = (Target Budget / Total Days) * Active Registered Days`
@@ -472,10 +480,29 @@ This document is the **single authoritative canonical source of truth** for all 
   3. A daily-plan day with a record uses the record's budget. A PAST daily-plan day without a record is worth ₹0
      (owner decision 2026-12-03): the app never counted it. It counts once the app saves its record (an expense on
      it, or the days-away popup, `ROL-004`). Today and later days have no record yet and use the plan's daily amount.
-  4. A weekly / monthly-plan day uses that plan's per-day share (`BUD-009`).
+  4. A weekly / monthly-plan day uses that plan's per-day share (`BUD-009`, with its point 6 for a budget switched to inside the week / month).
   5. An account with no plan history uses the current plan for every day (Pure Mode now = ₹0).
-- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`
-- **Verified By:** `tests/insightsChartHistory.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/allowancePauses.test.ts`, `tests/allowancePauseStore.test.ts`
+  6. **One part per budget (owner decision 2026-12-04):** when the budget changed inside the shown week / month (any
+     switch between Pure Mode, daily, weekly and monthly), Weekly and Monthly Insights split it into one part per budget.
+     Each part has its own days, its own spending and its own budget. Spending of Pure Mode days or of an old budget
+     never counts against another budget.
+     - The top card shows the running budget alone. A running weekly budget on the Weekly tab, or monthly budget on the
+       Monthly tab, has the same amount as Home. A running daily budget counts all its days in the shown week / month
+       (Home counts up to today). A finished week / month with a switch
+       has no one budget, so the top card has no fill and no budget line.
+     - The card under it lists the parts, newest first. A budget that has not started yet is not listed.
+     - A weekly / monthly budget that lies inside the shown range counts in full, also when it ended early. One that
+       reaches outside it counts by its days.
+     - A weekly / monthly budget that came back after Pure Mode in the same period (`PUR-002`) is one part.
+     - On the day before a switch, Home and Insights still use the budget that runs today.
+     - Home, Weekly / Monthly pill, daily budget now and a weekly / monthly budget earlier in the same view: the earlier
+       budget counts with what it paid. Its leftover is in Gullak or in the carried money, so nothing is counted twice and
+       spending it paid never shows as over budget.
+     - Home, Weekly / Monthly pill, daily budget now and Pure Mode days earlier in the same view: what income from
+       before the view or Gullak paid on those days counts as money of the view ("Budget + other money"), so it never
+       shows as over budget. Income of the view is already counted and is not added again.
+- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`, `src/money/budgetParts.ts`, `src/money/scopeMoney.ts` (`endedBudgetPaid`, `pureDaysPaidFromOutside`), `src/screens/insights/BudgetPartsCard.tsx`
+- **Verified By:** `tests/insightsChartHistory.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/allowancePauses.test.ts`, `tests/allowancePauseStore.test.ts`, `tests/budgetSwitchInsights.test.ts`
 
 #### `INS-005`: Outflow Outliers, Category Shifts & Peak Patterns
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
@@ -509,7 +536,7 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Status:** `APPROVED` (Owner approved on 2026-11-25)
 - **Canonical Definition:**
   Shown only for the current week (from its 3rd day) or month (from its 4th day), never for a finished period.
-  `projected = spentSoFar + avg × daysLeft`, where `avg = (spentSoFar − majorOutflows) / daysElapsed` and a major outflow is a single counted expense ≥ 30% of `spentSoFar` (`INS-005`), counted once and kept out of the average. Today counts as elapsed. The target is the period's budget pool in Budget Mode (`INS-004`) and the previous full period's counted spending in Pure Mode. The card shows the amount over / under the target and, when over, the daily cut needed: `round((projected − target) / daysLeft)`.
+  `projected = spentSoFar + avg × daysLeft`, where `avg = (spentSoFar − majorOutflows) / daysElapsed` and a major outflow is a single counted expense ≥ 30% of `spentSoFar` (`INS-005`), counted once and kept out of the average. Today counts as elapsed. The target is the period's budget pool in Budget Mode (`INS-004`) and the previous full period's counted spending in Pure Mode. In a week / month with a budget switch there is no one budget for all its days, so the projection has no target (`INS-004` point 6). The card shows the amount over / under the target and, when over, the daily cut needed: `round((projected − target) / daysLeft)`.
 - **Code Enforcement:** `src/lib/insights/forecast.ts` (`computeSpendingProjection`)
 - **Verified By:** `tests/insightsForecast.test.ts`
 
@@ -752,7 +779,7 @@ This document is the **single authoritative canonical source of truth** for all 
 #### `UX-004`: Home Spent Ring Shows the Real Percentage
 - **Status:** `APPROVED` (Owner approved on 2026-11-21; label wording updated 2026-12-03, same calculation)
 - **Canonical Definition:**
-  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income" or "Budget + money added"), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
+  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Budget + money added" (All) or "Budget + other money" (`INS-004` point 6)), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
   2. Above 100% the ring draws a second, darker lap over the first, from the top. It draws at most two laps (200% and above = both laps full); the text keeps the real percent up to 999% and shows `999%+` above that.
   3. When the period has no money at all (₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
   4. Display only. It never changes any balance, budget, Gullak or status; it reads the same numbers the card already shows (`MNY-001`).

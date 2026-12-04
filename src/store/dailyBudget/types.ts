@@ -102,6 +102,10 @@ export interface DailyBudgetState {
       amount?: number;
       carryMode?: 'additive' | 'allocation';
       carriedOverAmount?: number;
+      /** First day of the new budget (default: tomorrow). */
+      startsOn?: string;
+      /** Amount for the days left in the first week / month. The full `amount` follows from the next one. */
+      firstAmount?: number;
     }
   ) => void;
   setWeeklyBudget: (amount: number, options?: { immediate?: boolean }) => void;

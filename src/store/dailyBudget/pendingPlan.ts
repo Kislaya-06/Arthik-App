@@ -1,10 +1,9 @@
-import { supabase } from '../../config/supabase';
 import { useAuthStore } from '../authStore';
 import { useNotificationStore } from '../notificationStore';
 import { formatEffectiveFrom } from '../../lib/budgetModeUtils';
 import type { BudgetPlanChange } from '../../types';
 import type { DailyBudgetState } from './types';
-import { getPendingPlanChangesKey, removeSyncedFromQueue } from './pendingStorage';
+import { replacePendingPlanChangesAfter } from './pendingStorage';
 import { getTodayDateStr } from './metrics';
 
 export function resolvePendingPlanChange(
@@ -47,15 +46,8 @@ export function handleCancelPendingPlanChange(
 
   const currentUser = useAuthStore.getState().user;
   if (currentUser) {
-    const key = getPendingPlanChangesKey(currentUser.id);
-    // Locked read -> change -> write (a plan change queued at the same moment is never wiped).
-    removeSyncedFromQueue<BudgetPlanChange>(key, (c) => c.effectiveFrom > todayStr).catch(() => {});
-
-    supabase
-      .from('budget_plan_changes')
-      .delete()
-      .eq('user_id', currentUser.id)
-      .eq('effective_from', pending.effectiveFrom)
-      .then(() => {});
+    replacePendingPlanChangesAfter(currentUser.id, todayStr, [])
+      .then(() => get().syncPendingPlanChanges())
+      .catch(() => {});
   }
 }

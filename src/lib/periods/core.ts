@@ -210,6 +210,32 @@ export function upsertPendingChange(
   return result;
 }
 
+/** The first planned change after `afterDate` that is a real switch (another cadence, or Pure Mode), not an amount. */
+export function nextSwitchAfter(
+  changes: BudgetPlanChange[] | undefined,
+  afterDate: string,
+  cadence: BudgetCadence
+): BudgetPlanChange | null {
+  const later = (changes || []).filter((c) => c.effectiveFrom > afterDate && (!c.isEnabled || c.cadence !== cadence));
+  later.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  return later[0] ?? null;
+}
+
+/**
+ * A new AMOUNT for the running cadence. Like `upsertPendingChange`, but a switch that waits for a later day stays.
+ * Returns null when the cadence no longer runs on that day (the switch starts on or before it).
+ */
+export function upsertAmountChange(
+  changes: BudgetPlanChange[],
+  row: BudgetPlanChange,
+  todayStr: string
+): { changes: BudgetPlanChange[]; kept: BudgetPlanChange[] } | null {
+  const waiting = nextSwitchAfter(changes, todayStr, row.cadence);
+  if (waiting && waiting.effectiveFrom <= row.effectiveFrom) return null;
+  const kept = waiting ? changes.filter((c) => c.effectiveFrom >= waiting.effectiveFrom) : [];
+  return { changes: [...upsertPendingChange(changes, row), ...kept], kept };
+}
+
 /**
  * 7. Helper for the store: checks if a date is governed by 'daily'.
  * Ensures the daily finalization loop ONLY touches dates owned by 'daily' (D2).

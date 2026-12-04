@@ -12,6 +12,21 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Added (Budget switch)
+- **A simpler budget switch (OTA)**: all six switches between Daily, Weekly and Monthly use one short sheet. Start tomorrow, or on
+  Monday or the 1st. If the new budget starts inside a week or month, give it an amount for only the days left or the full amount. Choose where
+  the money left goes. Your running budget stays until the switch starts, Savings shows what is planned with real dates,
+  and you can cancel before it starts, also offline. A high amount now only warns (`BPR-002`).
+
+### Fixed (Budget switch)
+- **Carry forward counted twice (OTA)**: when a week or month ended by itself right before a switch with "Carry forward", its leftover went to
+  Gullak and was carried too. It is now only in Gullak. If this happened to you, your total can become lower by that amount (`CAR-001`).
+- **Right numbers after a budget switch (OTA)**: when you change the budget in the middle of a week or month, Insights shows
+  the running budget alone. A weekly budget has the same amount as on Home. A new card lists every budget of that week or month with its
+  days, spending and amount. Days with no budget no longer count against one. Charts, Yearly
+  and Custom date range share a budget that started in the middle over the days it really had. Home no longer says "Over budget" by mistake after a switch from Weekly, Monthly
+  or Pure Mode to Daily: older money that paid Pure Mode days shows as "Budget + other money". Your balance and Gullak do not change (`BUD-009`, `INS-001`, `INS-004`, `INS-007`).
+
 ### Changed (Notifications)
 - **Notifications (OTA)**: "Clear all" can be undone for 5 seconds, and "Mark all as read" shows only when something is unread.
   An over-budget alert shows that day's amount of now, also after you edit an entry or get money back, and opens that day

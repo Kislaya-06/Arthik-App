@@ -43,9 +43,11 @@ export interface HeroCardCopy {
 
 const PERIOD: Record<string, string> = { Daily: 'today', Weekly: 'this week', Monthly: 'this month', All: 'in total' };
 
-const budgetLabel = (extra: number, income: number): string => {
+const budgetLabel = (extra: number, income: number, isAll = false): string => {
   if (extra <= 0) return 'Budget';
-  return round2(extra - income) === 0 ? 'Budget + income' : 'Budget + money added';
+  if (round2(extra - income) === 0) return 'Budget + income';
+  // Only All counts new money put into Gullak. Elsewhere the rest is older money that paid Pure Mode days.
+  return isAll ? 'Budget + money added' : 'Budget + other money';
 };
 
 export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
@@ -124,7 +126,7 @@ export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
     caption: gullakCaption ?? (usedUp ? { text: 'Budget used up', fromGullak: false } : null),
     columns: [
       { label: 'Spent', amount: i.periodSpent },
-      { label: budgetLabel(round2(i.totalAvailable - i.budgetPool), i.periodIncome), amount: i.totalAvailable },
+      { label: budgetLabel(round2(i.totalAvailable - i.budgetPool), i.periodIncome, i.filter === 'All'), amount: i.totalAvailable },
     ],
     strip,
   };

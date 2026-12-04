@@ -1,601 +1,254 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, Modal, Animated, Pressable, ScrollView, useAnimatedValue } from 'react-native';
-import { useReduceMotion } from '../hooks/useReduceMotion';
-import { PressableOpacity } from './ui/PressableOpacity';
-import X from 'lucide-react-native/icons/x';
-import AlertTriangle from 'lucide-react-native/icons/triangle-alert';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
-import { addDays } from 'date-fns/addDays';
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../store/themeStore';
 import { BudgetCadence } from '../types';
 import {
-  buildCadenceSwitchPlan,
   CadenceCarryMode,
+  checkCadenceCapacity,
+  firstBudgetFor,
+  getRemainingDaysInCurrentPeriod,
+  oldBudgetEndsBefore,
+  switchDay,
+  switchStartOptions,
+  switchSummary,
 } from '../lib/cadenceSwitch';
 import { getPeriodBounds } from '../lib/budgetPeriods';
-import { formatCurrency } from '../lib/formatters';
-import { Spacing, BorderRadius, FontSize, FontFamily, LineHeight, ControlHeight } from '../config/theme';
-import { useScrimColor } from '../hooks/useScrimColor';
+import { todayDateKey } from '../money/dateKeys';
+import { applyKeypadPress } from '../lib/amountKeypad';
+import { formatAmountWithCommas, formatCurrency } from '../lib/formatters';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
+import { BorderRadius, ControlHeight, FontFamily, FontSize, LineHeight, Spacing } from '../config/theme';
+import { BottomSheetModal } from './ui/BottomSheetModal';
+import { KeypadGrid } from './ui/KeypadGrid';
+import { PressableOpacity } from './ui/PressableOpacity';
+import { SegmentedControl } from './ui/SegmentedControl';
 import { SlideToConfirm } from './ui/SlideToConfirm';
-import { ChevronRotator } from './ui/ChevronRotator';
-import { runSheetTransition } from '../lib/sheetTransition';
 
 export interface CadenceSwitchModalProps {
   visible: boolean;
   currentCadence: BudgetCadence;
   targetCadence: BudgetCadence;
-  initialTargetAmount: number;
-  currentBudget: number;
-  currentSpent: number;
-  onConfirmSwitch: (params: {
-    targetCadence: BudgetCadence;
-    amount: number;
+  /** The normal amount the user typed, for a full day / week / month. */
+  amount: number;
+  /** Money in the running budget that could be carried today. */
+  moneyLeft: number;
+  /** This week / month already had a budget of the new kind: only the next one can start. */
+  periodUsed: boolean;
+  onConfirmSwitch: (choice: {
+    startsOn: string;
+    firstAmount?: number;
     carryMode?: CadenceCarryMode;
     carriedOverAmount: number;
   }) => void;
   onClose: () => void;
 }
 
+const LABEL: Record<BudgetCadence, string> = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+
+const Choice: React.FC<{
+  label: string;
+  options: Array<{ key: string; label: string }>;
+  selected: string;
+  onChange: (key: string) => void;
+}> = ({ label, options, selected, onChange }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.choice}>
+      <Text style={[styles.label, { color: colors.textPrimary }]}>{label}</Text>
+      <SegmentedControl options={options} selectedKey={selected} onChange={onChange} height={ControlHeight.standard} />
+    </View>
+  );
+};
+
+/** The last step of a budget switch (BPR-002): only the choices that apply, what will happen, and the slide. */
 export const CadenceSwitchModal: React.FC<CadenceSwitchModalProps> = ({
   visible,
   currentCadence,
   targetCadence,
-  initialTargetAmount,
-  currentBudget,
-  currentSpent,
+  amount,
+  moneyLeft,
+  periodUsed,
   onConfirmSwitch,
   onClose,
 }) => {
   const { colors, isDark } = useTheme();
-  const scrim = useScrimColor();
-  const insets = useSafeAreaInsets();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const today = useMemo(() => todayDateKey(), [visible]);
+  const starts = useMemo(
+    () => switchStartOptions(currentCadence, targetCadence, today, periodUsed),
+    [currentCadence, targetCadence, today, periodUsed]
+  );
 
-  const activeAccent = isDark ? colors.mintGreen : colors.forestGreen;
-  const activeBg = isDark ? 'rgba(184, 224, 200, 0.12)' : 'rgba(27, 77, 62, 0.07)';
-
-  const [carryForward, setCarryForward] = useState(false);
-  const [showHow, setShowHow] = useState(false);
-  const [targetAmount, setTargetAmount] = useState<number>(initialTargetAmount);
-
-  useEffect(() => {
-    if (visible) {
-      setTargetAmount(initialTargetAmount);
-      setCarryForward(false);
-      setShowHow(false);
-    }
-  }, [visible, initialTargetAmount]);
-
-  const [isMounted, setIsMounted] = useState(visible);
-  const reduceMotion = useReduceMotion();
-  const slideAnim = useAnimatedValue(500);
-  const fadeAnim = useAnimatedValue(0);
-  const isFirstRender = useRef(true);
+  const [startsOn, setStartsOn] = useState(starts[0]);
+  const [onlyDaysLeft, setOnlyDaysLeft] = useState(true);
+  const [firstStr, setFirstStr] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [carry, setCarry] = useState(false);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      if (!visible) return;
-    }
+    if (!visible) return;
+    setStartsOn(starts[0]);
+    setOnlyDaysLeft(true);
+    setFirstStr(String(firstBudgetFor(targetCadence, amount, starts[0])?.amount ?? ''));
+    setEditing(false);
+    setCarry(false);
+  }, [visible, starts, targetCadence, amount]);
 
-    if (visible) {
-      setIsMounted(true);
-    }
-    runSheetTransition({ visible, reduceMotion, fadeAnim, slideAnim, offscreen: 500, enterFadeMs: 220, setIsMounted });
-  }, [visible, slideAnim, fadeAnim, reduceMotion]);
-
-  const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), [visible]);
-
-  const targetPeriodInfo = useMemo(() => {
-    const tomorrow = addDays(parseISO(todayStr), 1);
-    const tomorrowStr = format(tomorrow, 'yyyy-MM-dd');
-
-    if (targetCadence === 'weekly') {
-      const bounds = getPeriodBounds('weekly', tomorrowStr);
-      const remainingDays = differenceInCalendarDays(parseISO(bounds.end), tomorrow) + 1;
-      const startFormatted = format(tomorrow, 'EEE, d MMM');
-      const endFormatted = format(parseISO(bounds.end), 'EEE, d MMM');
-      return {
-        dateRange: `${startFormatted} – ${endFormatted}`,
-        remainingDays,
-        cycleLabel: `${remainingDays} days in this week`,
-        endDateFormatted: endFormatted,
-      };
-    }
-
-    if (targetCadence === 'monthly') {
-      const bounds = getPeriodBounds('monthly', tomorrowStr);
-      const remainingDays = differenceInCalendarDays(parseISO(bounds.end), tomorrow) + 1;
-      const startFormatted = format(tomorrow, 'd MMM');
-      const endFormatted = format(parseISO(bounds.end), 'd MMM');
-      return {
-        dateRange: `${startFormatted} – ${endFormatted}`,
-        remainingDays,
-        cycleLabel: `${remainingDays} days this month`,
-        endDateFormatted: endFormatted,
-      };
-    }
-
-    return {
-      dateRange: format(tomorrow, 'EEE, d MMM'),
-      remainingDays: 1,
-      cycleLabel: 'daily',
-      endDateFormatted: format(tomorrow, 'EEE, d MMM'),
-    };
-  }, [todayStr, targetCadence]);
-
-  const plan = useMemo(() => {
-    return buildCadenceSwitchPlan({
-      currentCadence,
-      targetCadence,
-      currentBudget,
-      currentSpent,
-      targetAmount,
-      carryMode: 'allocation',
-      todayStr,
-    });
-  }, [currentCadence, targetCadence, currentBudget, currentSpent, targetAmount, todayStr]);
-
-  const isToDaily = targetCadence === 'daily';
-  const isFromDaily = currentCadence === 'daily';
-  // "Pay my budget from it": how many budgets the carried money covers.
-  const coverText = plan.allocationSummary?.coverText || '';
-
-  const handleApplySafeAmount = useCallback((amount: number) => {
-    setTargetAmount(amount);
+  const handleKeyPress = useCallback((val: string) => {
+    setFirstStr((prev) => applyKeypadPress(prev, val, { maxIntegerDigits: 8, maxDecimals: 2 }));
   }, []);
 
-  const handleConfirm = useCallback(() => {
-    onConfirmSwitch({
-      targetCadence,
-      amount: targetAmount,
-      // The amount here is today's figure; the store settles the real leftover at midnight (rule 22).
-      carryMode: carryForward ? 'allocation' : undefined,
-      carriedOverAmount: carryForward ? plan.carriedAmount : 0,
-    });
-  }, [onConfirmSwitch, targetCadence, targetAmount, carryForward, plan.carriedAmount]);
+  const first = firstBudgetFor(targetCadence, amount, startsOn);
+  const firstAmount = !first ? undefined : onlyDaysLeft ? Number(firstStr) || 0 : amount;
 
-  if (!isMounted) return null;
+  // A budget that ends by itself is saved to Gullak: nothing to ask. A later start has a week / month in between.
+  const leftIsKnown = currentCadence === 'daily' || startsOn <= getPeriodBounds(currentCadence, today).end;
+  const askMoneyLeft = !oldBudgetEndsBefore(currentCadence, startsOn) && (!leftIsKnown || moneyLeft > 0);
 
-  const currentLabel = currentCadence.charAt(0).toUpperCase() + currentCadence.slice(1);
-  const targetLabel = targetCadence.charAt(0).toUpperCase() + targetCadence.slice(1);
+  const tooHigh = checkCadenceCapacity({
+    currentCadence,
+    currentRemaining: moneyLeft,
+    remainingDays: getRemainingDaysInCurrentPeriod(currentCadence, today),
+    targetCadence,
+    targetAmount: amount,
+  }).isExceeding;
+
+  const currentName = LABEL[currentCadence].toLowerCase();
+  const summary = switchSummary({ targetCadence, amount, startsOn, firstAmount });
 
   return (
-    <Modal
-      visible={isMounted}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
+    <BottomSheetModal
+      visible={visible}
+      onClose={onClose}
+      title={`Switch to ${LABEL[targetCadence]}`}
+      colors={colors}
+      isDark={isDark}
+      avoidKeyboard
+      footer={
+        <SlideToConfirm
+          label="Slide to switch"
+          disabled={firstAmount !== undefined && firstAmount <= 0}
+          onConfirm={() =>
+            onConfirmSwitch({
+              startsOn,
+              firstAmount,
+              carryMode: askMoneyLeft && carry ? 'allocation' : undefined,
+              // Today's figure: the store settles the real leftover at that midnight.
+              carriedOverAmount: askMoneyLeft && carry ? moneyLeft : 0,
+            })
+          }
+        />
+      }
     >
-      <View style={styles.backdrop}>
-        <Animated.View style={[styles.scrim, { backgroundColor: scrim, opacity: fadeAnim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
-        </Animated.View>
+      {starts.length > 1 && (
+        <Choice
+          label="Start"
+          options={starts.map((d, i) => ({ key: d, label: i === 0 ? 'Tomorrow' : switchDay(d) }))}
+          selected={startsOn}
+          onChange={(d) => {
+            setStartsOn(d);
+            setEditing(false);
+          }}
+        />
+      )}
 
-        <Animated.View
-          style={[
-            styles.sheetContainer,
-            {
-              backgroundColor: isDark ? '#141416' : colors.white,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-              paddingBottom: Math.max(insets.bottom, Spacing.surface),
-              transform: [{ translateY: slideAnim }],
-            },
-          ]}
-        >
-          {/* Header */}
-          <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
-                Switch to {targetLabel}
-              </Text>
-              <Text style={[styles.sheetSubtitle, { color: colors.textSecondary }]}>
-                {plan.unspentAmount > 0
-                  ? `${formatCurrency(plan.unspentAmount)} is left from your ${currentLabel} budget.`
-                  : isFromDaily
-                  ? "Today's unused daily money goes to your Gullak tonight."
-                  : 'Nothing is left to carry.'}
-              </Text>
-            </View>
-
-            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-              style={[
-                styles.closeButton,
-                { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)' },
-              ]}
-              onPress={onClose}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <X size={18} color={colors.textPrimary} />
-            </PressableOpacity>
-          </View>
-
-          <ScrollView
-            style={styles.scrollArea}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Over-Capacity Warning Banner (Audio Clip 2 Edge Case) */}
-            {plan.validation.isExceeding && (
-              <View
-                style={[
-                  styles.warningCard,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 122, 110, 0.12)' : 'rgba(255, 122, 110, 0.08)',
-                    borderColor: 'rgba(255, 122, 110, 0.35)',
-                  },
-                ]}
-              >
-                <View style={styles.warningHeader}>
-                  <AlertTriangle size={16} color="#FF7A6E" style={{ marginRight: 6 }} />
-                  <Text style={[styles.warningTitle, { color: '#FF7A6E' }]}>
-                    Exceeds Remaining {currentLabel} Budget
-                  </Text>
-                </View>
-                <Text style={[styles.warningBody, { color: colors.textPrimary }]}>
-                  {plan.validation.warningMessage}
-                </Text>
-
-                {plan.validation.maxSafeWeeklyAmount !== undefined && (
-                  <PressableOpacity
-                    style={styles.safeActionPill}
-                    activeOpacity={0.8}
-                    onPress={() => handleApplySafeAmount(plan.validation.maxSafeWeeklyAmount!)}
-                  >
-                    <Text style={styles.safeActionText}>
-                      Set Safe Budget: {formatCurrency(plan.validation.maxSafeWeeklyAmount)}/week
-                    </Text>
-                  </PressableOpacity>
-                )}
-
-                {plan.validation.maxSafeDailyAmount !== undefined && (
-                  <PressableOpacity
-                    style={styles.safeActionPill}
-                    activeOpacity={0.8}
-                    onPress={() => handleApplySafeAmount(plan.validation.maxSafeDailyAmount!)}
-                  >
-                    <Text style={styles.safeActionText}>
-                      Set Safe Budget: {formatCurrency(plan.validation.maxSafeDailyAmount)}/day
-                    </Text>
-                  </PressableOpacity>
-                )}
-              </View>
-            )}
-
-            {/* Carry-Forward Mode Options */}
-            {plan.unspentAmount > 0 && (
-              <View style={styles.modeSection}>
-                <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                  What should happen to {formatCurrency(plan.unspentAmount)}?
-                </Text>
-
-                <PressableOpacity
-                  style={[
-                    styles.modeOptionCard,
-                    carryForward === false && styles.modeOptionCardActive,
-                    {
-                      backgroundColor:
-                        carryForward === false ? activeBg : isDark ? 'rgba(255, 255, 255, 0.03)' : '#FAFAFA',
-                      borderColor:
-                        carryForward === false
-                          ? activeAccent
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : 'rgba(0, 0, 0, 0.06)',
-                    },
-                  ]}
-                  activeOpacity={0.8}
-                  onPress={() => setCarryForward(false)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: carryForward === false }}
-                >
-                  <View style={styles.modeCardHeader}>
-                    <Text
-                      style={[
-                        styles.modeCardTitle,
-                        { color: carryForward === false ? colors.textPrimary : colors.textSecondary },
-                      ]}
-                    >
-                      Save to Gullak
-                    </Text>
-                    <View
-                      style={[
-                        styles.radioCircle,
-                        carryForward === false && styles.radioCircleActive,
-                        { borderColor: carryForward === false ? activeAccent : colors.textSecondary },
-                      ]}
-                    >
-                      {carryForward === false && (
-                        <View style={[styles.radioInner, { backgroundColor: activeAccent }]} />
-                      )}
-                    </View>
-                  </View>
-                  <Text style={[styles.modeCardDesc, { color: colors.textSecondary }]}>
-                    This money moves to your Gullak at midnight. Your new budget starts fresh.
-                  </Text>
-                </PressableOpacity>
-
-                <PressableOpacity
-                  style={[
-                    styles.modeOptionCard,
-                    carryForward === true && styles.modeOptionCardActive,
-                    {
-                      backgroundColor:
-                        carryForward === true ? activeBg : isDark ? 'rgba(255, 255, 255, 0.03)' : '#FAFAFA',
-                      borderColor:
-                        carryForward === true
-                          ? activeAccent
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : 'rgba(0, 0, 0, 0.06)',
-                    },
-                  ]}
-                  activeOpacity={0.8}
-                  onPress={() => setCarryForward(true)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: carryForward === true }}
-                >
-                  <View style={styles.modeCardHeader}>
-                    <Text
-                      style={[
-                        styles.modeCardTitle,
-                        { color: carryForward === true ? colors.textPrimary : colors.textSecondary },
-                      ]}
-                    >
-                      Carry forward
-                    </Text>
-                    <View
-                      style={[
-                        styles.radioCircle,
-                        carryForward === true && styles.radioCircleActive,
-                        { borderColor: carryForward === true ? activeAccent : colors.textSecondary },
-                      ]}
-                    >
-                      {carryForward === true && (
-                        <View style={[styles.radioInner, { backgroundColor: activeAccent }]} />
-                      )}
-                    </View>
-                  </View>
-                  <Text style={[styles.modeCardDesc, { color: colors.textSecondary }]}>
-                    Your new {formatCurrency(plan.targetBudgetAmount)} budget is paid from it for {coverText}. You add only the rest. Final amount is set at midnight.
-                  </Text>
-                </PressableOpacity>
-              </View>
-            )}
-
-            <View style={styles.notes}>
-              <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                Starts tomorrow. Unspent money goes to Gullak at the end.
-              </Text>
-              {!isFromDaily && (
-                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  If you come back to {currentLabel} in the same {currentCadence === 'weekly' ? 'week' : 'month'}, there is no new {currentLabel} budget until the next one starts.
-                </Text>
-              )}
-            </View>
-
+      {first && (
+        <>
+          <Choice
+            label="First budget"
+            options={[
+              { key: 'left', label: first.days === 1 ? '1 day left' : `${first.days} days left` },
+              { key: 'full', label: 'Full amount' },
+            ]}
+            selected={onlyDaysLeft ? 'left' : 'full'}
+            onChange={(k) => {
+              setOnlyDaysLeft(k === 'left');
+              setEditing(false);
+            }}
+          />
+          {onlyDaysLeft && (
             <PressableOpacity
               activeOpacity={PRESS_DIM_OPACITY}
-              onPress={() => setShowHow((v) => !v)}
-              style={styles.howRow}
+              onPress={() => setEditing((v) => !v)}
+              style={[styles.amountBox, { backgroundColor: colors.inputBg, borderColor: editing ? colors.mintText : colors.borderSubtle }]}
               accessibilityRole="button"
-              accessibilityState={{ expanded: showHow }}
+              accessibilityLabel={`First budget ${formatCurrency(firstAmount ?? 0)}. ${editing ? 'Done' : 'Edit'}`}
+              accessibilityState={{ expanded: editing }}
             >
-              <Text style={[styles.howTitle, { color: colors.textPrimary }]}>How this works</Text>
-              <ChevronRotator isOpen={showHow} color={colors.textSecondary} reduceMotion={reduceMotion} />
+              <Text style={[styles.amount, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                ₹{firstStr ? formatAmountWithCommas(firstStr) : '0'}
+              </Text>
+              <Text style={[styles.edit, { color: colors.mintText }]}>{editing ? 'Done' : 'Edit'}</Text>
             </PressableOpacity>
-            {showHow && (
-              <View style={styles.notes}>
-                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  New {targetLabel.toLowerCase()} budget: {targetPeriodInfo.dateRange}{isToDaily ? '' : `, ${targetPeriodInfo.remainingDays} days`}.
-                </Text>
-                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  Gullak: {isFromDaily
-                    ? "today's unspent money is saved at midnight."
-                    : carryForward || !(plan.unspentAmount > 0)
-                    ? '₹0 added on this switch.'
-                    : `${formatCurrency(plan.unspentAmount)} will be saved at midnight.`}
-                </Text>
-                <Text style={[styles.activationText, { color: colors.textSecondary }]}>
-                  Next deposit: {targetPeriodInfo.endDateFormatted}, when this {targetLabel.toLowerCase()} budget ends.
-                </Text>
-              </View>
-            )}
-          </ScrollView>
+          )}
+          {onlyDaysLeft && editing && (
+            <View style={styles.choice}>
+              <KeypadGrid onKeyPress={handleKeyPress} buttonHeight={ControlHeight.standard} fontSize={20} gap={6} />
+            </View>
+          )}
+        </>
+      )}
 
-          {/* Close, back or a tap outside cancels */}
-          <View style={styles.actionRow}>
-            <SlideToConfirm
-              label={`Slide to switch to ${targetLabel}`}
-              onConfirm={handleConfirm}
-              disabled={plan.validation.isExceeding}
-            />
-          </View>
+      {askMoneyLeft && (
+        <Choice
+          label={leftIsKnown ? `${formatCurrency(moneyLeft)} left in your ${currentName} budget` : `Money left in your ${currentName} budget`}
+          options={[
+            { key: 'gullak', label: 'Save to Gullak' },
+            { key: 'carry', label: 'Carry forward' },
+          ]}
+          selected={carry ? 'carry' : 'gullak'}
+          onChange={(k) => setCarry(k === 'carry')}
+        />
+      )}
 
-          {/* Bleed skirt: anchors the bottom of the sheet so spring overshoot never exposes the background underneath */}
-          <View
-            style={[
-              styles.overshootSkirt,
-              {
-                backgroundColor: isDark ? '#141416' : colors.white,
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                borderLeftWidth: 1,
-                borderRightWidth: 1,
-                left: -1,
-                right: -1,
-              },
-            ]}
-            pointerEvents="none"
-          />
-        </Animated.View>
+      <View accessibilityLiveRegion="polite">
+        {summary.map((line) => (
+          <Text key={line} style={[styles.summary, { color: colors.textSecondary }]}>{line}</Text>
+        ))}
+        {tooHigh && (
+          <Text style={[styles.summary, { color: colors.coralText }]}>
+            More than your {currentName} budget has left.
+          </Text>
+        )}
       </View>
-    </Modal>
+    </BottomSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  notes: {
-    gap: Spacing.micro,
-    paddingHorizontal: Spacing.micro,
+  choice: {
+    marginBottom: Spacing.block,
   },
-  howRow: {
-    minHeight: ControlHeight.standard,
+  label: {
+    fontSize: FontSize.bodySmall,
+    lineHeight: LineHeight.bodySmall,
+    fontFamily: FontFamily.semibold,
+    marginBottom: Spacing.element,
+  },
+  amountBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.micro,
+    gap: Spacing.group,
+    minHeight: ControlHeight.standard,
+    borderRadius: BorderRadius.input,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.block,
+    marginTop: -Spacing.element,
+    marginBottom: Spacing.block,
   },
-  howTitle: {
+  amount: {
+    flexShrink: 1,
+    fontSize: FontSize.body,
+    fontFamily: FontFamily.semibold,
+  },
+  edit: {
     fontSize: FontSize.bodySmall,
     fontFamily: FontFamily.semibold,
   },
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  scrim: {
-    ...StyleSheet.absoluteFill,
-  },
-  sheetContainer: {
-    borderTopLeftRadius: BorderRadius.cardLarge,
-    borderTopRightRadius: BorderRadius.cardLarge,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    maxHeight: '88%',
-    paddingTop: Spacing.surface,
-    overflow: 'visible',
-  },
-  overshootSkirt: {
-    position: 'absolute',
-    bottom: -300,
-    height: 300,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.surface,
-    marginBottom: Spacing.block,
-  },
-  sheetTitle: {
-    fontSize: FontSize.titleMedium,
-    lineHeight: LineHeight.titleMedium,
-    fontFamily: FontFamily.heading,
-  },
-  sheetSubtitle: {
+  summary: {
     fontSize: FontSize.bodySmall,
     lineHeight: LineHeight.bodySmall,
     fontFamily: FontFamily.medium,
-    marginTop: 2,
-  },
-  closeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollArea: {
-    flexGrow: 0,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.surface,
-    paddingBottom: Spacing.surface,
-  },
-  warningCard: {
-    borderRadius: BorderRadius.card,
-    borderWidth: 1,
-    padding: Spacing.block,
-    marginBottom: Spacing.block,
-  },
-  warningHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.micro,
-  },
-  warningTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  warningBody: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    lineHeight: 18,
-    marginBottom: Spacing.group,
-  },
-  safeActionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FF7A6E',
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.block,
-    borderRadius: BorderRadius.pill,
-  },
-  safeActionText: {
-    color: '#FFFFFF',
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  modeSection: {
-    marginBottom: Spacing.block,
-  },
-  sectionTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  modeOptionCard: {
-    borderRadius: BorderRadius.card,
-    borderWidth: 1.5,
-    padding: Spacing.block,
-    marginBottom: Spacing.group,
-  },
-  modeOptionCardActive: {
-    borderWidth: 1.5,
-  },
-  modeCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  modeCardTitle: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  modeCardDesc: {
-    fontSize: FontSize.caption,
-    fontFamily: FontFamily.medium,
-    lineHeight: 16,
-  },
-  radioCircle: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioCircleActive: {},
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  activationText: {
-    fontSize: FontSize.caption,
-    lineHeight: LineHeight.caption,
-    fontFamily: FontFamily.medium,
-  },
-  actionRow: {
-    paddingHorizontal: Spacing.surface,
   },
 });

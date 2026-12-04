@@ -26,6 +26,8 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     expect(r.columns[1]).toEqual({ label: 'Budget + income', amount: 1750 });
     expect(r.strip).toBe('Unspent ₹140 goes to Gullak tonight');
     expect(heroCardCopy({ ...daily, filter: 'All', totalAvailable: 2750, periodIncome: 1500 }).columns[1].label).toBe('Budget + money added');
+    // INS-004: older money paid Pure Mode days of this week.
+    expect(heroCardCopy({ ...daily, filter: 'Weekly', totalAvailable: 650 }).columns[1].label).toBe('Budget + other money');
   });
 
   it('over budget: what Gullak paid is in the caption on every pill', () => {

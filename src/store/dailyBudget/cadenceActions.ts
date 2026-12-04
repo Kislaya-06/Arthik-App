@@ -2,26 +2,25 @@ import * as Crypto from 'expo-crypto';
 import { round2 } from '../../lib/formatters';
 import { supabase } from '../../config/supabase';
 import { useAuthStore } from '../authStore';
-import { computeEffectiveFrom, getPeriodBounds, upsertPendingChange, getDateOwner, resolvePlanForDate } from '../../lib/budgetPeriods';
+import { computeEffectiveFrom, getPeriodBounds, getNextPeriodStart, upsertAmountChange, getDateOwner, resolvePlanForDate } from '../../lib/budgetPeriods';
+import { oldBudgetEndsBefore } from '../../lib/cadenceSwitch';
 import type { BudgetCadence, BudgetPlanChange } from '../../types';
 import type { DailyBudgetState } from './types';
-import { savePendingSettingsOffline, clearPendingSettingsOffline, savePendingPlanChangeOffline } from './pendingStorage';
+import { savePendingSettingsOffline, clearPendingSettingsOffline, savePendingPlanChangeOffline, replacePendingPlanChangesAfter, queuePlanRow } from './pendingStorage';
 import { getTodayDateStr, computeMetrics } from './metrics';
 
 export function handleSetBudgetCadence(
   get: () => DailyBudgetState,
   set: (partial: Partial<DailyBudgetState> | ((state: DailyBudgetState) => Partial<DailyBudgetState>)) => void,
   cadence: BudgetCadence,
-  options?: {
-    amount?: number;
-    carryMode?: 'additive' | 'allocation';
-    carriedOverAmount?: number;
-  }
+  options?: Parameters<DailyBudgetState['setBudgetCadence']>[1]
 ): void {
   const todayStr = getTodayDateStr();
   const currentUser = useAuthStore.getState().user;
-  const currentOwner = getDateOwner(get().planChanges, todayStr);
-  const effectiveFrom = computeEffectiveFrom('cadence_switch', todayStr, { currentOwner });
+  const changes = get().planChanges;
+  const currentOwner = getDateOwner(changes, todayStr);
+  const earliest = computeEffectiveFrom('cadence_switch', todayStr, { currentOwner });
+  const effectiveFrom = options?.startsOn && options.startsOn > earliest ? options.startsOn : earliest;
 
   const amount =
     options?.amount !== undefined
@@ -33,77 +32,89 @@ export function handleSetBudgetCadence(
       : get().dailyBudgetAmount;
 
   // Only money that REALLY exists in the running budget can be carried. A daily day (or Pure Mode) has none:
-  // today's unused daily money goes to Gullak tonight, so carrying it as well would count it twice.
-  const carryable = get().getCarryableAmount();
+  // today's unused daily money goes to Gullak tonight, so carrying it as well would count it twice. A weekly /
+  // monthly budget that ends by itself right before the switch is saved too.
+  const endsByItself = currentOwner !== 'paused' && oldBudgetEndsBefore(currentOwner, effectiveFrom);
+  const carryable = endsByItself ? 0 : get().getCarryableAmount();
   const wantedCarry = Number(options?.carriedOverAmount) || 0;
-  const carriedOverAmount = carryable > 0 && wantedCarry > 0 ? round2(Math.min(wantedCarry, carryable)) : 0;
-  const carryMode = carriedOverAmount > 0 ? options?.carryMode : undefined;
+  const carried = carryable > 0 && wantedCarry > 0 ? round2(Math.min(wantedCarry, carryable)) : 0;
+  // The week / month that will run before a later start is not here yet: its leftover is settled at that midnight.
+  const settledLater =
+    !endsByItself &&
+    (currentOwner === 'weekly' || currentOwner === 'monthly') &&
+    getPeriodBounds(currentOwner, todayStr).end < effectiveFrom;
+  const carryMode = carried > 0 || settledLater ? options?.carryMode : undefined;
 
-  const newChange: BudgetPlanChange = {
+  const bounds = getPeriodBounds(cadence, effectiveFrom);
+  const firstAmount =
+    cadence !== 'daily' && bounds.start < effectiveFrom && options?.firstAmount !== undefined
+      ? Math.max(0, round2(options.firstAmount))
+      : amount;
+  const row = (from: string, rowAmount: number, carry: number): BudgetPlanChange => ({
     id: Crypto.randomUUID(),
     userId: currentUser?.id || '',
-    effectiveFrom,
+    effectiveFrom: from,
     isEnabled: get().isBudgetModeEnabled,
     cadence,
-    amount,
+    amount: rowAmount,
     carryMode,
-    carriedOverAmount: carriedOverAmount > 0 ? carriedOverAmount : undefined,
+    carriedOverAmount: carryMode && carry > 0 ? carry : undefined,
     createdAt: new Date().toISOString(),
-  };
-
-  const updatedChanges = upsertPendingChange(get().planChanges, newChange);
-  const metrics = computeMetrics(
-    get().dailyRecords,
-    get().gullakDeposits,
-    undefined,
-    get().budgetPeriods,
-    cadence
-  );
-
-  set({
-    budgetCadence: cadence,
-    ...(cadence === 'weekly' && options?.amount !== undefined ? { weeklyBudgetAmount: options.amount } : {}),
-    ...(cadence === 'monthly' && options?.amount !== undefined ? { monthlyBudgetAmount: options.amount } : {}),
-    ...(cadence === 'daily' && options?.amount !== undefined ? { dailyBudgetAmount: options.amount } : {}),
-    planChanges: updatedChanges,
-    ...metrics,
   });
+  const rows = [row(effectiveFrom, firstAmount, settledLater ? 0 : carried)];
+  if (firstAmount !== amount && cadence !== 'daily') {
+    // "Only the days left": the normal amount starts with the next week / month. Carried money that is still left goes on.
+    rows.push(row(getNextPeriodStart(cadence, bounds.start), amount, settledLater ? 0 : Math.max(0, round2(carried - firstAmount))));
+  }
+
+  // One planned switch at a time: the new one replaces everything planned after today.
+  const updatedChanges = [...changes.filter((c) => c.effectiveFrom <= todayStr && c.effectiveFrom < effectiveFrom), ...rows];
+  const startsNow = effectiveFrom <= todayStr;
+
+  // Until it starts, the running budget stays the running budget (the rollover changes the cadence on that day).
+  set({
+    ...(startsNow ? { budgetCadence: cadence } : {}),
+    ...(options?.amount === undefined
+      ? {}
+      : cadence === 'weekly'
+      ? { weeklyBudgetAmount: amount }
+      : cadence === 'monthly'
+      ? { monthlyBudgetAmount: amount }
+      : { dailyBudgetAmount: amount }),
+    planChanges: updatedChanges,
+  });
+  set(computeMetrics(get().dailyRecords, get().gullakDeposits, undefined, get().budgetPeriods, get().budgetCadence));
 
   if (currentUser) {
-    savePendingSettingsOffline(currentUser.id, { budget_cadence: cadence });
-    savePendingPlanChangeOffline(currentUser.id, newChange);
+    const patch = {
+      ...(startsNow ? { budget_cadence: cadence } : {}),
+      ...(options?.amount === undefined
+        ? {}
+        : cadence === 'weekly'
+        ? { weekly_budget: amount }
+        : cadence === 'monthly'
+        ? { monthly_budget: amount }
+        : { daily_budget: amount }),
+    };
+    const keys = Object.keys(patch) as (keyof typeof patch)[];
+    if (keys.length > 0) {
+      savePendingSettingsOffline(currentUser.id, patch);
+      supabase
+        .from('profiles')
+        .update(patch)
+        .eq('id', currentUser.id)
+        .then(({ error }) => {
+          if (!error) clearPendingSettingsOffline(currentUser.id, keys);
+        });
+    }
 
-    supabase
-      .from('profiles')
-      .update({ budget_cadence: cadence })
-      .eq('id', currentUser.id)
-      .then(({ error }) => {
-        if (!error) {
-          clearPendingSettingsOffline(currentUser.id, ['budget_cadence']);
-        }
-      });
-
-    supabase
-      .from('budget_plan_changes')
-      .upsert(
-        {
-          id: newChange.id,
-          user_id: currentUser.id,
-          effective_from: newChange.effectiveFrom,
-          is_enabled: newChange.isEnabled,
-          cadence: newChange.cadence,
-          amount: newChange.amount,
-          carry_mode: newChange.carryMode || null,
-          carried_over_amount: newChange.carriedOverAmount || 0,
-          created_at: newChange.createdAt,
-        },
-        { onConflict: 'user_id,effective_from' }
-      )
-      .then(({ error }) => {
-        if (!error) {
-          get().syncPendingPlanChanges();
-        }
-      });
+    const droppedRows = changes.some((c) => c.effectiveFrom > todayStr);
+    (droppedRows
+      ? replacePendingPlanChangesAfter(currentUser.id, todayStr, rows)
+      : Promise.all(rows.map((r) => savePendingPlanChangeOffline(currentUser.id, r)))
+    )
+      .then(() => get().syncPendingPlanChanges())
+      .catch(() => {});
   }
 }
 
@@ -130,7 +141,9 @@ export function handleSetWeeklyBudget(
     effectiveFrom = computeEffectiveFrom('weekly_amount', todayStr);
   }
 
-  let updatedChanges = get().planChanges;
+  const previousChanges = get().planChanges;
+  let updatedChanges = previousChanges;
+  let keptChanges: BudgetPlanChange[] = [];
   let newChange: BudgetPlanChange | null = null;
 
   if (get().budgetCadence === 'weekly' && get().isBudgetModeEnabled) {
@@ -143,7 +156,14 @@ export function handleSetWeeklyBudget(
       amount: cleanAmount,
       createdAt: new Date().toISOString(),
     };
-    updatedChanges = upsertPendingChange(updatedChanges, newChange);
+    // A switch that waits for a later day stays. If it starts first, this amount would never run: no row.
+    const next = upsertAmountChange(updatedChanges, newChange, todayStr);
+    if (next) {
+      updatedChanges = next.changes;
+      keptChanges = next.kept;
+    } else {
+      newChange = null;
+    }
   }
 
   set({
@@ -154,7 +174,7 @@ export function handleSetWeeklyBudget(
   if (currentUser) {
     savePendingSettingsOffline(currentUser.id, { weekly_budget: cleanAmount });
     if (newChange) {
-      savePendingPlanChangeOffline(currentUser.id, newChange);
+      queuePlanRow(currentUser.id, previousChanges, newChange, keptChanges);
     }
 
     supabase
@@ -214,7 +234,9 @@ export function handleSetMonthlyBudget(
     effectiveFrom = computeEffectiveFrom('monthly_amount', todayStr);
   }
 
-  let updatedChanges = get().planChanges;
+  const previousChanges = get().planChanges;
+  let updatedChanges = previousChanges;
+  let keptChanges: BudgetPlanChange[] = [];
   let newChange: BudgetPlanChange | null = null;
 
   if (get().budgetCadence === 'monthly' && get().isBudgetModeEnabled) {
@@ -227,7 +249,14 @@ export function handleSetMonthlyBudget(
       amount: cleanAmount,
       createdAt: new Date().toISOString(),
     };
-    updatedChanges = upsertPendingChange(updatedChanges, newChange);
+    // A switch that waits for a later day stays. If it starts first, this amount would never run: no row.
+    const next = upsertAmountChange(updatedChanges, newChange, todayStr);
+    if (next) {
+      updatedChanges = next.changes;
+      keptChanges = next.kept;
+    } else {
+      newChange = null;
+    }
   }
 
   set({
@@ -238,7 +267,7 @@ export function handleSetMonthlyBudget(
   if (currentUser) {
     savePendingSettingsOffline(currentUser.id, { monthly_budget: cleanAmount });
     if (newChange) {
-      savePendingPlanChangeOffline(currentUser.id, newChange);
+      queuePlanRow(currentUser.id, previousChanges, newChange, keptChanges);
     }
 
     supabase

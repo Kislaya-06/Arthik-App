@@ -237,11 +237,7 @@ export const useDailyBudgetStore = create<DailyBudgetState>()(
 
       setBudgetCadence: (
         cadence: BudgetCadence,
-        options?: {
-          amount?: number;
-          carryMode?: 'additive' | 'allocation';
-          carriedOverAmount?: number;
-        }
+        options?: Parameters<DailyBudgetState['setBudgetCadence']>[1]
       ) => handleSetBudgetCadence(get, set, cadence, options),
 
       setWeeklyBudget: (amount: number, options?: { immediate?: boolean }) => handleSetWeeklyBudget(get, set, amount, options),

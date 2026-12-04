@@ -160,6 +160,7 @@ counts as saved, OPT-62).
 | `@arthik_pending_transfer_rules_<userId>` | Remembered notes made offline, sent before the expenses (OPT-73) |
 | `@arthik_pending_deficit_check_<userId>` | Cold-start PUR-001 deficit check still to run (activation date, FIN-16) |
 | `@arthik_pending_settings_<userId>` | Pending profile budget changes |
+| `@arthik_pending_plan_cut_<userId>` | Cancelled plan rows still to delete on the server: every row after this day (BPR-002) |
 | `@arthik_pending_allowance_pauses_<userId>` | Allowance pause history not yet sent (`profiles.allowance_pauses`, INS-004) |
 | `@arthik_app_lock_enabled` | Global biometric lock preference |
 | `@arthik_app_lock_enabled_<userId>` | Per-user biometric lock preference |
@@ -223,7 +224,8 @@ Entered budgets are **never scaled down or prorated** due to mid-cycle starts or
 - **Projected Monthly Budget**: `(weeklyBudget / 7) * daysInMonth`
 
 ### 6.3 Next-Day Mode & Cadence Switching (`PUR-003`) & Carry-Forward Engine
-- Switching cadences as well as toggling between Pure Mode and Budget Mode takes effect **tomorrow at 12:00 AM (00:00:00)** (`computeEffectiveFrom`), allowing today's budget and transactions to conclude cleanly under the active plan. Exception: new accounts on day one or any account with 0 expenses logged enable Budget Mode immediately on "Today" (`BPR-002` #3).
+- **Cadence switch (`BPR-002`)**: starts tomorrow or on the next clean day (`switchStartOptions`). "Only the days left" is stored as two plan rows: the small first amount, then the normal amount from the next Monday / 1st. `budgetCadence` (and `profiles.budget_cadence`) changes only when the switch starts (`applyScheduledPlanChanges`). Cancelling or replacing a switch writes a marker (`@arthik_pending_plan_cut_<userId>`) together with the queue; `syncPendingPlanChanges` runs one at a time, deletes the server rows after that day first and uploads the queue after it, and hydration ignores those server rows until then.
+- Toggling between Pure Mode and Budget Mode takes effect **tomorrow at 12:00 AM (00:00:00)** (`computeEffectiveFrom`), allowing today's budget and transactions to conclude cleanly under the active plan. Exception: new accounts on day one or any account with 0 expenses logged enable Budget Mode immediately on "Today" (`BPR-002` #3).
 - **Same-Day Reversal Protection (`PUR-003`)**: If a user switches modes (scheduled for tomorrow) and toggles back on the same day, the pending switch is immediately cancelled (`handleCancelPendingPlanChange`), scheduled notifications are removed, and the app seamlessly remains in its currently active mode with zero glitches.
 - **Pure Mode Hero Card Details Guard**: In Pure Mode, Hero Card tap is disabled and "Tap the card for details" hint is hidden (`GUL-002`).
 - **A budget that ends goes to Gullak** (`GUL-001`): also at a switch, unless the user chose "Carry forward".

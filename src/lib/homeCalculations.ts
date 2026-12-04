@@ -109,6 +109,10 @@ export interface PeriodCalculationParams {
   recordsAreComplete?: boolean;
   /** All view only: the account's all-time budget (`allTimeBudget`). When given it replaces the loop below. */
   allTimeBudgetTotal?: number;
+  /** Weekly / Monthly view of a daily budget: what a weekly / monthly budget that ended inside the view paid. */
+  endedBudgetPaid?: number;
+  /** Weekly / Monthly view of a daily budget: older money (income from before, Gullak) that paid its Pure Mode days. */
+  pureDaysPaid?: number;
 }
 
 /** Carried-over money inside each daily budget (see `PeriodCalculationParams.carryCoveredByDate`). */
@@ -273,6 +277,8 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
     periodBudget += Math.max(0, dayBudget - carryPart);
   });
 
+  periodBudget += params.endedBudgetPaid || 0;
+
   if (activeFilter === 'All' && params.allTimeBudgetTotal !== undefined) periodBudget = params.allTimeBudgetTotal;
 
   // A weekly / monthly user may have no daily budget at all, yet a budget IS configured.
@@ -296,7 +302,7 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
   const cycle = calculateCycleFinancials({
     scheduledBudget: budgetPool,
     eligibleIncome: income,
-    carriedOverAmount: externalDepositsInPeriod,
+    carriedOverAmount: externalDepositsInPeriod + (params.pureDaysPaid || 0),
     spent,
   });
 

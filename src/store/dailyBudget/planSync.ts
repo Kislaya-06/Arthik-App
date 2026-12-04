@@ -1,8 +1,10 @@
 import { supabase } from '../../config/supabase';
 import { useAuthStore } from '../authStore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { runExclusive } from '../../lib/queueLock';
 import type { BudgetPlanChange, BudgetPeriodRecord } from '../../types';
 import type { DailyBudgetState } from './types';
-import { getPendingPlanChangesKey, getPendingBudgetPeriodsKey, getStoredList, removeSyncedFromQueue } from './pendingStorage';
+import { getPendingPlanChangesKey, getPendingPlanCutKey, getPendingBudgetPeriodsKey, getStoredList, removeSyncedFromQueue } from './pendingStorage';
 
 export async function uploadPendingBudgetPeriods(
   _get?: () => DailyBudgetState
@@ -44,11 +46,40 @@ export async function uploadPendingBudgetPeriods(
   }
 }
 
-export async function syncPendingPlanChanges(
-  _get?: () => DailyBudgetState
-): Promise<void> {
+// One run at a time: the delete below must never land after a newer run has uploaded its rows.
+let lastSync: Promise<void> = Promise.resolve();
+
+export function syncPendingPlanChanges(_get?: () => DailyBudgetState): Promise<void> {
+  lastSync = lastSync.then(sendPendingPlanChanges, sendPendingPlanChanges);
+  return lastSync;
+}
+
+/** Deletes the cancelled rows first. False = not confirmed: nothing may be uploaded yet. */
+async function sendPlanCut(userId: string): Promise<boolean> {
+  const cutKey = getPendingPlanCutKey(userId);
+  const cut = await AsyncStorage.getItem(cutKey);
+  if (!cut) return true;
+  try {
+    const { error } = await supabase
+      .from('budget_plan_changes')
+      .delete()
+      .eq('user_id', userId)
+      .gt('effective_from', cut.split(' ')[0]);
+    if (error) return false;
+  } catch {
+    return false;
+  }
+  await runExclusive(getPendingPlanChangesKey(userId), async () => {
+    // A newer cancel has its own token and is sent by the next run.
+    if ((await AsyncStorage.getItem(cutKey)) === cut) await AsyncStorage.removeItem(cutKey);
+  });
+  return true;
+}
+
+async function sendPendingPlanChanges(): Promise<void> {
   const currentUser = useAuthStore.getState().user;
   if (!currentUser) return;
+  if (!(await sendPlanCut(currentUser.id))) return;
   const key = getPendingPlanChangesKey(currentUser.id);
   const list = await getStoredList<BudgetPlanChange>(key);
   if (list.length === 0) return;

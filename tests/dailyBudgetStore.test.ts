@@ -482,7 +482,8 @@ describe('dailyBudgetStore (Seam: useDailyBudgetStore)', () => {
       });
 
       const state = useDailyBudgetStore.getState();
-      expect(state.budgetCadence).toBe('weekly');
+      // BPR-002: the running budget stays until the switch starts.
+      expect(state.budgetCadence).toBe('daily');
       expect(state.weeklyBudgetAmount).toBe(7000);
 
       const pending = state.getPendingPlanChange();
@@ -505,7 +506,8 @@ describe('dailyBudgetStore (Seam: useDailyBudgetStore)', () => {
       });
 
       const state = useDailyBudgetStore.getState();
-      expect(state.budgetCadence).toBe('monthly');
+      // BPR-002: the running budget stays until the switch starts.
+      expect(state.budgetCadence).toBe('daily');
       expect(state.monthlyBudgetAmount).toBe(30000);
 
       const pending = state.getPendingPlanChange();

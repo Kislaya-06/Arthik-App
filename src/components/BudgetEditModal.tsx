@@ -20,7 +20,7 @@ import { applyKeypadPress } from '../lib/amountKeypad';
 import {
   formatEffectiveFrom,
 } from '../lib/budgetModeUtils';
-import { computeEffectiveFrom, getPeriodBounds, isFirstDayFirstEnable } from '../lib/budgetPeriods';
+import { buildBudgetPools, computeEffectiveFrom, getPeriodBounds, isFirstDayFirstEnable, nextSwitchAfter, poolKeyFor } from '../lib/budgetPeriods';
 import { useAuthStore } from '../store/authStore';
 import { getUserCreatedAtLocalDate } from '../store/dailyBudget/metrics';
 import { computeSpentByDate } from '../lib/budgetCalculations';
@@ -28,6 +28,7 @@ import { BudgetCadence } from '../types';
 import { isCountedExpense } from '../lib/transactionUtils';
 import { MoneyExplainerTopic } from '../lib/moneyExplainerContent';
 import { MoneyHelpBadge, MoneyExplainerModal } from './MoneyExplainerModal';
+import { plannedLines } from '../lib/cadenceSwitch';
 import { CadenceSwitchModal } from './CadenceSwitchModal';
 import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, ControlHeight, LineHeight, ScreenHue } from '../config/theme';
 import { useTheme } from '../store/themeStore';
@@ -243,12 +244,21 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
     return isNaN(parsed) ? 0 : parsed;
   }, [amountStr]);
 
+  // This week / month already had a budget of the chosen kind: it gets no second one (BPR-002).
+  const periodUsed = useMemo(() => {
+    if (selectedCadence === 'daily' || selectedCadence === budgetCadence) return false;
+    const tomorrow = format(addDays(parseISO(todayStr), 1), 'yyyy-MM-dd');
+    return !!buildBudgetPools(planChanges, todayStr)[poolKeyFor(selectedCadence, tomorrow)];
+  }, [selectedCadence, budgetCadence, planChanges, todayStr]);
+
   const explainerTopic: MoneyExplainerTopic = useMemo(() => {
     if (selectedCadence !== budgetCadence && isBudgetModeEnabled) {
       return 'cadence_switch';
     }
     return 'rollover_savings';
   }, [selectedCadence, budgetCadence, isBudgetModeEnabled]);
+
+  const isSwitch = isBudgetModeEnabled && selectedCadence !== budgetCadence;
 
   const handleSave = useCallback(() => {
     if (evaluatedAmount <= 0) {
@@ -296,6 +306,20 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
     // Already enabled: changing cadence
     if (selectedCadence !== budgetCadence) {
       setShowCadenceSwitchModal(true);
+      return;
+    }
+
+    // Same cadence while a switch waits: a new amount and the switch would mix. The user decides.
+    const waiting = nextSwitchAfter(planChanges, todayStr, budgetCadence);
+    if (waiting) {
+      Alert.alert(
+        waiting.isEnabled ? `Switch to ${waiting.cadence} is planned` : 'Switch to Pure Mode is planned',
+        `It starts on ${format(parseISO(waiting.effectiveFrom), 'EEE d MMM')}. Cancel it to change your ${budgetCadence} budget.`,
+        [
+          { text: 'Keep switch', style: 'cancel' },
+          { text: 'Cancel switch', style: 'destructive', onPress: cancelPendingPlanChange },
+        ]
+      );
       return;
     }
 
@@ -392,6 +416,8 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
     currentMonthSpent,
     pendingChange,
     cancelPendingPlanChange,
+    planChanges,
+    todayStr,
     effectiveFromLabel,
     setDailyBudget,
     setWeeklyBudget,
@@ -419,10 +445,10 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
             {({ iconColor }) => <PiggyBankCoinIcon size={20} color={iconColor} />}
           </GradientIconBadge>
         }
-        footer={<AppButton label="Save Budget" onPress={handleSave} disabled={evaluatedAmount <= 0} size="cta" />}
+        footer={<AppButton label={isSwitch ? 'Continue' : 'Save Budget'} onPress={handleSave} disabled={evaluatedAmount <= 0} size="cta" />}
       >
         <View style={styles.subtitleRow}>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{effectiveFromLabel}</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{isSwitch ? 'You choose the start next' : effectiveFromLabel}</Text>
           <MoneyHelpBadge size={18} onPress={() => setShowMoneyExplainer(true)} />
         </View>
 
@@ -432,7 +458,7 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
             <View style={styles.pendingBody}>
               <Text style={[styles.pendingBannerTitle, { color: colors.textPrimary }]}>Scheduled change</Text>
               <Text style={[styles.pendingBannerSubtitle, { color: colors.textSecondary }]}>
-                {`${pendingChange.cadence.charAt(0).toUpperCase() + pendingChange.cadence.slice(1)}, ${formatCurrency(pendingChange.amount)}\n${formatEffectiveFrom(pendingChange.effectiveFrom, todayStr, pendingChange.cadence)}`}
+                {plannedLines(planChanges.filter((c) => c.effectiveFrom > todayStr)).join('\n')}
               </Text>
             </View>
             <PressableOpacity
@@ -484,19 +510,13 @@ export const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         visible={showCadenceSwitchModal}
         currentCadence={budgetCadence}
         targetCadence={selectedCadence}
-        initialTargetAmount={evaluatedAmount}
-        currentBudget={carryableAmount}
-        currentSpent={0}
-        onConfirmSwitch={({ targetCadence: tc, amount, carryMode, carriedOverAmount }) => {
-          if (tc === 'daily') setDailyBudget(amount);
-          else if (tc === 'weekly') setWeeklyBudget(amount);
-          else setMonthlyBudget(amount);
-          setBudgetCadence(tc, { amount, carryMode, carriedOverAmount });
+        amount={evaluatedAmount}
+        moneyLeft={carryableAmount}
+        periodUsed={periodUsed}
+        onConfirmSwitch={(choice) => {
+          setBudgetCadence(selectedCadence, { amount: evaluatedAmount, ...choice });
           setShowCadenceSwitchModal(false);
           onClose();
-          // A cadence switch starts tomorrow, so the days are counted from tomorrow.
-          const notice = fewDaysLeftNotice(tc, format(addDays(new Date(), 1), 'yyyy-MM-dd'));
-          if (notice) Alert.alert('Budget set', notice);
         }}
         onClose={() => setShowCadenceSwitchModal(false)}
       />

@@ -16,7 +16,7 @@ import {
   getCarryCoveredByDate,
   PeriodSummary,
 } from '../lib/homeCalculations';
-import { getCurrentPeriodSummary, allTimeBudget, PeriodSummaryInfo } from '../lib/budgetPeriods';
+import { getCurrentPeriodSummary, getDateOwner, allTimeBudget, PeriodSummaryInfo } from '../lib/budgetPeriods';
 import { computeWaterfallFromState, summarizeScope, ScopeFunding, WaterfallResult } from '../lib/moneyWaterfall';
 import { moneyBackInRows, autoSavedInScope } from '../lib/heroDetails';
 import type { DailyRecord, TodayMetrics } from '../lib/budgetCalculations';
@@ -25,6 +25,7 @@ import type { Expense } from '../store/expense/types';
 import type { GullakDeposit } from '../store/dailyBudget/types';
 import type { AllowancePause } from '../lib/allowancePauses';
 import { calculateBudgetStatus } from './budgetStatus';
+import { toDateKey } from './dateKeys';
 import { buildLedgerEntries, spendingTotalsByDateKey } from './ledger';
 
 /** The stored data the figures come from (the same objects the stores hold, so caches can match them). */
@@ -51,6 +52,10 @@ interface ScopeBase {
   waterfall: WaterfallResult;
   cadencePeriodSummary: PeriodSummaryInfo | null;
   carryCoveredByDate: Record<string, number>;
+  /** date -> spending a weekly / monthly budget paid. */
+  periodBudgetPaidByDate: Record<string, number>;
+  /** Pure Mode date -> what income and Gullak paid of its spending. */
+  purePaidByDate: Record<string, { income: number; gullak: number }>;
 }
 
 let lastBase: { s: MoneySnapshot; today: string; base: ScopeBase } | null = null;
@@ -89,17 +94,54 @@ function scopeBase(s: MoneySnapshot, today: string): ScopeBase {
     budgetPeriods: s.budgetPeriods,
     skipped: s.allowancePauses,
   });
+  // The plan that rules TODAY decides (null on a daily day): `budgetCadence` already names the new budget on the day
+  // before a switch.
   const cadencePeriodSummary =
-    !s.isBudgetModeEnabled || s.budgetCadence === 'daily'
+    !s.isBudgetModeEnabled
       ? null
       : getCurrentPeriodSummary(s.planChanges, spentByDate, today, undefined, waterfall.pools);
   // Carried-over money inside the daily budgets (from a weekly / monthly budget): already in the old budget,
   // so "All" must not count it twice.
   const carryCoveredByDate = getCarryCoveredByDate(s.planChanges, s.dailyRecords, s.dailyBudgetAmount, today);
 
-  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate };
+  const periodBudgetPaidByDate: Record<string, number> = {};
+  const purePaidByDate: ScopeBase['purePaidByDate'] = {};
+  for (const e of s.expenses) {
+    const funding = waterfall.byExpense[e.id];
+    if (!funding) continue;
+    const d = toDateKey(e.expense_date);
+    const owner = getDateOwner(s.planChanges, d);
+    if (owner === 'paused') {
+      const day = (purePaidByDate[d] = purePaidByDate[d] || { income: 0, gullak: 0 });
+      day.income += funding.fromIncome;
+      day.gullak += funding.fromGullak;
+    }
+    const paid = funding.fromBudget;
+    if (!paid) continue;
+    if (owner === 'weekly' || owner === 'monthly') periodBudgetPaidByDate[d] = round2((periodBudgetPaidByDate[d] || 0) + paid);
+  }
+
+  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate, purePaidByDate };
   lastBase = { s, today, base };
   return base;
+}
+
+/**
+ * Pure Mode spending of the view that its own income did not pay (INS-004 point 6). That income is already in the view;
+ * older income and Gullak are not, so without this the new daily budget would look overspent. What nothing could pay
+ * is left out: the income that repays it is in the view (PUR-001).
+ */
+function pureDaysPaidFromOutside(base: ScopeBase, inScope: (d: string) => boolean): number {
+  let ownIncome = 0;
+  let outside = 0;
+  for (const d of Object.keys(base.waterfall.byDate).filter(inScope).sort()) {
+    const day = base.waterfall.byDate[d];
+    const pure = base.purePaidByDate[d];
+    ownIncome += day.incomeReceived;
+    if (pure) outside += pure.gullak + Math.max(0, pure.income - ownIncome);
+    ownIncome = Math.max(0, ownIncome - day.incomeUsed);
+  }
+  return round2(outside);
 }
 
 const periodOf = (filter: Filter): FilterPeriod | null =>
@@ -159,6 +201,9 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   const inScope = (d: string) => (period ? isDateInPeriod(d, period, referenceDate) : true);
   const scopeFunding: ScopeFunding = summarizeScope(base.waterfall, inScope, filter === 'All');
 
+  // Daily budget now, another budget or Pure Mode earlier in this week / month.
+  const isDailySoFar = !!period && period !== 'day' && getDateOwner(s.planChanges, today) === 'daily';
+
   const summary = calculatePeriodSummary({
     activeFilter: filter,
     dailyBudgetAmount: s.dailyBudgetAmount,
@@ -186,6 +231,12 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
           )
         : undefined,
     planChanges: s.planChanges,
+    // An earlier weekly / monthly budget counts with what it paid. Its leftover is in Gullak or in the carried money.
+    endedBudgetPaid:
+      isDailySoFar
+        ? Object.entries(base.periodBudgetPaidByDate).reduce((sum, [d, paid]) => (inScope(d) ? sum + paid : sum), 0)
+        : 0,
+    pureDaysPaid: isDailySoFar ? pureDaysPaidFromOutside(base, inScope) : 0,
     todaySpent: todayRecordSpent,
     spentByDate: base.spentByDate,
     availableIncomeBalance,
@@ -194,7 +245,7 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   });
 
   const activeBudgetLeft =
-    filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && s.budgetCadence === 'daily')
+    filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && !base.cadencePeriodSummary)
       ? todayRemaining
       : undefined;
   const totalRemainingBalance = summary.isOverBudgetPeriod ? 0 : summary.primaryAmount;
@@ -249,7 +300,7 @@ export function allowanceCardMoney(s: MoneySnapshot, input: AllowanceCardInput):
   const { today, todayMetrics } = input;
   const base = scopeBase(s, today);
   const cadencePeriodSummary = base.cadencePeriodSummary;
-  const isCadenceMode = s.isBudgetModeEnabled && s.budgetCadence !== 'daily';
+  const isCadenceMode = !!cadencePeriodSummary;
   const usePeriod = isCadenceMode && cadencePeriodSummary;
 
   const budget = usePeriod ? cadencePeriodSummary.budget : todayMetrics.budget;

@@ -340,15 +340,15 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
   // Test 5: All-pill invariant: Remaining before switch == Remaining right after switch == after each funded period start (no growth); after user adds gap, Remaining grows by exactly that amount
   it('CAR-001 Acceptance 5: All-pill invariant: Remaining before switch == Remaining right after switch == after each funded period start (no growth)', () => {
     const w = newWorld(false);
-    // User starts January 2027 with Monthly budget 15000 (Jan 31 2027 is Sunday; Feb 1 2027 is Monday)
+    // User starts January 2027 with Monthly budget 15000 (Jan 24 2027 is Sunday; the switch starts mid-month, so January really has money left to carry)
     fresh('monthly', { monthly: 15000, from: '2027-01-01' });
     setDay('2027-01-15');
     w.expenses.push(mk('jan1', 2000, '2027-01-15'));
     openDay(w, '2027-01-15');
 
-    // On Sunday 2027-01-31: January ends with 2,000 spent out of 15,000 -> Remaining is 13,000
-    setDay('2027-01-31');
-    openDay(w, '2027-01-31');
+    // On Sunday 2027-01-24: 2,000 is spent out of 15,000 -> Remaining is 13,000
+    setDay('2027-01-24');
+    openDay(w, '2027-01-24');
 
     const summaryJan = calculatePeriodSummary({
       activeFilter: 'All',
@@ -359,7 +359,7 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
       totalSpent: 2000,
       filtered: w.expenses,
       userCreatedAtStr: '2027-01-01',
-      referenceDate: new Date('2027-01-31T12:00:00'),
+      referenceDate: new Date('2027-01-24T12:00:00'),
       externalDepositsInPeriod: 0,
       planChanges: st().planChanges,
       dailyRecords: st().dailyRecords,
@@ -367,13 +367,33 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
     const remainingBeforeSwitch = summaryJan.primaryAmount;
     expect(remainingBeforeSwitch).toBe(13000);
 
-    // Switch to Weekly with B = 5000, Allocation mode, effective Monday 2027-02-01
+    // Switch to Weekly with B = 5000, Allocation mode, effective Monday 2027-01-25
     st().setBudgetCadence('weekly', { amount: 5000, carryMode: 'allocation', carriedOverAmount: 13000 });
 
-    // Monday 2027-02-01: Week 1 start (funded 5000, remainingAfter 8000)
+    // Monday 2027-01-25: Week 1 start (funded 5000, remainingAfter 8000)
+    setDay('2027-01-25');
+    openDay(w, '2027-01-25');
+    const summaryWeek1 = calculatePeriodSummary({
+      activeFilter: 'All',
+      dailyBudgetAmount: 500,
+      isAutoRenew: true,
+      todayBudget: 0,
+      totalIncome: 0,
+      totalSpent: 2000,
+      filtered: w.expenses,
+      userCreatedAtStr: '2027-01-01',
+      referenceDate: new Date('2027-01-25T12:00:00'),
+      externalDepositsInPeriod: 0,
+      planChanges: st().planChanges,
+      dailyRecords: st().dailyRecords,
+    });
+    // ZERO growth on switch / funded period start
+    expect(summaryWeek1.primaryAmount).toBe(remainingBeforeSwitch);
+
+    // Monday 2027-02-01: Week 2 start (funded 5000, remainingAfter 3000)
     setDay('2027-02-01');
     openDay(w, '2027-02-01');
-    const summaryWeek1 = calculatePeriodSummary({
+    const summaryWeek2 = calculatePeriodSummary({
       activeFilter: 'All',
       dailyBudgetAmount: 500,
       isAutoRenew: true,
@@ -387,13 +407,12 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
       planChanges: st().planChanges,
       dailyRecords: st().dailyRecords,
     });
-    // ZERO growth on switch / funded period start
-    expect(summaryWeek1.primaryAmount).toBe(remainingBeforeSwitch);
+    expect(summaryWeek2.primaryAmount).toBe(remainingBeforeSwitch);
 
-    // Monday 2027-02-08: Week 2 start (funded 5000, remainingAfter 3000)
+    // Monday 2027-02-08: Week 3 start (funded 3000, gap 2000)
     setDay('2027-02-08');
     openDay(w, '2027-02-08');
-    const summaryWeek2 = calculatePeriodSummary({
+    const summaryWeek3Before = calculatePeriodSummary({
       activeFilter: 'All',
       dailyBudgetAmount: 500,
       isAutoRenew: true,
@@ -407,32 +426,13 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
       planChanges: st().planChanges,
       dailyRecords: st().dailyRecords,
     });
-    expect(summaryWeek2.primaryAmount).toBe(remainingBeforeSwitch);
-
-    // Monday 2027-02-15: Week 3 start (funded 3000, gap 2000)
-    setDay('2027-02-15');
-    openDay(w, '2027-02-15');
-    const summaryWeek3Before = calculatePeriodSummary({
-      activeFilter: 'All',
-      dailyBudgetAmount: 500,
-      isAutoRenew: true,
-      todayBudget: 0,
-      totalIncome: 0,
-      totalSpent: 2000,
-      filtered: w.expenses,
-      userCreatedAtStr: '2027-01-01',
-      referenceDate: new Date('2027-02-15T12:00:00'),
-      externalDepositsInPeriod: 0,
-      planChanges: st().planChanges,
-      dailyRecords: st().dailyRecords,
-    });
     // Week 3 is funded 3,000 from carry; the 2,000 gap is part of the week's budget and counts like any budget
     // (only the carry-funded part is left out, CAR-001). It must be the SAME number everywhere.
     expect(summaryWeek3Before.primaryAmount).toBe(remainingBeforeSwitch + 2000);
 
     // Now user adds the gap: deposits 2,000 (as real income)
-    w.expenses.push(mk('inc1', 2000, '2027-02-15', 'income'));
-    openDay(w, '2027-02-15');
+    w.expenses.push(mk('inc1', 2000, '2027-02-08', 'income'));
+    openDay(w, '2027-02-08');
     const summaryWeek3After = calculatePeriodSummary({
       activeFilter: 'All',
       dailyBudgetAmount: 500,
@@ -442,7 +442,7 @@ describe('CAR-001 Mode B (Allocation) for Weekly / Monthly targets', () => {
       totalSpent: 2000,
       filtered: w.expenses,
       userCreatedAtStr: '2027-01-01',
-      referenceDate: new Date('2027-02-15T12:00:00'),
+      referenceDate: new Date('2027-02-08T12:00:00'),
       externalDepositsInPeriod: 0,
       planChanges: st().planChanges,
       dailyRecords: st().dailyRecords,
