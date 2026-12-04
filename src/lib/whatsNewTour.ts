@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-12-04-budget-switch';
+export const TOUR_ID = '2026-12-04-ledger-person';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -20,6 +20,12 @@ export interface TourStep {
 
 // Savings is a tab only in Budget Mode: in Pure Mode that card shows without a spotlight.
 export const TOUR_STEPS: readonly TourStep[] = [
+  {
+    target: 'home.ledger',
+    tab: 'Home',
+    title: 'See who owes you',
+    body: 'Open the Ledger and tap a person. Their expenses and payments are in one list, and you can settle from the bottom.',
+  },
   {
     target: 'savings.budget',
     tab: 'Savings',

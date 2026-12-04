@@ -495,14 +495,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </Text>
           </View>
           <View style={styles.headerActions}>
-            <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-              style={[styles.bellBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={handleNavigateLedger}
-              accessibilityRole="button"
-              accessibilityLabel="Split ledger"
-            >
-              <Users size={20} color={colors.textPrimary} />
-            </PressableOpacity>
+            <TourTarget id="home.ledger">
+              <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
+                style={[styles.bellBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={handleNavigateLedger}
+                accessibilityRole="button"
+                accessibilityLabel="Split ledger"
+              >
+                <Users size={20} color={colors.textPrimary} />
+              </PressableOpacity>
+            </TourTarget>
             <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
               style={[styles.bellBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
               onPress={handleNavigateNotifications}
