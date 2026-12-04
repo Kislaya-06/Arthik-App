@@ -60,7 +60,8 @@ import { isIncomeTransaction } from '../lib/transactionUtils';
 import { getDisplayName } from '../lib/profileUtils';
 import { useTheme } from '../store/themeStore';
 import { BouncyFilterToggle } from '../components/BouncyFilterToggle';
-import { budgetPillOf } from '../lib/heroCardCopy';
+import { budgetPillOf, topCategoryShare } from '../lib/heroCardCopy';
+import { filterExpenses } from '../lib/expenseFilters';
 import { countDaysInclusive, toDateKey } from '../money/dateKeys';
 import { FontFamily, Spacing } from '../config/theme';
 import { perfMark, perfSummary } from '../lib/perfMarks';
@@ -142,18 +143,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const chooseAbsence = useDailyBudgetStore((s) => s.chooseAbsence);
   const closeAbsence = useDailyBudgetStore((s) => s.closeAbsence);
   const [gapModalDismissed, setGapModalDismissed] = useState(false);
-
-  // Align activeFilter to active cadence on mount or hydration if not yet switched
-  const hasAlignedCadenceFilter = useRef(false);
-  useEffect(() => {
-    if (!hasAlignedCadenceFilter.current && isBudgetModeEnabled) {
-      hasAlignedCadenceFilter.current = true;
-      const target: Filter =
-        budgetCadence === 'weekly' ? 'Weekly' : budgetCadence === 'monthly' ? 'Monthly' : 'Daily';
-      setSelectedFilter(target);
-      setActiveFilter(target);
-    }
-  }, [isBudgetModeEnabled, budgetCadence]);
 
   const unreadCount = useNotificationStore((s) => s.notifications.filter((n) => !n.read).length);
 
@@ -330,6 +319,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   // Period Renewal Modal coordination
   const [renewalModalDismissed, setRenewalModalDismissed] = useState(false);
 
+  // UX-005: Home opens on the running budget's pill: on start, when that budget changes, and each time the app is
+  // opened again. In between, the pill the user tapped stays.
+  const budgetPill = isBudgetModeEnabled ? budgetPillOf(cadencePeriodSummary?.cadence ?? budgetCadence) : null;
+  useEffect(() => {
+    if (!budgetPill) return;
+    handleFilterChange(budgetPill);
+    let wasAway = false;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') wasAway = true;
+      else if (state === 'active' && wasAway) {
+        wasAway = false;
+        handleFilterChange(budgetPill);
+      }
+    });
+    return () => sub.remove();
+  }, [budgetPill, handleFilterChange]);
+
   const currentPeriodKey = useMemo(() => {
     if (!cadencePeriodSummary) return null;
     return `${cadencePeriodSummary.cadence}_${cadencePeriodSummary.periodStart}`;
@@ -397,6 +403,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     const from = userCreatedAtStr && userCreatedAtStr > start ? userCreatedAtStr : start;
     return Math.max(1, countDaysInclusive(from, todayKey));
   }, [activeFilter, referenceDate, userCreatedAtStr, todayKey]);
+
+  const topCategory = useMemo(
+    () => topCategoryShare(filterExpenses(expenses, activeFilter, referenceDate), (id) => catMap[id]?.name),
+    [expenses, activeFilter, referenceDate, catMap]
+  );
 
   // Date range label shown below filter pills for quick orientation
   const filterDateLabel = useMemo(() => {
@@ -579,7 +590,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             value={selectedFilter}
             onChange={handleFilterChange}
             options={FILTERS}
-            dotted={isBudgetModeEnabled ? budgetPillOf(cadencePeriodSummary?.cadence ?? budgetCadence) : undefined}
             commitOnSettle
           />
         </View>
@@ -602,6 +612,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           todayRemaining={todayRemaining}
           cadencePeriodSummary={cadencePeriodSummary}
           daysSoFar={daysSoFar}
+          topCategory={topCategory}
           colors={colors}
           isDark={isDark}
           onNavigateSavings={handleNavigateSavings}

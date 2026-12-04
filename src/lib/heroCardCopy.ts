@@ -7,6 +7,7 @@
  */
 import { formatCurrency, round2 } from './formatters';
 import type { PeriodSummaryInfo } from './budgetPeriods';
+import { isCountedExpense } from './transactionUtils';
 
 export interface HeroCardCopyInput {
   filter: string;
@@ -41,6 +42,28 @@ const PILL_DAYS: Record<string, number> = { Daily: 1, Weekly: 7, Monthly: 31 };
 
 /** UX-005: only the budget's own pill and All say "Left". Every other pill says "Spent". */
 export const isSpentPill = (filter: string, budgetPill: BudgetPill): boolean => filter !== 'All' && filter !== budgetPill;
+
+export interface TopCategory {
+  /** First word of the category name: it has to fit inside the ring. */
+  name: string;
+  amount: number;
+}
+
+/** UX-005: the biggest category of the spending shown on a Spent pill. */
+export function topCategoryShare(
+  rows: Array<{ amount: number | string; category_id?: string | null; type?: string; transaction_class?: string | null }>,
+  nameOf: (categoryId: string) => string | undefined,
+): TopCategory | null {
+  const totals = new Map<string, number>();
+  for (const r of rows) {
+    if (!isCountedExpense(r)) continue;
+    const name = (r.category_id && nameOf(r.category_id)) || 'Other';
+    totals.set(name, round2((totals.get(name) || 0) + (Number(r.amount) || 0)));
+  }
+  let top: TopCategory | null = null;
+  for (const [name, amount] of totals) if (amount > (top?.amount ?? 0)) top = { name, amount };
+  return top && { name: top.name.split(/[\s&/,]+/)[0], amount: top.amount };
+}
 
 export interface HeroCardColumn {
   label: string;

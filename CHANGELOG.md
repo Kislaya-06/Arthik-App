@@ -12,7 +12,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
-- **Change (OTA): the four Home tabs follow one rule.** The tab with a dot (your budget) and All show what is left.
+- **Change (OTA): Home opens on your budget tab** each time you open the app. The dot under that tab is gone.
+- **Change (OTA): on the other tabs the circle shows your top category** and its share of that spending.
+- **Change (OTA): the four Home tabs follow one rule.** Your budget tab and All show what is left.
   The other tabs show what you spent, with a guide or your daily average. No more estimated budgets (`UX-005`).
 - **Fix (OTA): Automatic Logging keeps the time of the bank message**, also when an entry is saved days later.
 - **Fix (OTA): new income no longer goes into Gullak.** Income you add stays income. It does not refill what Gullak

@@ -63,8 +63,6 @@ export interface SegmentedOption {
   key: string;
   label: string;
   badge?: string | number;
-  /** A small dot under the label: the pill of the running budget. */
-  dot?: boolean;
   icon?: React.ComponentType<{ size: number; color: string }> | ((props: { size: number; color: string }) => React.ReactNode);
   activePillColor?: string;
 }
@@ -182,7 +180,7 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
       accessible
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
-      accessibilityLabel={option.dot ? `${option.label}, your budget` : option.label}
+      accessibilityLabel={option.label}
       style={styles.optionButton}
       hitSlop={{
         top: 10,
@@ -210,9 +208,6 @@ const OptionItem: React.FC<OptionItemProps> = React.memo(({
           pillRight={pillRight}
           optionWidth={optionWidth}
         />
-        {option.dot ? (
-          <View style={[styles.budgetDot, { backgroundColor: isSelected ? activeColor : inactiveColor }]} pointerEvents="none" />
-        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -759,7 +754,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  budgetDot: { position: 'absolute', bottom: -8, alignSelf: 'center', width: 4, height: 4, borderRadius: 2 },
   optionLabel: {
     lineHeight: LineHeight.bodySmall,
     textAlign: 'center',

@@ -12,14 +12,13 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
 import { PressableOpacity } from './ui/PressableOpacity';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { DonutChart } from './DonutChart';
 import { RollingText } from './RollingText';
 import { PiggyBankCoinIcon } from './PiggyBankCoinIcon';
 import { amountTracking, Spacing, ThemeColors, FontFamily, FontSize, Motion } from '../config/theme';
 import { formatCurrency, round2 } from '../lib/formatters';
 import { calculatePureHeroMetrics } from '../lib/homeCalculations';
-import { heroCardCopy, budgetPillOf, isSpentPill } from '../lib/heroCardCopy';
+import { heroCardCopy, budgetPillOf, isSpentPill, type TopCategory } from '../lib/heroCardCopy';
 import { useDailyBudgetStore } from '../store/dailyBudgetStore';
 import { PeriodSummaryInfo } from '../lib/budgetPeriods';
 
@@ -45,6 +44,8 @@ export type BrandedHeroCardProps = {
   cadencePeriodSummary?: PeriodSummaryInfo | null;
   /** Days of the Weekly / Monthly view up to today. */
   daysSoFar?: number;
+  /** Biggest category of the pill's spending: the ring of a Spent pill. */
+  topCategory?: TopCategory | null;
   /** e.g. "Add only ₹50 today": part of today's budget is money carried over from the last plan. */
   carryNote?: string | null;
   /** Tap on the card: opens the details sheet (budget, money in, Gullak of the period). */
@@ -120,6 +121,7 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   onNavigateSavings,
   cadencePeriodSummary,
   daysSoFar = 1,
+  topCategory = null,
   periodIncome = 0,
   remainingIncome = 0,
   remainingDeposits = 0,
@@ -407,7 +409,21 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
           pointerEvents="none"
         >
           {spentPill ? (
-            <CalendarDays size={32} color={textColorSecondary} strokeWidth={2} />
+            /* UX-005: no budget ring here. The ring is the biggest category's share of the spending. */
+            <DonutChart
+              size={82}
+              strokeWidth={9.5}
+              spent={topCategory?.amount ?? 0}
+              total={topCategory ? periodSpent : 0}
+              colors={colors}
+              trackColor="rgba(26, 43, 76, 0.14)"
+              baseColor="transparent"
+              label={topCategory?.name ?? 'No spend'}
+              spentColor="#E05A47"
+              textColor={textColorPrimary}
+              subtextColor={textColorSecondary}
+              triggerKey={activeFilter}
+            />
           ) : (
             /* One expense ring in BOTH modes: spent / money of the period, real percent with a second lap (UX-004). */
             <DonutChart
