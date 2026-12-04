@@ -27,5 +27,15 @@ export const readSettledInputs = (state: DailyBudgetState, expenses: Expense[], 
   ];
 };
 
+/**
+ * The store's own records object when `copy` holds exactly the same entries, else `copy`. The money waterfall reuses
+ * a result only for the same references, so an untouched copy would work all the money out a second time.
+ */
+export const reuseRecords = <T extends Record<string, unknown>>(copy: T, current: T): T => {
+  const keys = Object.keys(copy);
+  const same = keys.length === Object.keys(current).length && keys.every((k) => copy[k] === current[k]);
+  return same ? current : copy;
+};
+
 export const sameInputs = (a: readonly unknown[] | null, b: readonly unknown[]): boolean =>
   !!a && a.every((value, i) => Object.is(value, b[i]));

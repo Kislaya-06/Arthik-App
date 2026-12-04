@@ -43,6 +43,7 @@ export {
 };
 
 import { sameExpenseList } from '../lib/expenseListEquality';
+import { applyRecoveries } from '../lib/splitLedger';
 import { isExpenseCacheUnchanged, rememberExpenseCache, forgetExpenseCache } from '../lib/expenseCacheMemo';
 import { withRecoveries } from './expense/recoveryMiddleware';
 import { probeExpensesVersion, canReuseExpenseList } from './expense/versionProbe';
@@ -214,7 +215,8 @@ export const useExpenseStore = create<ExpenseState>()(withRecoveries((set, get) 
 
       const combined = [...activePendingAdds, ...reconciledFetched];
       // Keep the same array when nothing changed, so screens do not re-render or recompute for nothing.
-      if (sameExpenseList(get().expenses, combined)) {
+      // The stored list holds COUNTED amounts (SPL-003), so compare it with the download in the same form.
+      if (sameExpenseList(get().expenses, applyRecoveries(combined))) {
         if (!get().isExpensesLoaded) set({ isExpensesLoaded: true });
       } else {
         set({ expenses: combined, isExpensesLoaded: true });

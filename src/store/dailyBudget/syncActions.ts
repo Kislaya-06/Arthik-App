@@ -18,7 +18,7 @@ import { savePendingPlanChangeOffline } from './pendingStorage';
 import { balancePureDeficit } from './planActions';
 import { applyScheduledNextDayBudget, applyScheduledPlanChanges, groupSpentByDate, collectPastDates, finalizeDailyRecords, finalizePeriods } from './rollover';
 import { supabase } from '../../config/supabase';
-import { readSettledInputs, sameInputs } from './settledInputs';
+import { readSettledInputs, reuseRecords, sameInputs } from './settledInputs';
 import type { DailyBudgetState } from './types';
 
 /** Inputs of the last run that changed nothing (see settledInputs.ts). Null = the next run must calculate. */
@@ -150,7 +150,7 @@ export const createSyncActions = (
     } else if (get().isBudgetModeEnabled && (get().budgetCadence === 'weekly' || get().budgetCadence === 'monthly')) {
       const spentByDate = computeSpentByDate(expenses);
       const incomeByDate = computeIncomeByDate(expenses);
-      const funded = runWaterfall({ records, expenses }).pools;
+      const funded = runWaterfall({ records: reuseRecords(records, get().dailyRecords), expenses }).pools;
       const summary = getCurrentPeriodSummary(get().planChanges, spentByDate, todayStr, incomeByDate, funded);
       if (summary && summary.budget > 0) {
         const ratio = summary.spent / summary.budget;
@@ -322,8 +322,9 @@ export const createSyncActions = (
     }
 
     // Compute savings metrics using shared helper
+    const finalRecords = reuseRecords(records, get().dailyRecords);
     const metrics = computeMetrics(
-      records,
+      finalRecords,
       get().gullakDeposits,
       userCreatedAtStr,
       get().budgetPeriods,
@@ -339,7 +340,7 @@ export const createSyncActions = (
       get().bestStreak !== metrics.bestStreak
     ) {
       set({
-        dailyRecords: records,
+        dailyRecords: finalRecords,
         ...metrics,
       });
     }

@@ -12,6 +12,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Change (OTA): the app opens a little faster.** The green start screen is shorter: a fresh download that matches your
+  saved entries no longer redraws everything, and a budget update works your money out once instead of twice.
+  Amounts are the same as before.
 - **Change (OTA): Home, Savings and Insights respond faster when you come back to them.** The app no longer works out
   your budget and Gullak again when nothing has changed. Amounts are the same as before.
 - **Fix (OTA): moving away from Home and back is light again.** The celebration made Home redraw on every tab change.
