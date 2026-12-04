@@ -148,6 +148,11 @@ export function useInsightsData({
   focusTime = Date.now(),
   user,
 }: UseInsightsDataParams) {
+  // A dependency of everything that reads "now", so a screen left open overnight never keeps yesterday's numbers.
+  const todayKey = toDateKey(new Date());
+  // The LOCAL sign-up day, like the rest of the app: the stored time is UTC, a day behind for a sign-up after midnight in India.
+  const joinedKey = user?.created_at ? toDateKey(parseISO(user.created_at)) : undefined;
+
   // ─── Category Lookup Map ───────────────────────────────────────────────────
   // O(1) category lookup map to avoid repeated O(C) array scans per transaction
   const categoryMap = useMemo(() => buildCategoryMap(categories), [categories]);
@@ -209,7 +214,7 @@ export function useInsightsData({
       subLabel: sLabel,
     };
     // focusTime: included so labels stay fresh after midnight without a full refetch
-  }, [period, offset, focusTime]);
+  }, [period, offset, focusTime, todayKey]);
 
   // ─── Pagination dots ───────────────────────────────────────────────────────
   const { dotCount, activeDotIndex } = useMemo(() => {
@@ -281,19 +286,19 @@ export function useInsightsData({
 
     const maxDay = data.reduce((max, d) => (d.amount > max.amount ? d : max), data[0]);
     return { weeklyData: data, maxWeekDay: maxDay.amount > 0 ? maxDay : null };
-  }, [spentTotalsByDate, period, offset]);
+  }, [spentTotalsByDate, period, offset, todayKey]);
 
   // INS-004 / INS-006: budget money comes from the days Budget Mode really ran, each at its own rate.
   const allowanceHistory = useMemo(() => buildAllowanceHistory({
     planChanges, dailyRecords, isBudgetModeEnabled, isAutoRenew, allowancePauses,
     budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount,
-  }), [planChanges, allowancePauses, dailyRecords, isBudgetModeEnabled, isAutoRenew, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount]);
+  }), [planChanges, allowancePauses, dailyRecords, isBudgetModeEnabled, isAutoRenew, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount, todayKey]);
 
   // The dashed budget line of the weekly chart: Budget Mode, days of a daily budget only, never before sign-up.
   const weeklyFlowData = useMemo(() => {
-    const joined = user?.created_at ? toDateKey(new Date(user.created_at)) : '';
+    const joined = joinedKey ?? '';
     return weeklyData.map((d) => ({ ...d, line: isBudgetModeEnabled && d.dateStr >= joined ? dailyLimitFromHistory(allowanceHistory, d.dateStr) : 0 }));
-  }, [weeklyData, isBudgetModeEnabled, allowanceHistory, user?.created_at]);
+  }, [weeklyData, isBudgetModeEnabled, allowanceHistory, joinedKey]);
 
   // Monthly week-by-week cash flow (Money In vs Money Out)
   const monthlyCashFlowData = useMemo(() => {
@@ -303,7 +308,7 @@ export function useInsightsData({
       currentInterval.end,
       expenses,
       gullakDeposits,
-      user?.created_at,
+      joinedKey,
       {
         isBudgetMode: isBudgetModeEnabled,
         cadence: budgetCadence,
@@ -321,7 +326,7 @@ export function useInsightsData({
     expenses,
     gullakDeposits,
     categoryMap,
-    user?.created_at,
+    joinedKey,
     isBudgetModeEnabled,
     budgetCadence,
     dailyBudgetAmount,
@@ -386,8 +391,8 @@ export function useInsightsData({
 
   const yearlyActiveDays = useMemo(() => {
     if (period !== 'Yearly') return 365;
-    return computeActiveDaysInYear(currentInterval.start, focusTime, user?.created_at, offset < 0);
-  }, [period, currentInterval.start, focusTime, user?.created_at, offset]);
+    return computeActiveDaysInYear(currentInterval.start, focusTime, joinedKey, offset < 0);
+  }, [period, currentInterval.start, focusTime, joinedKey, offset]);
 
   const yearlyDailyBurn = useMemo(() => {
     if (period !== 'Yearly') return 0;
@@ -411,10 +416,10 @@ export function useInsightsData({
       previousInterval,
       offset,
       focusTime,
-      user?.created_at,
+      joinedKey,
       spentTotalsByDate
     );
-  }, [period, expenses, categories, currentInterval, previousInterval, offset, focusTime, user?.created_at, spentTotalsByDate]);
+  }, [period, expenses, categories, currentInterval, previousInterval, offset, focusTime, joinedKey, spentTotalsByDate]);
 
   const heroTrend = useMemo(() => {
     if (period === 'Weekly') {
@@ -444,21 +449,20 @@ export function useInsightsData({
       budgetCadence,
       dailyBudgetAmount,
       weeklyBudgetAmount,
-      user?.created_at,
+      joinedKey,
       currentInterval,
       monthlyBudgetAmount,
       allowanceHistory
     );
-  }, [budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount, user?.created_at, currentInterval, allowanceHistory]);
+  }, [budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount, joinedKey, currentInterval, allowanceHistory]);
 
   // INS-004 point 6: one part per budget when the budget changed inside this week / month. Empty = it did not change.
   const allParts = useMemo(() => {
     if (!isBudgetModeEnabled || period === 'Yearly' || planChanges.length === 0) return [];
-    const joined = user?.created_at ? toDateKey(user.created_at) : '';
+    const joined = joinedKey ?? '';
     const start = toDateKey(currentInterval.start);
     const end = toDateKey(currentInterval.end);
     if (!planChanges.some((c) => c.effectiveFrom > start && c.effectiveFrom <= end)) return [];
-    const { todayKey } = allowanceHistory;
     // Same inputs as Home (its cache is shared), so a budget that came back after Pure Mode has the same amount.
     const { pools } = computeWaterfallFromState({
       expenses, deposits: gullakDeposits, isBudgetModeEnabled, isAutoRenew, todayStr: todayKey,
@@ -472,7 +476,7 @@ export function useInsightsData({
       isRunning: p.ranges.some((r) => isDateKeyWithin(todayKey, r.start, r.end)),
     })) : [];
   }, [
-    isBudgetModeEnabled, isAutoRenew, period, planChanges, user?.created_at, currentInterval, allowanceHistory, expenses,
+    isBudgetModeEnabled, isAutoRenew, period, planChanges, joinedKey, currentInterval, allowanceHistory, expenses,
     gullakDeposits, dailyRecords, dailyBudgetAmount, budgetPeriods, allowancePauses, spentTotalsByDate,
   ]);
   const isMixedPeriod = allParts.length > 0;
@@ -482,11 +486,15 @@ export function useInsightsData({
     () => allParts.filter((p) => p.ranges[0].start <= allowanceHistory.todayKey).reverse(),
     [allParts, allowanceHistory.todayKey]
   );
-  /** The budget that rules today: on the day before a switch `budgetCadence` already names the new one. */
+  /**
+   * INS-002: the kind of budget of the shown period: the one of its last day, or of today while it runs (on the day
+   * before a switch `budgetCadence` already names the new one).
+   */
   const activeCadence = useMemo(() => {
-    const owner = getDateOwner(planChanges, allowanceHistory.todayKey);
+    const endKey = toDateKey(currentInterval.end);
+    const owner = getDateOwner(planChanges, endKey < todayKey ? endKey : todayKey);
     return owner === 'paused' ? budgetCadence : owner;
-  }, [planChanges, allowanceHistory.todayKey, budgetCadence]);
+  }, [planChanges, currentInterval, todayKey, budgetCadence]);
 
   // A mixed period: the running budget alone, or (finished) what its budgets were over by.
   const mixedHealth = useMemo(() => {
@@ -506,7 +514,7 @@ export function useInsightsData({
     let dayIdx = now.getDay() - 1;
     if (dayIdx === -1) dayIdx = 6;
     return dayIdx + 1;
-  }, [offset]);
+  }, [offset, todayKey]);
 
   // ─── Monthly Insights Calculations ──────────────────────────────────────────
   const elapsedDaysInMonth = useMemo(() => {
@@ -530,11 +538,11 @@ export function useInsightsData({
       dailyBudgetAmount,
       weeklyBudgetAmount,
       monthlyBudgetAmount,
-      user?.created_at,
+      joinedKey,
       currentInterval,
       allowanceHistory
     );
-  }, [period, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount, user?.created_at, currentInterval, allowanceHistory]);
+  }, [period, budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount, joinedKey, currentInterval, allowanceHistory]);
 
   const monthlyBudgetHealth = useMemo(() => {
     return mixedHealth ?? computeMonthlyBudgetHealth(monthlyEffectiveBudget.effectiveBudget, currentTotal);
@@ -556,9 +564,13 @@ export function useInsightsData({
     return round2(income);
   }, [expenses, categoryMap, currentInterval, period]);
 
+  // INS-004: a week / month without one budget day (Pure Mode, before sign-up) is never judged against a budget of ₹0.
+  const periodBudget = period === 'Weekly' ? effectiveBudgetResult.effectiveBudget : monthlyEffectiveBudget.effectiveBudget;
+  const hasBudget = isBudgetModeEnabled && (isMixedPeriod || periodBudget > 0);
+
   // ─── Active Spending Pool (Estimated Budget + Added Inflow) ───────────────────
   const activeBudgetPool = useMemo(() => {
-    if (!isBudgetModeEnabled || period === 'Yearly') {
+    if (!hasBudget || period === 'Yearly') {
       return null;
     }
 
@@ -579,9 +591,7 @@ export function useInsightsData({
       };
     }
 
-    const baseBudget = period === 'Weekly'
-      ? effectiveBudgetResult.effectiveBudget
-      : monthlyEffectiveBudget.effectiveBudget;
+    const baseBudget = periodBudget;
 
     const totalPool = round2(baseBudget + currentPeriodIncome);
     const rawRemaining = round2(totalPool - currentTotal);
@@ -612,11 +622,10 @@ export function useInsightsData({
       statusText: `${amountLabel} ${poolLabel}${!isOver && offset === 0 ? ` for the full ${period === 'Weekly' ? 'week' : 'month'}` : ''}`,
     };
   }, [
-    isBudgetModeEnabled,
+    hasBudget,
     period,
     offset,
-    effectiveBudgetResult.effectiveBudget,
-    monthlyEffectiveBudget.effectiveBudget,
+    periodBudget,
     currentPeriodIncome,
     currentTotal,
     isMixedPeriod,
@@ -666,9 +675,13 @@ export function useInsightsData({
 
   const weeklyMonthlyBudgetShare = useMemo(() => {
     if (period !== 'Weekly' || activeCadence !== 'monthly') return null;
-    // After a switch only the days of the monthly budget count.
-    return computeWeeklyShareOfMonthlyBudget(runningPart ? runningPart.spent : currentTotal, weekMonthlyBudgetAmount);
-  }, [period, activeCadence, runningPart, currentTotal, weekMonthlyBudgetAmount]);
+    // After a switch only the days of the monthly budget count (a finished week: its last budget).
+    const part = runningPart ?? allParts[allParts.length - 1];
+    if (part && part.kind !== 'monthly') return null;
+    return computeWeeklyShareOfMonthlyBudget(
+      part ? part.spent : currentTotal, weekMonthlyBudgetAmount, part ? part.budget : effectiveBudgetResult.effectiveBudget
+    );
+  }, [period, activeCadence, runningPart, allParts, currentTotal, weekMonthlyBudgetAmount, effectiveBudgetResult.effectiveBudget]);
 
   const weekTransactionCount = useMemo(() => {
     const startKey = toDateKey(currentInterval.start);
@@ -691,7 +704,7 @@ export function useInsightsData({
 
     return computeSmartWeeklyTakeaway({
       currentTotal,
-      isBudgetMode: isBudgetModeEnabled,
+      isBudgetMode: hasBudget,
       isOverBudget: isOver,
       overAmount: overAmt,
       peakDayName,
@@ -710,7 +723,7 @@ export function useInsightsData({
     });
   }, [
     currentTotal,
-    isBudgetModeEnabled,
+    hasBudget,
     activeBudgetPool,
     period,
     budgetHealth,
@@ -793,8 +806,8 @@ export function useInsightsData({
 
   const monthlyPeakWeek = useMemo(() => {
     if (period !== 'Monthly') return { status: 'empty' as const, text: '' };
-    return computeMonthlyPeakWeek(monthlyCashFlowData.weeks, currentTotal);
-  }, [period, monthlyCashFlowData.weeks, currentTotal]);
+    return computeMonthlyPeakWeek(monthlyCashFlowData.weeks, currentTotal, offset === 0);
+  }, [period, monthlyCashFlowData.weeks, currentTotal, offset]);
 
   const monthTransactionCount = useMemo(() => {
     if (period !== 'Monthly') return 0;
@@ -817,7 +830,7 @@ export function useInsightsData({
 
     return computeSmartMonthlyTakeaway({
       currentTotal,
-      isBudgetMode: isBudgetModeEnabled,
+      isBudgetMode: hasBudget,
       isOverBudget: isOver,
       overAmount: overAmt,
       savedDaysCount: monthlyGullakSavings.savedDaysCount,
@@ -836,7 +849,7 @@ export function useInsightsData({
     });
   }, [
     currentTotal,
-    isBudgetModeEnabled,
+    hasBudget,
     activeBudgetPool,
     period,
     monthlyBudgetHealth,
@@ -867,7 +880,7 @@ export function useInsightsData({
       },
       currentInterval,
       focusTime,
-      user?.created_at,
+      joinedKey,
       allowanceHistory
     );
   }, [
@@ -884,7 +897,7 @@ export function useInsightsData({
     monthlyBudgetAmount,
     currentInterval,
     focusTime,
-    user?.created_at,
+    joinedKey,
   ]);
 
   const yearlyNetCashFlow = useMemo(() => {
@@ -923,7 +936,7 @@ export function useInsightsData({
         weeklyBudgetAmount,
         monthlyBudgetAmount,
       },
-      user?.created_at,
+      joinedKey,
       focusTime,
       allowanceHistory
     );
@@ -939,7 +952,7 @@ export function useInsightsData({
     dailyBudgetAmount,
     weeklyBudgetAmount,
     monthlyBudgetAmount,
-    user?.created_at,
+    joinedKey,
     focusTime,
   ]);
 
@@ -975,7 +988,7 @@ export function useInsightsData({
         weeklyBudgetAmount,
         monthlyBudgetAmount,
       },
-      user?.created_at,
+      joinedKey,
       focusTime,
       allowanceHistory
     );
@@ -990,7 +1003,7 @@ export function useInsightsData({
     dailyBudgetAmount,
     weeklyBudgetAmount,
     monthlyBudgetAmount,
-    user?.created_at,
+    joinedKey,
     focusTime,
   ]);
 
@@ -1006,10 +1019,10 @@ export function useInsightsData({
       categories,
       currentInterval,
       currentTotal,
-      user?.created_at,
+      joinedKey,
       focusTime
     );
-  }, [period, expenses, categories, currentInterval, currentTotal, user?.created_at, focusTime]);
+  }, [period, expenses, categories, currentInterval, currentTotal, joinedKey, focusTime]);
 
   const yearTransactionCount = useMemo(() => {
     if (period !== 'Yearly') return 0;
@@ -1069,6 +1082,7 @@ export function useInsightsData({
     monthlyEffectiveBudget,
     monthlyBudgetHealth,
     currentPeriodIncome,
+    hasBudget,
     activeBudgetPool,
     budgetParts,
     isMixedPeriod,

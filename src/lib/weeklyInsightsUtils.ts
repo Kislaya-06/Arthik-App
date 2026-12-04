@@ -72,6 +72,10 @@ export function computeEffectiveWeekBudget(
         activeDays = remainingDays;
         isPartialFirstWeek = true;
       }
+    } else if (cleanCreated > endStr) {
+      // The whole week is before sign-up: no budget yet.
+      activeDays = 0;
+      isPartialFirstWeek = true;
     }
   }
 
@@ -140,7 +144,9 @@ export interface WeeklyMonthlyBudgetShare {
 
 export function computeWeeklyShareOfMonthlyBudget(
   weekSpent: number,
-  monthlyBudgetAmount: number
+  monthlyBudgetAmount: number,
+  /** The week's own part of the monthly budget. Spending above it is never "On Track". */
+  weekBudget: number = Infinity
 ): WeeklyMonthlyBudgetShare {
   const mBudget = Number(monthlyBudgetAmount) || 0;
   if (mBudget <= 0) {
@@ -155,10 +161,10 @@ export function computeWeeklyShareOfMonthlyBudget(
 
   const percentage = Math.round((weekSpent / mBudget) * 100);
   const status: 'on_track' | 'heavy' | 'critical' =
-    percentage > 50 ? 'critical' : percentage > 25 ? 'heavy' : 'on_track';
-  // INS-002: On Track (<= 25%), High Burn (> 25%), Critical Burn (> 50%).
+    percentage > 50 ? 'critical' : percentage > 25 || weekSpent > weekBudget ? 'heavy' : 'on_track';
+  // INS-002: On Track (<= 25% and within the week's part), High Burn (> 25%), Critical Burn (> 50%).
   const pillText = status === 'critical' ? 'Critical Burn' : status === 'heavy' ? 'High Burn' : 'On Track';
-  const pillIcon: WeeklyMonthlyBudgetShare['pillIcon'] = percentage > 25 ? 'highBurn' : 'onTrack';
+  const pillIcon: WeeklyMonthlyBudgetShare['pillIcon'] = status === 'on_track' ? 'onTrack' : 'highBurn';
   const subtext = `₹${formatAmountWithCommas(String(weekSpent))} of ₹${formatAmountWithCommas(String(mBudget))} budget`;
 
   return {
@@ -240,8 +246,9 @@ export function computeWeeklyGullakSavings(
 
   const totalSaved = round2(autoSaved + manualDeposits);
 
+  // `cadence` is today's budget: a period saved under another one has no "Saved Weeks", so it keeps its saved days.
   let pillLabel = `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`;
-  if (cadence === 'weekly') {
+  if (cadence === 'weekly' && (savedWeeksCount > 0 || savedDaysCount === 0)) {
     pillLabel = `${savedWeeksCount} ${savedWeeksCount === 1 ? 'Saved Week' : 'Saved Weeks'}`;
   }
 
@@ -319,7 +326,8 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
 
   // Monthly Cadence Burn / Share Insight (Option 2)
   if (isBudgetMode && cadence === 'monthly' && monthlyBudgetShare) {
-    if (monthlyBudgetShare.status === 'heavy' || monthlyBudgetShare.status === 'critical') {
+    // Above the week's part but not above 25%: the over-budget lines below say it in rupees, like the top card.
+    if (monthlyBudgetShare.percentage > 25) {
       return {
         text: `High burn: ${monthlyBudgetShare.percentage}% of the monthly budget gone in 1 week.`,
         status: 'coral',
@@ -485,7 +493,9 @@ export function computeWeekdayVsWeekendDynamics(
     });
 
     const weekdayAvg = Math.round(weekdayTotal / 5);
-    const weekendAvg = Math.round(weekendTotal / 2);
+    // On Saturday of the running week Sunday has not come yet.
+    const isSaturdayNow = !isPastWeek && currentDay === 6;
+    const weekendAvg = Math.round(weekendTotal / (isSaturdayNow ? 1 : 2));
     const weekendSharePercent = currentTotal > 0 ? Math.round((weekendTotal / currentTotal) * 100) : 0;
 
     let headline = 'Evenly balanced spending';
@@ -502,7 +512,7 @@ export function computeWeekdayVsWeekendDynamics(
       mode: 'weekend_split',
       title: 'Weekend vs Weekday',
       headline,
-      detail: `Sat–Sun ₹${formatAmountWithCommas(String(weekendAvg))}/day vs Mon–Fri ₹${formatAmountWithCommas(String(weekdayAvg))}/day`,
+      detail: `${isSaturdayNow ? 'Sat' : 'Sat–Sun'} ₹${formatAmountWithCommas(String(weekendAvg))}/day vs Mon–Fri ₹${formatAmountWithCommas(String(weekdayAvg))}/day`,
       pillText: `${weekendSharePercent}% on Sat-Sun`,
       weekendSharePercent,
     };

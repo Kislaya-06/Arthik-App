@@ -15,6 +15,7 @@ import { computeMonthlyGullakSavings } from '../../lib/monthlyInsightsUtils';
 import {
   computeNoSpendDays, computeSmallLeaks, computeCategoryVsAverage, computeTimeOfDay, computeTopPlaces, DateRange,
 } from '../../lib/insights/habits';
+import { historyStartKey } from '../../lib/insights/dateRange';
 import { computeSpendingProjection, computeRunway, computeGullakEta, GULLAK_PACE_DAYS } from '../../lib/insights/forecast';
 import { computeSplitSummary, computeGullakSources, computeBestWorstMonth } from '../../lib/insights/moneyFlows';
 import { buildYearStory } from '../../lib/insights/yearStory';
@@ -125,7 +126,7 @@ export function useInsightsExtras(p: Params) {
     if (period !== 'Yearly') {
       const n = period === 'Weekly' ? 4 : 3;
       const baselines = Array.from({ length: n }, (_, i) => rangeOf(buildInterval(period, offset - 1 - i)));
-      categoryShifts = computeCategoryVsAverage(expenses, range, baselines);
+      categoryShifts = computeCategoryVsAverage(expenses, range, baselines, historyStartKey(expenses, userCreatedKey, todayKey));
       // An unfinished period is still filling up: a "drop" there only means the days have not come yet.
       if (range.end >= todayKey) categoryShifts = categoryShifts.filter((s) => s.ratio > 1);
     }
