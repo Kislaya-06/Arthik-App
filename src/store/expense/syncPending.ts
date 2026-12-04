@@ -14,6 +14,7 @@ import {
   getBackoffDelay,
   MAX_SYNC_RETRIES,
   isValidUUID,
+  isCategoryAddPending,
   saveFailedSyncItem as saveFailedSyncItemToQueue,
   PendingDelete,
   PendingUpdate,
@@ -22,6 +23,7 @@ import {
 import type { Expense, StoreGet, StoreSet } from './types';
 import type { ProfileSettingsPatch } from '../dailyBudget/types';
 import { clearSentPendingSettings } from '../dailyBudget/pendingStorage';
+import { inFlightAdds, settleInFlightAdd } from './saveGuards';
 import { extraColumnsFor, storedTransactionClass } from './payload';
 
 const saveFailedSyncItem = (
@@ -143,9 +145,15 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
   if (storedAdds) {
     const pendingList: Expense[] = JSON.parse(storedAdds);
     const syncedAddIds = new Set<string>();
-    const updatedAddsMap = new Map<string, Expense>();
+    const updatedAddsMap = new Map<string, { retryCount: number; lastRetryAt: number }>();
+    // From now on an edit or delete of these rows is noted (`inFlightAdds`), so this send can not overwrite it.
+    const trackedHere = pendingList.filter((e) => !inFlightAdds.has(e.id)).map((e) => e.id);
+    trackedHere.forEach((id) => inFlightAdds.set(id, {}));
 
-    for (const item of pendingList) {
+    for (const queued of pendingList) {
+      const tracked = inFlightAdds.get(queued.id);
+      if (tracked?.deleted) continue; // deleted since the list was read: out of the queue already
+      const item: Expense = { ...queued, ...tracked?.lastUpdate };
       const retries = item.retryCount || 0;
       if (now - (item.lastRetryAt || 0) < getBackoffDelay(retries)) {
         continue;
@@ -189,6 +197,13 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
           .select()
           .maybeSingle(); // OPT-62: row already on the server (ignored duplicate) = success, not an error
 
+        // Its category was made offline and is not on the server yet: wait for it instead of losing the category.
+        if (error && !isNetworkFailure(error) && payload.category_id && retries + 1 < MAX_SYNC_RETRIES
+          && (await isCategoryAddPending(userId, payload.category_id))) {
+          updatedAddsMap.set(item.id, { retryCount: retries + 1, lastRetryAt: now });
+          continue;
+        }
+
         // If rejected by database and category_id was set, retry once with category_id: null
         // in case the category was deleted while offline. Real financial records must never be lost.
         if (error && !isNetworkFailure(error) && payload.category_id) {
@@ -219,7 +234,7 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
                 failedAt: new Date().toISOString(),
               }, set);
             } else {
-              updatedAddsMap.set(item.id, { ...item, retryCount: nextRetries, lastRetryAt: now });
+              updatedAddsMap.set(item.id, { retryCount: nextRetries, lastRetryAt: now });
             }
           } else {
             if (__DEV__) console.error(`[sync] Permanent failure saving expense ${item.id}:`, error);
@@ -236,10 +251,16 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
         } else {
           // Successfully upserted
           syncedAddIds.add(item.id);
-          const confirmedRecord = data || { ...item, pending: false };
+          const changed = !!inFlightAdds.get(item.id)?.lastUpdate;
+          const confirmedRecord = data || item;
+          // An edit made while it was being sent stays on screen; the queued update sends it next.
           set((state) => ({
-            expenses: state.expenses.map((e) => (e.id === item.id ? { ...confirmedRecord, pending: false } : e)),
+            expenses: state.expenses.map((e) =>
+              // `pending: false` = the first save already confirmed it, and it may have been edited since.
+              e.id === item.id && e.pending !== false ? { ...(changed ? e : confirmedRecord), pending: false } : e
+            ),
           }));
+          await settleInFlightAdd(userId, item.id);
         }
       } catch (e: unknown) {
         const err = e as { message?: string } | null;
@@ -256,7 +277,7 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
               failedAt: new Date().toISOString(),
             }, set);
           } else {
-            updatedAddsMap.set(item.id, { ...item, retryCount: nextRetries, lastRetryAt: now });
+            updatedAddsMap.set(item.id, { retryCount: nextRetries, lastRetryAt: now });
           }
         } else {
           syncedAddIds.add(item.id);
@@ -278,10 +299,11 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
       const freshAddsList: Expense[] = freshAddsStored ? JSON.parse(freshAddsStored) : [];
       const finalAdds = freshAddsList
         .filter((e) => !syncedAddIds.has(e.id))
-        .map((e) => updatedAddsMap.get(e.id) || e);
+        .map((e) => ({ ...e, ...updatedAddsMap.get(e.id) }));
 
       await AsyncStorage.setItem(addKey, JSON.stringify(finalAdds));
     });
+    trackedHere.forEach((id) => inFlightAdds.delete(id));
   }
 };
 
@@ -310,6 +332,7 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
         await saveFailedSyncItem(userId, {
           id: upd.id,
           type: 'update',
+          expense: upd.payload, // what Retry sends again
           errorReason: 'Invalid category identifier format',
           failedAt: new Date().toISOString(),
         }, set);
@@ -321,6 +344,12 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
           .from('expenses')
           .update(upd.payload)
           .eq('id', upd.id);
+
+        if (error && !isNetworkFailure(error) && upd.payload.category_id && retries + 1 < MAX_SYNC_RETRIES
+          && (await isCategoryAddPending(userId, upd.payload.category_id))) {
+          updatedUpdatesMap.set(upd.id, { ...upd, retryCount: retries + 1, lastRetryAt: now });
+          continue;
+        }
 
         // If rejected by database and category_id was set, retry once with category_id: null
         if (error && !isNetworkFailure(error) && upd.payload.category_id) {
@@ -341,6 +370,7 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
               await saveFailedSyncItem(userId, {
                 id: upd.id,
                 type: 'update',
+                expense: upd.payload, // what Retry sends again
                 errorReason: 'Update sync failed after 5 network attempts',
                 failedAt: new Date().toISOString(),
               }, set);
@@ -353,6 +383,7 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
             await saveFailedSyncItem(userId, {
               id: upd.id,
               type: 'update',
+              expense: upd.payload, // what Retry sends again
               errorReason: error.message || 'Database rejected update',
               failedAt: new Date().toISOString(),
             }, set);
@@ -370,6 +401,7 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
             await saveFailedSyncItem(userId, {
               id: upd.id,
               type: 'update',
+              expense: upd.payload, // what Retry sends again
               errorReason: 'Update sync failed after 5 attempts',
               failedAt: new Date().toISOString(),
             }, set);
@@ -381,6 +413,7 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
           await saveFailedSyncItem(userId, {
             id: upd.id,
             type: 'update',
+            expense: upd.payload, // what Retry sends again
             errorReason: err?.message || 'Unexpected update sync failure',
             failedAt: new Date().toISOString(),
           }, set);
@@ -399,7 +432,11 @@ export const syncPendingUpdates = async (userId: string, _get: StoreGet, set: St
           // Changed while sending → keep it (the newer values still have to reach the server).
           return sent !== undefined && stableStringify(u.payload) !== sent;
         })
-        .map((u) => updatedUpdatesMap.get(u.id) || u);
+        .map((u) => {
+          // Only the retry counters: the payload may hold a newer edit.
+          const retried = updatedUpdatesMap.get(u.id);
+          return retried ? { ...u, retryCount: retried.retryCount, lastRetryAt: retried.lastRetryAt } : u;
+        });
 
       await AsyncStorage.setItem(updateKey, JSON.stringify(finalUpdates));
     });
@@ -434,7 +471,7 @@ export const flushSideQueues = async (userId: string, get: StoreGet): Promise<vo
     if (__DEV__) console.log('[sync] Error syncing gullak deposits:', e);
   });
 
-  // 7. Sync pending category mutations
+  // 7. Sync pending category mutations (new categories went before the expenses, see syncPendingExpenses)
   await useCategoryStore.getState().syncPendingCategories().catch((e) => {
     if (__DEV__) console.log('[sync] Error syncing categories:', e);
   });

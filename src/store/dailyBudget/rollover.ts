@@ -21,6 +21,7 @@ import {
   shouldSendRolloverNotification,
 } from '../../lib/budgetCalculations';
 import type { DailyRecord } from '../../lib/budgetCalculations';
+import { isPausedOn } from '../../lib/allowancePauses';
 import type { BudgetPeriodRecord } from '../../types';
 import type { Expense } from '../expense/types';
 import type { DailyBudgetState } from './types';
@@ -38,6 +39,7 @@ import {
   runWaterfall,
 } from './metrics';
 import { balancePureDeficitIfNeeded } from './planActions';
+import { budgetPeriodRow } from './planSync';
 
 export interface FinalizeDailyRecordsContext {
   get: () => DailyBudgetState;
@@ -204,6 +206,15 @@ export function finalizeDailyRecords(ctx: FinalizeDailyRecordsContext): { update
   // Do NOT fabricate days the user never interacted with — that creates phantom history entries.
   // ponytail: deliberately skipping zero-activity days; upgrade = track "app open" events per day
 
+  // A day is worth what its own plan said, never today's amount (INS-004, REAL MONEY).
+  const planBudgetFor = (d: string): number => {
+    const plan = resolvePlanForDate(get().planChanges, d);
+    const base = plan?.isEnabled && plan.cadence === 'daily' && plan.amount > 0 ? plan.amount : get().dailyBudgetAmount;
+    return base + dailyCarryExtraFor(d);
+  };
+  // "Don't count these days" (ROL-004). A stretch that still waits for the answer counts as soon as it has an expense.
+  const skippedDays = (get().allowancePauses || []).filter((p) => !p.ask && p.to !== null);
+
   // 3. For every past date, verify if spent or saved or status changed (e.g. after edit/delete)
   for (const d of pastDates) {
     // D2: Daily loop only processes dates governed by 'daily'
@@ -255,11 +266,14 @@ export function finalizeDailyRecords(ctx: FinalizeDailyRecordsContext): { update
       const evaluated = evaluateDayStatus(budget, spent, dayIncome);
       saved = evaluated.saved;
       status = evaluated.status;
+    } else if (!isDailyOwnedDate(get().planChanges, d) || isPausedOn(skippedDays, d)) {
+      // HEA-002 / INS-004: no daily budget on a weekly / monthly / Pure Mode day or on a day the user does not count.
+      status = 'unknown';
     } else if (!existing) {
       // Past date being finalized for the very first time with no prior record:
       // P1.3 (Option A): If auto-renew is active and budget > 0, use daily budget so streak & savings are preserved
       if (get().isAutoRenew && get().dailyBudgetAmount > 0) {
-        budget = get().dailyBudgetAmount + dailyCarryExtraFor(d);
+        budget = planBudgetFor(d);
       } else if (spent > 0) {
         budget = 0;
       } else {
@@ -272,7 +286,7 @@ export function finalizeDailyRecords(ctx: FinalizeDailyRecordsContext): { update
     } else {
       // Existing record with 0 budget (e.g. manual mode)
       if (get().isAutoRenew && get().dailyBudgetAmount > 0 && existing.budget === 0) {
-        budget = get().dailyBudgetAmount + dailyCarryExtraFor(d);
+        budget = planBudgetFor(d);
       } else {
         budget = 0;
       }
@@ -438,23 +452,7 @@ export function finalizePeriods(ctx: FinalizePeriodsContext): { updated: boolean
         supabase
           .from('budget_periods')
           .upsert(
-            {
-              id: p.id,
-              user_id: currentUser.id,
-              cadence: p.cadence,
-              period_start: p.periodStart,
-              period_end: p.periodEnd,
-              active_start: p.activeStart,
-              active_end: p.activeEnd,
-              budget_amount: p.budgetAmount,
-              spent_amount: p.spentAmount,
-              amount_saved: p.amountSaved,
-              status: p.status,
-              is_prorated: p.isProrated,
-              carry_mode: p.carryMode || null,
-              carried_over_amount: p.carriedOverAmount || 0,
-              created_at: p.createdAt || new Date().toISOString(),
-            },
+            budgetPeriodRow(currentUser.id, p),
             { onConflict: 'user_id,cadence,active_start' }
           )
           .then(({ error }) => {

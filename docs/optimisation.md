@@ -136,8 +136,9 @@ brings them back:
 ## Still open
 - **OPT-42 phone check:** walk every screen with the largest system font and display size; anything clipped becomes a
   new task.
-- **Left as is (owner decision):** `mergeGullakDeposits` re-inserts a local deposit the server does not have, so a
-  deposit deleted on another phone can come back; rollover can run on cached expenses at startup (`ROL-*`, timing
+- **Fixed 4 Dec 2026 (was left as is):** a Gullak deposit deleted on another phone no longer comes back. A deposit the
+  server had once is marked `synced`; `mergeGullakDeposits` re-inserts only deposits without that mark.
+- **Left as is (owner decision):** rollover can run on cached expenses at startup (`ROL-*`, timing
   visible); `selfHealDefaultBudget` writes `profiles.daily_budget` (legacy fix).
 - **Needs a decision or a measurement first:**
   - The main bodies of History / Home / Add Transaction / Review sheet (~700–850 lines each) and `useExpenseForm`

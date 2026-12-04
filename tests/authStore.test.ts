@@ -22,6 +22,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 // 2. Mock Supabase
+const mockUpsert = vi.fn(async (_row: any) => ({ error: null }));
 const mockSingle = vi.fn();
 const mockSelect = vi.fn(() => ({
   eq: vi.fn(() => ({
@@ -33,7 +34,7 @@ vi.mock('../src/config/supabase', () => ({
   supabase: {
     from: vi.fn((_table: string) => ({
       select: mockSelect,
-      upsert: vi.fn().mockResolvedValue({ error: null }),
+      upsert: (row: any) => mockUpsert(row),
     })),
     auth: {
       signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -225,5 +226,30 @@ describe('authStore (Seam: useAuthStore)', () => {
     // Cached to AsyncStorage immediately
     const cachedProfile = await AsyncStorage.getItem(`@arthik_cached_profile_${TEST_USER_ID}`);
     expect(JSON.parse(cachedProfile!).last_name).toBe('Agarwal');
+  });
+});
+
+describe('updateProfile', () => {
+  it('a name edit never sends budget settings back to the server', async () => {
+    mockUpsert.mockClear();
+    useAuthStore.setState({
+      user: { id: 'u', email: 'a@b.c', user_metadata: {} } as any,
+      profile: { id: 'u', first_name: 'A', last_name: 'B', email: 'a@b.c', daily_budget: 250, is_auto_renew: false } as any,
+    });
+    await useAuthStore.getState().updateProfile('New', 'Name');
+    expect(mockUpsert.mock.calls[0][0]).toMatchObject({ first_name: 'New', last_name: 'Name' });
+    expect(mockUpsert.mock.calls[0][0]).not.toHaveProperty('daily_budget');
+    expect(mockUpsert.mock.calls[0][0]).not.toHaveProperty('is_auto_renew');
+  });
+
+  it('an offline name edit queues only the name', async () => {
+    mockIsOffline = true;
+    useAuthStore.setState({
+      user: { id: 'u', email: 'a@b.c', user_metadata: {} } as any,
+      profile: { id: 'u', first_name: 'A', last_name: 'B', email: 'a@b.c', daily_budget: 250, is_auto_renew: false } as any,
+    });
+    await useAuthStore.getState().updateProfile('New', 'Name');
+    mockIsOffline = false;
+    expect(JSON.parse(storageMap.get('@arthik_pending_profile_u')!)).toEqual({ first_name: 'New', last_name: 'Name' });
   });
 });

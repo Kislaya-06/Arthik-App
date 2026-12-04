@@ -2,7 +2,7 @@ import type { StoreApi } from 'zustand';
 import { useAuthStore } from '../authStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getFailedSyncStorageKey, savePendingUpdateOffline, savePendingDeleteOffline } from './pendingQueues';
-import type { Expense } from './types';
+import type { Expense, FailedSyncItem } from './types';
 import type { ExpenseState } from './types';
 
 /**
@@ -55,11 +55,10 @@ export const createFailedSyncActions = (
   retryFailedSyncItems: async (id) => {
     const user = useAuthStore.getState().user;
     if (!user) return;
-    const failed = get().failedSyncItems.filter((item) => !id || item.id === id);
+    // An edit that failed on an older app version was kept without its values: it can only be discarded.
+    const canRetry = (item: FailedSyncItem) => item.type === 'delete' || !!item.expense;
+    const failed = get().failedSyncItems.filter((item) => (!id || item.id === id) && canRetry(item));
     if (failed.length === 0) return;
-
-    if (id) await get().discardFailedSyncItem(id);
-    else await get().clearAllFailedSyncItems();
 
     for (const item of failed) {
       if (item.type === 'add' && item.expense) {
@@ -75,6 +74,10 @@ export const createFailedSyncActions = (
       }
     }
 
+    // Out of the failed list only after it is safely back in the queue.
+    for (const item of failed) await get().discardFailedSyncItem(item.id);
+
     await get().syncPendingExpenses();
+    void get().fetchExpenses(); // show the retried values
   },
 });

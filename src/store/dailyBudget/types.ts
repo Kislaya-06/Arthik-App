@@ -14,6 +14,8 @@ export interface GullakDeposit {
   note?: string;
   source: GullakDepositSource;
   created_at: string;
+  /** The server has (or had) this row, so when it is missing there it was deleted on another phone. */
+  synced?: true;
 }
 
 export interface ProfileSettingsPatch {

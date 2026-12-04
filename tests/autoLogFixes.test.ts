@@ -271,6 +271,50 @@ describe('Money arriving 2-3 times in quick succession: every one is counted', (
     expect(txs()).toHaveLength(4);
   });
 
+  /** The network delivers an SMS `late` ms after the bank sent it: receiver = send time, inbox = arrival time. */
+  const receiveLate = (body: string, sent: number, late: number) => {
+    receiveSms(HDFC, body, sent);
+    native.inbox[native.inbox.length - 1].date = sent + late;
+  };
+  const liveSince = async (ms: number) => {
+    await db.setMeta('live_since', String(ms));
+    await db.setMeta('last_checked', String(ms));
+  };
+  const NO_REF = 'Rs.100.00 debited from HDFC Bank A/C *1234 to CHAI POINT on 05/10/26';
+
+  it.each([5 * MIN, 3 * 60 * MIN])('AUT-001: an SMS delivered %i ms late is logged once', async (late) => {
+    await goLive();
+    const t = Date.now();
+    await liveSince(t - 5 * 60 * MIN);
+    receiveLate(NO_REF, t - late - MIN, late);
+    await run();
+    await run();
+    expect(txs()).toHaveLength(1);
+  });
+
+  it('AUT-001: a late SMS next to an on-time identical one gives two transactions', async () => {
+    await goLive();
+    const t = Date.now();
+    await liveSince(t - 5 * 60 * MIN);
+    receiveLate(NO_REF, t - 12 * MIN, 5 * MIN);
+    receiveSms(HDFC, NO_REF, t - MIN);
+    await run();
+    await run();
+    expect(txs()).toHaveLength(2);
+  });
+
+  it('AUT-001: a second identical payment hours later that the receiver missed is still logged', async () => {
+    await goLive();
+    const t = Date.now();
+    await liveSince(t - 5 * 60 * MIN);
+    receiveSms(HDFC, NO_REF, t - 3 * 60 * MIN);
+    await run();
+    expect(txs()).toHaveLength(1);
+    native.inbox.push({ id: '98', address: HDFC, body: NO_REF, date: t });
+    await run();
+    expect(txs()).toHaveLength(2);
+  });
+
   it('payment-app notifications are safely skipped (Option A: Bank SMS & Email only)', async () => {
     await goLive();
     const t = Date.now();

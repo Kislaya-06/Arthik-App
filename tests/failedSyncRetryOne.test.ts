@@ -18,7 +18,7 @@ describe('retry one failed entry (real money: the others must stay)', () => {
   beforeEach(() => {
     queued.updates = [];
     queued.deletes = [];
-    state = { failedSyncItems: [item('a', 'update'), item('b', 'delete')], syncPendingExpenses: vi.fn() };
+    state = { failedSyncItems: [item('a', 'update'), item('b', 'delete')], syncPendingExpenses: vi.fn(), fetchExpenses: vi.fn() };
     const set = (patch: any) => Object.assign(state, patch);
     Object.assign(state, createFailedSyncActions(set as any, () => state));
   });
@@ -27,6 +27,13 @@ describe('retry one failed entry (real money: the others must stay)', () => {
     await state.retryFailedSyncItems('b');
     expect(queued).toEqual({ updates: [], deletes: ['b'] });
     expect(state.failedSyncItems.map((i: any) => i.id)).toEqual(['a']);
+  });
+
+  it('an old failed edit without its values stays in the list (it can not be sent)', async () => {
+    state.failedSyncItems = [{ id: 'a', type: 'update', errorReason: 'x', failedAt: '' }];
+    await state.retryFailedSyncItems();
+    expect(queued.updates).toEqual([]);
+    expect(state.failedSyncItems).toHaveLength(1);
   });
 
   it('without an id re-queues everything', async () => {

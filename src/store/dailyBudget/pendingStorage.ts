@@ -175,6 +175,9 @@ export const tryRemovePendingGullakAdd = async (userId: string, depositId: strin
   });
 };
 
+/** Deposits deleted in this app run: an insert or a download still in flight must not bring them back. */
+export const deletedGullakDeposits = new Set<string>();
+
 export const savePendingGullakDelete = async (userId: string, depositId: string): Promise<void> => {
   const key = getPendingGullakDeletesKey(userId);
   await runExclusive(key, async () => {

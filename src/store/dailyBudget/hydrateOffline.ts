@@ -197,17 +197,27 @@ export async function mergePendingPlanChanges(
   return merged.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
 }
 
+/**
+ * `newer` over `base`, one entry per period (`cadence` + `activeStart`, the database's own key). The server's id is not
+ * the phone's, so joining by id would keep the same week twice and count its Gullak savings twice. The phone's id stays.
+ */
+export function mergePeriods(
+  base: Record<string, BudgetPeriodRecord>,
+  newer: Record<string, BudgetPeriodRecord>
+): Record<string, BudgetPeriodRecord> {
+  const periodKey = (p: BudgetPeriodRecord) => `${p.cadence}_${p.activeStart}`;
+  const out = new Map<string, BudgetPeriodRecord>();
+  for (const p of [...Object.values(base || {}), ...Object.values(newer)]) {
+    out.set(periodKey(p), { ...p, id: out.get(periodKey(p))?.id ?? p.id });
+  }
+  return Object.fromEntries([...out.values()].map((p) => [p.id, p]));
+}
+
 export async function mergePendingPeriods(
   userId: string,
   initialPeriods: Record<string, BudgetPeriodRecord>
 ): Promise<Record<string, BudgetPeriodRecord>> {
-  const resolvedPeriods = { ...initialPeriods };
   const pendingPeriodsKey = getPendingBudgetPeriodsKey(userId);
   const pendingPeriods = await getStoredList<BudgetPeriodRecord>(pendingPeriodsKey);
-  if (pendingPeriods.length > 0) {
-    for (const bp of pendingPeriods) {
-      resolvedPeriods[bp.id] = bp;
-    }
-  }
-  return resolvedPeriods;
+  return mergePeriods(initialPeriods, Object.fromEntries(pendingPeriods.map((p) => [p.id, p])));
 }

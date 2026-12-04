@@ -1,9 +1,10 @@
 import type { StoreApi } from 'zustand';
 import { useAuthStore } from '../authStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getPendingStorageKey, getCachedStorageKey } from './pendingQueues';
+import { getPendingStorageKey, getCachedStorageKey, applyPendingExpenseWork, readPendingExpenseWork } from './pendingQueues';
 import type { Expense } from './types';
 import { useDailyBudgetStore } from '../dailyBudgetStore';
+import { useCategoryStore } from '../categoryStore';
 import { runExclusive } from '../../lib/queueLock';
 import { supabase } from '../../config/supabase';
 import { syncPendingTransferRules } from '../transferRulesStore';
@@ -77,6 +78,8 @@ export const createLoadActions = (
       // Remembered transfer rules made offline go first: an expense can point to one, and the server rejects a
       // pointer to a rule it does not know yet.
       await syncPendingTransferRules(user.id).catch(() => {});
+      // Same for categories made offline.
+      await useCategoryStore.getState().syncPendingCategoryAdds().catch(() => {});
       await syncPendingDeletes(user.id, get, set);
       await syncPendingAdds(user.id, get, set);
       await syncPendingUpdates(user.id, get, set);
@@ -96,11 +99,12 @@ export const createLoadActions = (
     try {
       const cached = await AsyncStorage.getItem(getCachedStorageKey(user.id));
       if (cached !== null) {
-        const parsed: Expense[] = JSON.parse(cached);
+        // OFL-001: deletes and edits made offline are still only in the queues.
+        const parsed = applyPendingExpenseWork(JSON.parse(cached) as Expense[], await readPendingExpenseWork(user.id));
         const pending = get().expenses.filter((e) => e.pending || e.id.startsWith('temp_'));
         const combined = [...pending, ...withoutPendingDuplicates(parsed, pending)];
         set({ expenses: combined, isExpensesLoaded: true });
-        useDailyBudgetStore.getState().syncWithExpenses(combined);
+        useDailyBudgetStore.getState().syncWithExpenses(get().expenses);
         return true;
       }
     } catch (cacheErr) {

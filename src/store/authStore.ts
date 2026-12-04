@@ -247,7 +247,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     set({ loading: true });
     try {
-      const { error } = await supabase.from('profiles').upsert(updatedProfile);
+      // Never the budget columns unless they were passed: this copy of the profile is older than the budget store's.
+      // Name and email are always sent because the row may not exist yet (first setup) and both are required.
+      const { id, first_name, last_name, email } = updatedProfile;
+      const { error } = await supabase.from('profiles').upsert({ id, first_name, last_name, email, ...patch });
       if (error) throw error;
       try { await AsyncStorage.removeItem(pendingKey); } catch {}
     } catch (e: unknown) {

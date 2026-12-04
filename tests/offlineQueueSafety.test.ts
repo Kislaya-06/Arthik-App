@@ -76,7 +76,7 @@ vi.mock('../src/store/authStore', () => ({
   registerStoreResetCallback: vi.fn(),
 }));
 vi.mock('../src/store/categoryStore', () => ({
-  useCategoryStore: { getState: vi.fn(() => ({ categories: [], syncPendingCategories: vi.fn(async () => {}) })) },
+  useCategoryStore: { getState: vi.fn(() => ({ categories: [], syncPendingCategories: vi.fn(async () => {}), syncPendingCategoryAdds: vi.fn(async () => {}) })) },
 }));
 vi.mock('../src/store/networkStore', () => ({
   useNetworkStore: { getState: vi.fn(() => ({ isOffline: false })) },

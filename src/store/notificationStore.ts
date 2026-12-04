@@ -18,6 +18,7 @@ export type NotificationType =
   | 'weekly_recap'
   | 'monthly_recap'
   | 'gullak_reward'
+  | 'carry_cover'
   | 'pure_deficit_balanced'
   | 'autolog_digest'
   | 'general';

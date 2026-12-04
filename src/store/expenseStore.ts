@@ -22,11 +22,9 @@ export type {
 import type {
   Expense,
   ExpenseState,
-  ExpenseUpdatePayload,
-  PendingUpdate,
 } from './expense/types';
 
-import { getPendingStorageKey, getPendingUpdatesKey, getPendingDeletesKey, getCachedStorageKey, getFailedSyncStorageKey, MAX_SYNC_RETRIES, getBackoffDelay, UUID_REGEX, isValidUUID, savePendingUpdateOffline, savePendingDeleteOffline, updatePendingItemOffline, removePendingItemOffline, sanitizeNote } from './expense/pendingQueues';
+import { getPendingStorageKey, getPendingUpdatesKey, getPendingDeletesKey, getCachedStorageKey, getFailedSyncStorageKey, MAX_SYNC_RETRIES, getBackoffDelay, UUID_REGEX, isValidUUID, savePendingUpdateOffline, savePendingDeleteOffline, updatePendingItemOffline, removePendingItemOffline, sanitizeNote, readPendingExpenseWork, applyPendingExpenseWork } from './expense/pendingQueues';
 export {
   UUID_REGEX,
   isValidUUID,
@@ -206,49 +204,13 @@ export const useExpenseStore = create<ExpenseState>()(withRecoveries((set, get) 
 
       if (fetchSeq !== activeFetchSeq) return;
 
-      // P0.5: Read pending deletes, updates, and additions from AsyncStorage in one batch
-      let pendingDeletes: string[] = [];
-      let pendingUpdates: PendingUpdate[] = [];
-      let pendingAdds: Expense[] = [];
-
-      try {
-        const [delPair, updPair, addPair] = await AsyncStorage.multiGet([
-          getPendingDeletesKey(user.id),
-          getPendingUpdatesKey(user.id),
-          getPendingStorageKey(user.id),
-        ]);
-
-        if (delPair && delPair[1]) {
-          const parsed: (string | { id: string })[] = JSON.parse(delPair[1]);
-          pendingDeletes = parsed.map((item) => (typeof item === 'string' ? item : item.id));
-        }
-        if (updPair && updPair[1]) {
-          pendingUpdates = JSON.parse(updPair[1]);
-        }
-        if (addPair && addPair[1]) {
-          pendingAdds = JSON.parse(addPair[1]);
-        }
-      } catch {}
-
-      const pendingDeleteSet = new Set(pendingDeletes);
-      const updateMap = new Map<string, ExpenseUpdatePayload>(pendingUpdates.map((u) => [u.id, u.payload]));
-
-      // Filter out pending-deleted rows and re-apply pending updates
-      const reconciledFetched = fetchedRows
-        .filter((e) => !pendingDeleteSet.has(e.id))
-        .map((e) => {
-          const patch = updateMap.get(e.id);
-          return patch ? { ...e, ...patch } : e;
-        });
-
-      // Also preserve any pending additions that haven't synced yet
+      // P0.5: filter out pending-deleted rows, re-apply pending updates, keep additions that have not synced yet
+      const work = await readPendingExpenseWork(user.id);
+      const reconciledFetched = applyPendingExpenseWork(fetchedRows, work);
       const fetchedIdSet = new Set(reconciledFetched.map((e) => e.id));
-      const activePendingAdds = pendingAdds
-        .filter((e) => !pendingDeleteSet.has(e.id) && !fetchedIdSet.has(e.id))
-        .map((e) => {
-          const patch = updateMap.get(e.id);
-          return patch ? { ...e, ...patch, pending: true } : { ...e, pending: true };
-        });
+      const activePendingAdds = applyPendingExpenseWork(work.adds, work)
+        .filter((e) => !fetchedIdSet.has(e.id))
+        .map((e) => ({ ...e, pending: true }));
 
       const combined = [...activePendingAdds, ...reconciledFetched];
       // Keep the same array when nothing changed, so screens do not re-render or recompute for nothing.
@@ -271,7 +233,7 @@ export const useExpenseStore = create<ExpenseState>()(withRecoveries((set, get) 
           rememberExpenseCache(cacheStorageKey, cacheJson);
         }
       });
-      useDailyBudgetStore.getState().syncWithExpenses(combined);
+      useDailyBudgetStore.getState().syncWithExpenses(get().expenses);
     } catch (e: unknown) {
       if (fetchSeq !== activeFetchSeq) return;
       lastDownloadVersion = null; // OPT-69: the download failed, so the next refresh must download again
@@ -295,11 +257,11 @@ export const useExpenseStore = create<ExpenseState>()(withRecoveries((set, get) 
       try {
         const cached = await AsyncStorage.getItem(getCachedStorageKey(user.id));
         if (cached !== null) {
-          const parsed: Expense[] = JSON.parse(cached);
+          const parsed = applyPendingExpenseWork(JSON.parse(cached) as Expense[], await readPendingExpenseWork(user.id));
           const pending = get().expenses.filter((e) => e.pending || e.id.startsWith('temp_'));
           const combined = [...pending, ...withoutPendingDuplicates(parsed, pending)];
           set({ expenses: combined, isExpensesLoaded: true });
-          useDailyBudgetStore.getState().syncWithExpenses(combined);
+          useDailyBudgetStore.getState().syncWithExpenses(get().expenses);
         } else {
           // Network failed and no cache exists: leave isExpensesLoaded as false so rollover notification does not fire with false data!
           useDailyBudgetStore.getState().syncWithExpenses(get().expenses);

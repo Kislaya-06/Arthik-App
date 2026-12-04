@@ -17,16 +17,19 @@ vi.mock('../src/config/supabase', () => ({
 // A weekly recap of the previous account is still in the tray.
 vi.mock('../src/lib/notificationService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/notificationService')>()),
-  collectDeliveredForInbox: async (onArchive: (item: any) => void) =>
-    onArchive({ id: 'weekly_A', type: 'weekly_recap', title: 'Your week', message: 'You spent ₹4,200 of ₹5,000' }),
+  collectDeliveredForInbox: async (onArchive: (item: any) => void) => delivered.forEach(onArchive),
 }));
 
 import { archiveDeliveredNotifications } from '../src/lib/notificationSync';
 import { useNotificationStore } from '../src/store/notificationStore';
 import { useAuthStore } from '../src/store/authStore';
 
+const weekly = { id: 'weekly_A', type: 'weekly_recap', title: 'Your week', message: 'You spent ₹4,200 of ₹5,000' };
+let delivered: any[] = [weekly];
+
 describe('notifications across logout (SEC-01)', () => {
   beforeEach(() => {
+    delivered = [weekly];
     useNotificationStore.setState({ notifications: [], ownerUserId: null } as any);
   });
 
@@ -40,5 +43,14 @@ describe('notifications across logout (SEC-01)', () => {
     useAuthStore.setState({ user: { id: 'A' } } as any);
     await archiveDeliveredNotifications();
     expect(useNotificationStore.getState().notifications.map((n) => n.id)).toEqual(['plan_weekly_A']);
+  });
+
+  it('keeps a delivered carried money message in the bell (CAR-001, NOT-001)', async () => {
+    useAuthStore.setState({ user: { id: 'A' } } as any);
+    delivered = [{ id: 'carry_end_2026-12-04', type: 'carry_cover', title: 'Carried money has run out', message: 'Add ₹500 today to fund it.', screen: 'Home' }];
+    await archiveDeliveredNotifications();
+    expect(useNotificationStore.getState().notifications).toEqual([
+      expect.objectContaining({ id: 'plan_carry_end_2026-12-04', type: 'carry_cover', title: 'Carried money has run out' }),
+    ]);
   });
 });

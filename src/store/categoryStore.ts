@@ -6,6 +6,7 @@ import { useAuthStore, registerStoreResetCallback } from './authStore';
 import { useNetworkStore } from './networkStore';
 import { isNetworkFailure, withTimeout } from '../lib/networkUtils';
 import { getNextCategoryColor } from '../config/theme';
+import { getPendingCatAddsKey } from './expense/pendingQueues';
 import { getStoredList, changeStoredList, removeFromStoredList } from '../lib/asyncStorageList';
 
 /** Which side a category belongs to (CAT-004). Rows saved before income categories existed have no kind = expense. */
@@ -33,6 +34,8 @@ interface CategoryState {
   addCategory: (name: string, icon: string, color: string, kind?: CategoryKind) => Promise<void>;
   updateCategory: (id: string, name: string, icon: string, color: string) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
+  /** Only the categories made offline. Sent before the expenses that point to them. */
+  syncPendingCategoryAdds: () => Promise<void>;
   syncPendingCategories: () => Promise<void>;
   resetCategories: () => void;
 }
@@ -55,7 +58,6 @@ export const registerCategoryDeleteCallback = (cb: (id: string) => void) => {
 
 // ── Offline queue helpers ─────────────────────────────────────────────────────
 
-const getPendingCatAddsKey = (uid: string) => `@arthik_pending_cat_adds_${uid}`;
 const getPendingCatUpdatesKey = (uid: string) => `@arthik_pending_cat_updates_${uid}`;
 const getPendingCatDeletesKey = (uid: string) => `@arthik_pending_cat_deletes_${uid}`;
 
@@ -97,6 +99,19 @@ const savePendingCatDelete = async (uid: string, catId: string) => {
     next: dels.includes(catId) ? null : [...dels, catId],
     result: undefined,
   }));
+};
+
+/** The list as the user left it: changes made offline that the server does not have yet are applied again (OFL-001). */
+const applyPendingCategories = async (uid: string, cats: Category[]): Promise<Category[]> => {
+  const [adds, upds, dels] = await Promise.all([
+    getStoredList<PendingCatAdd>(getPendingCatAddsKey(uid)),
+    getStoredList<PendingCatUpdate>(getPendingCatUpdatesKey(uid)),
+    getStoredList<string>(getPendingCatDeletesKey(uid)),
+  ]);
+  const known = new Set(cats.map((c) => c.id));
+  return [...cats, ...adds.filter((a) => !known.has(a.id)).map((a) => ({ ...a, is_default: false, pending: true }))]
+    .filter((c) => !dels.includes(c.id))
+    .map((c) => ({ ...c, ...upds.find((u) => u.id === c.id) }));
 };
 
 // Others had the Gullak mint (#ADEBB3) and a dollar icon; now a neutral slate and the rupee (2026-11-25).
@@ -178,7 +193,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          const { updated } = normalizeCategoryColors(parsed);
+          const { updated } = normalizeCategoryColors(await applyPendingCategories(user.id, parsed));
           set({ categories: updated, isFetched: true });
           return true;
         }
@@ -222,7 +237,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       if (error) {
         if (__DEV__) console.log('Notice: Category network fetch failed or timed out; relying on cached categories:', error.message || error);
       } else if (data) {
-        const { updated, changedCategories } = normalizeCategoryColors(data);
+        const { updated, changedCategories } = normalizeCategoryColors(await applyPendingCategories(user.id, data));
         set({ categories: updated, isFetched: true });
         await AsyncStorage.setItem(cacheKey, JSON.stringify(updated));
 
@@ -437,12 +452,9 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
     }
   },
 
-  syncPendingCategories: async () => {
-    const user = useAuthStore.getState().user;
-    if (!user) return;
-    const userId = user.id;
-
-    // 1. Sync pending adds
+  syncPendingCategoryAdds: async () => {
+    const userId = useAuthStore.getState().user?.id;
+    if (!userId) return;
     const addsKey = getPendingCatAddsKey(userId);
     const adds = await getStoredList<PendingCatAdd>(addsKey);
     if (adds.length) {
@@ -461,6 +473,15 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
         set((s) => ({ categories: s.categories.map((c) => (synced.includes(c.id) ? { ...c, pending: false } : c)) }));
       }
     }
+  },
+
+  syncPendingCategories: async () => {
+    const user = useAuthStore.getState().user;
+    if (!user) return;
+    const userId = user.id;
+
+    // 1. Sync pending adds
+    await get().syncPendingCategoryAdds();
 
     // 2. Sync pending updates
     const updsKey = getPendingCatUpdatesKey(userId);
