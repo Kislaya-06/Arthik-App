@@ -54,7 +54,7 @@ describe('Headers: one back button on every pushed screen', () => {
   const PUSHED_WITH_TITLE = [
     'screens/AddEditCategoryScreen.tsx', 'screens/CategoryDetailScreen.tsx', 'screens/DateRangeScreen.tsx', 'screens/ExpenseDetailScreen.tsx',
     'screens/ExpenseFormScreen.tsx', 'screens/FaqScreen.tsx', 'screens/GullakDepositDetailScreen.tsx',
-    'screens/LedgerScreen.tsx', 'screens/ManageCategoriesScreen.tsx', 'screens/NotificationsScreen.tsx',
+    'screens/LedgerScreen.tsx', 'screens/LedgerPersonScreen.tsx', 'screens/ManageCategoriesScreen.tsx', 'screens/NotificationsScreen.tsx',
     'screens/ProfileScreen.tsx', 'screens/ResetPasswordScreen.tsx', 'components/autolog/AutoLogUi.tsx',
   ];
 
@@ -192,6 +192,7 @@ describe('Empty states: one design everywhere', () => {
     ['screens/HistoryScreen.tsx', 'screen'],
     ['screens/NotificationsScreen.tsx', 'screen'],
     ['screens/LedgerScreen.tsx', 'screen'],
+    ['screens/LedgerPersonScreen.tsx', 'screen'],
     ['screens/autolog/AutoLogReviewScreen.tsx', 'screen'],
     ['screens/FaqScreen.tsx', 'section'],
     ['components/savings/SavingsHistorySection.tsx', 'section'],

@@ -15,6 +15,7 @@ describe('OPT-04: Navigation Lazy-Loaded Screens Integrity', () => {
     { name: 'AddEditCategory', fileRelPath: '../src/screens/AddEditCategoryScreen.tsx', exportName: 'AddEditCategoryScreen' },
     { name: 'Notifications', fileRelPath: '../src/screens/NotificationsScreen.tsx', exportName: 'NotificationsScreen' },
     { name: 'Ledger', fileRelPath: '../src/screens/LedgerScreen.tsx', exportName: 'LedgerScreen' },
+    { name: 'LedgerPerson', fileRelPath: '../src/screens/LedgerPersonScreen.tsx', exportName: 'LedgerPersonScreen' },
     { name: 'Profile', fileRelPath: '../src/screens/ProfileScreen.tsx', exportName: 'ProfileScreen' },
     { name: 'Faq', fileRelPath: '../src/screens/FaqScreen.tsx', exportName: 'FaqScreen' },
     { name: 'AutoLogCenter', fileRelPath: '../src/screens/autolog/AutoLogCenterScreen.tsx', exportName: 'AutoLogCenterScreen' },

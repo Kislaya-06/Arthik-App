@@ -227,6 +227,7 @@ export function AppNavigation({
         <Stack.Screen name="AddEditCategory" getComponent={() => require('../screens/AddEditCategoryScreen').AddEditCategoryScreen} />
         <Stack.Screen name="Notifications" getComponent={() => require('../screens/NotificationsScreen').NotificationsScreen} />
         <Stack.Screen name="Ledger" getComponent={() => require('../screens/LedgerScreen').LedgerScreen} />
+        <Stack.Screen name="LedgerPerson" getComponent={() => require('../screens/LedgerPersonScreen').LedgerPersonScreen} />
         <Stack.Screen name="Savings" component={GuardedSavingsStackScreen} />
         <Stack.Screen name="Profile" getComponent={() => require('../screens/ProfileScreen').ProfileScreen} />
         <Stack.Screen name="Faq" getComponent={() => require('../screens/FaqScreen').FaqScreen} />

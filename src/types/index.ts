@@ -15,6 +15,7 @@ export type RootStackParamList = {
   AddEditCategory: { categoryId?: string; kind?: 'expense' | 'income' } | undefined;
   Notifications: undefined;
   Ledger: undefined;
+  LedgerPerson: { personKey: string };
   Profile: undefined;
   Savings: undefined;
   ResetPassword: { initialError?: string } | undefined;
