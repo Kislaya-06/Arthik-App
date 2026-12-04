@@ -298,9 +298,9 @@ This document is the **single authoritative canonical source of truth** for all 
   1. A person's outstanding amount = Σ (their share − what already came back from them), per expense, never more than the money still out on that expense.
   2. It is always computed from the rows. No balance, counter or "settled" flag is stored, so it can never drift.
   3. Money is matched to the OLDEST unpaid expense first.
-  4. The Ledger screen (`LedgerScreen`, opened from the Home header) shows, per person, what they owe, everything shared, everything paid back, each shared expense (settled or what is left) and every payment with its date.
-- **Code Enforcement:** `src/lib/splitLedger.ts` (`outstandingOnExpense`, `planSettlement`, `buildPersonSummaries`), `src/screens/LedgerScreen.tsx`
-- **Verified By:** `tests/splitLedger.test.ts`
+  4. The Ledger (`LedgerScreen`, opened from the Home header) shows what each person owes. A person's own page (`LedgerPersonScreen`) shows what they owe, everything shared, everything paid back, each shared expense (settled or what is left) and every payment with its date.
+- **Code Enforcement:** `src/lib/splitLedger.ts` (`outstandingOnExpense`, `planSettlement`, `buildPersonSummaries`), `src/lib/ledgerTimeline.ts`, `src/screens/LedgerScreen.tsx`, `src/screens/LedgerPersonScreen.tsx`
+- **Verified By:** `tests/splitLedger.test.ts`, `tests/ledgerTimeline.test.ts`
 
 #### `SPL-003`: Money Back Row & Counted Amount
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-18)
@@ -433,7 +433,7 @@ This document is the **single authoritative canonical source of truth** for all 
   4. **Finished Periods (owner decision 2026-11-21):** The safe pace is shown only for the current week / month. A finished week or month has nothing left to pace, so its left tile shows **Daily Burn** instead: `Math.round(periodSpent / daysInPeriod)` (7 for a week, the month's day count for a month), the same number Pure Mode shows, with the note "Within budget", "Over budget, within income" or "Over budget".
   5. **Budget changed inside the week / month (owner decision 2026-12-04):** amount left, over amount and pace are those of the running budget alone, over its own days (`INS-004` point 6): `Math.round(left / days from today to the last day of that budget in the shown week / month)`. Income of the period is not added to it, so the "within income" text is not used.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/lib/insightsCommon.ts` (`budgetPaceNote`, `overWithinIncomeText`), `src/screens/insights/useInsightsData.ts` (`safeDailyPace`, `monthlySafeDailyPace`, `overWithinIncome`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx` (`showSafePace`)
-- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it"), `tests/budgetSwitchInsights.test.ts`
+- **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it"), `tests/budgetSwitchInsights.test.ts`, `tests/insightsTruth.test.ts`
 
 #### `INS-002`: Auto-Saved to Gullak Metrics & Multi-Cadence Savings Cards (Weekly & Monthly Insights)
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19; tile name "Added to Gullak" approved 2026-12-03; points 3 and 4 on past periods and the week's part approved 2026-12-04)
@@ -455,7 +455,7 @@ This document is the **single authoritative canonical source of truth** for all 
      - Monthly: Tallies `savedMonthsCount` with badge `1 Saved Month`.
      - **The period's own budget (owner decision 2026-12-04):** the kind of budget is the one of the period's last day (today for the running period), never today's budget for an old period. When nothing was saved under that kind but days were saved under another one, the badge shows the saved days.
   4. **Option 2 (Month Budget Share % on Weekly Tab for Monthly Users):**
-     - When the shown week's last day (today for the current week) had a monthly budget, instead of an irrelevant ₹0 Gullak tile, the right card transforms into `MONTH BUDGET SHARE` displaying the week's spending percentage of the total monthly budget (`percentage%`; the monthly budget that ruled that day; a week under a daily or weekly budget has no share, owner decision 2026-12-04, which replaces the 2026-11-28 fallback to today's amount; after a switch only the days of the monthly budget count), a status pill with a coloured dot instead of an emoji (`On Track` with a mint dot if $\le 25\%$, `High Burn` with a coral dot if $> 25\%$, `Critical Burn` if $> 50\%$), and dynamic subtext (`₹X of ₹Y pool`).
+     - When the shown week's last day (today for the current week) had a monthly budget, instead of an irrelevant ₹0 Gullak tile, the right card transforms into `MONTH BUDGET SHARE` displaying the week's spending percentage of the total monthly budget (`percentage%`; the monthly budget that ruled that day; a week under a daily or weekly budget has no share, owner decision 2026-12-04, which replaces the 2026-11-28 fallback to today's amount; after a switch only the days of the monthly budget count), a status pill with a coloured dot instead of an emoji (`On Track` with a mint dot if $\le 25\%$ and within the week's part, `High Burn` with a coral dot if $> 25\%$, `Critical Burn` if $> 50\%$), and dynamic subtext (`₹X of ₹Y budget`).
      - **Week's part (owner decision 2026-12-04):** `On Track` and "Healthy pace" also need the week's spending to be within the week's own part of the monthly budget (`BUD-009`). Above it, up to 25%, the pill is `High Burn` and the summary line is the over-budget line (or "within income", `INS-001`).
      - Accompanied by intelligent cadence-aware discipline takeaways.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts` (`computeWeeklyGullakSavings`, `computeWeeklyShareOfMonthlyBudget`, `computeSmartWeeklyTakeaway`), `src/money/gullakSaved.ts`, `src/lib/charts/gullakMilestones.ts`, `src/lib/heroDetails.ts`, `src/lib/monthlyInsightsUtils.ts` (`computeMonthlyGullakSavings`, `computeSmartMonthlyTakeaway`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx`, `src/screens/insights/useInsightsData.ts`, `src/screens/InsightsScreen.tsx`
@@ -506,7 +506,7 @@ This document is the **single authoritative canonical source of truth** for all 
        before the view or Gullak paid on those days counts as money of the view ("Budget + other money"), so it never
        shows as over budget. Income of the view is already counted and is not added again.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`, `src/money/budgetParts.ts`, `src/money/scopeMoney.ts` (`endedBudgetPaid`, `pureDaysPaidFromOutside`), `src/screens/insights/BudgetPartsCard.tsx`
-- **Verified By:** `tests/insightsChartHistory.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/allowancePauses.test.ts`, `tests/allowancePauseStore.test.ts`, `tests/budgetSwitchInsights.test.ts`
+- **Verified By:** `tests/insightsChartHistory.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/allowancePauses.test.ts`, `tests/allowancePauseStore.test.ts`, `tests/budgetSwitchInsights.test.ts`, `tests/insightsTruth.test.ts`
 
 #### `INS-005`: Outflow Outliers, Category Shifts & Peak Patterns
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
@@ -530,11 +530,13 @@ This document is the **single authoritative canonical source of truth** for all 
      no budget day is left out of the score. The card is shown only in Budget Mode (owner decision 2026-11-28).
   4. **Same pricing in every chart:** the yearly Inflow tile, the 12-month bars, the monthly cash-flow chart and the
      Consistency Score all price budget days from the plan history (`INS-004`), never from today's setting.
+     Income, spending and outside Gullak deposits dated before sign-up count in the charts, like in the top card; only
+     the budget starts on the sign-up day (monthly cash-flow chart: owner decision 2026-12-04).
   5. **Rounding (owner decision 2026-11-28):** a chart total rounds the budget money once, so it matches the Inflow
      tile. Each bar keeps its own rounding, so adding the bars by hand can differ by a rupee. The Consistency Score
      rounds a month's spending to paise before comparing it, so spending exactly the budget keeps the month.
 - **Code Enforcement:** `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`, `src/money/budgetAllowance.ts` (`allowanceForActiveDays`)
-- **Verified By:** `tests/yearlyInsightsData.test.ts`, `tests/yearlyInsightsInflowDeposits.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/insightsChartHistory.test.ts`
+- **Verified By:** `tests/yearlyInsightsData.test.ts`, `tests/yearlyInsightsInflowDeposits.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/insightsChartHistory.test.ts`, `tests/insightsTruth.test.ts`
 
 #### `INS-007`: Spending Projection (Weekly & Monthly)
 - **Status:** `APPROVED` (Owner approved on 2026-11-25)

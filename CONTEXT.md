@@ -187,8 +187,8 @@ The per-user AsyncStorage snapshot of categories used to instantly render real u
 - *_Avoid_*: Category Cache, Offline Category Replica
 
 **Startup Hydration Sequence**:
-The ordered async boot sequence in `App.tsx` that guarantees stores are populated in dependency order: `loadPendingExpenses` → `fetchCategories` → (`fetchExpenses` + `hydrateFromSupabase`) in parallel. Categories must be loaded before `hydrateFromSupabase` so `buildCategoryClassifier` has a populated category map when `checkAndRollover` fires.
-- *Code location*: `App.tsx` (Startup Hydration Sequence), `src/store/expenseStore.ts`, `src/store/categoryStore.ts`, `src/store/dailyBudgetStore.ts`
+The order in which data loads after the splash opens (`OFL-001`). First only what is saved on the phone: `loadPendingExpenses` → `loadCachedCategories` → `loadCachedExpenses`, then the app opens. The server refresh runs in the background: `fetchCategories` → (`fetchExpenses` + `hydrateFromSupabase`) in parallel. See Offline-First Start-Up.
+- *Code location*: `src/lib/startupLoad.ts` (`runLocalFirstStartup`), `src/screens/SplashScreen.tsx`
 - *_Avoid_*: Boot Sequence, App Init, Store Preload
 
 ---
