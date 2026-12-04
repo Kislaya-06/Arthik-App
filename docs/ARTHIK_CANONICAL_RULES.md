@@ -498,7 +498,10 @@ This document is the **single authoritative canonical source of truth** for all 
      - Home, Weekly / Monthly pill, daily budget now and a weekly / monthly budget earlier in the same view: the earlier
        budget counts with what it paid. Its leftover is in Gullak or in the carried money, so nothing is counted twice and
        spending it paid never shows as over budget.
-- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`, `src/money/budgetParts.ts`, `src/money/scopeMoney.ts` (`endedBudgetPaid`), `src/screens/insights/BudgetPartsCard.tsx`
+     - Home, Weekly / Monthly pill, daily budget now and Pure Mode days earlier in the same view: what income from
+       before the view or Gullak paid on those days counts as money of the view ("Budget + other money"), so it never
+       shows as over budget. Income of the view is already counted and is not added again.
+- **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts`, `src/lib/monthlyInsightsUtils.ts`, `src/money/budgetAllowance.ts` (`dayAllowanceFromHistory`, `allowanceFromHistory`), `src/lib/allowancePauses.ts`, `src/store/dailyBudget/allowancePauseSync.ts`, `src/store/dailyBudgetStore.ts` (pause recorder), `src/screens/insights/useInsightsData.ts`, `src/lib/yearlyInsightsUtils.ts`, `src/lib/charts/monthlyCharts.ts`, `src/money/budgetParts.ts`, `src/money/scopeMoney.ts` (`endedBudgetPaid`, `pureDaysPaidFromOutside`), `src/screens/insights/BudgetPartsCard.tsx`
 - **Verified By:** `tests/insightsChartHistory.test.ts`, `tests/insightsAllowanceHistory.test.ts`, `tests/allowancePauses.test.ts`, `tests/allowancePauseStore.test.ts`, `tests/budgetSwitchInsights.test.ts`
 
 #### `INS-005`: Outflow Outliers, Category Shifts & Peak Patterns
@@ -776,7 +779,7 @@ This document is the **single authoritative canonical source of truth** for all 
 #### `UX-004`: Home Spent Ring Shows the Real Percentage
 - **Status:** `APPROVED` (Owner approved on 2026-11-21; label wording updated 2026-12-03, same calculation)
 - **Canonical Definition:**
-  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income" or "Budget + money added"), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
+  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Budget + money added" (All) or "Budget + other money" (`INS-004` point 6)), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
   2. Above 100% the ring draws a second, darker lap over the first, from the top. It draws at most two laps (200% and above = both laps full); the text keeps the real percent up to 999% and shows `999%+` above that.
   3. When the period has no money at all (₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
   4. Display only. It never changes any balance, budget, Gullak or status; it reads the same numbers the card already shows (`MNY-001`).

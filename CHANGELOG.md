@@ -24,8 +24,8 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 - **Right numbers after a budget switch (OTA)**: when you change the budget in the middle of a week or month, Insights shows
   the running budget alone. A weekly budget has the same amount as on Home. A new card lists every budget of that week or month with its
   days, spending and amount. Days with no budget no longer count against one. Charts, Yearly
-  and Custom date range share a budget that started in the middle over the days it really had. Home no longer says "Over budget" by mistake after a switch from Weekly or Monthly
-  to Daily. Your balance and Gullak do not change (`BUD-009`, `INS-001`, `INS-004`, `INS-007`).
+  and Custom date range share a budget that started in the middle over the days it really had. Home no longer says "Over budget" by mistake after a switch from Weekly, Monthly
+  or Pure Mode to Daily: older money that paid Pure Mode days shows as "Budget + other money". Your balance and Gullak do not change (`BUD-009`, `INS-001`, `INS-004`, `INS-007`).
 
 ### Changed (Notifications)
 - **Notifications (OTA)**: "Clear all" can be undone for 5 seconds, and "Mark all as read" shows only when something is unread.

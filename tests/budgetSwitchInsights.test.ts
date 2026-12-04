@@ -203,3 +203,46 @@ describe('Home after a switch to daily', () => {
     expect(home(s, 'Weekly').cadencePeriodSummary).toMatchObject({ cadence: 'weekly', budget: 700, remaining: 500 });
   });
 });
+
+describe('Home after Pure Mode to daily (INS-004 point 6)', () => {
+  // Pure Mode until Wed 16, daily ₹100 from Thu 17. ₹400 spent on Pure Mode days, ₹50 on Thursday.
+  const plans = [plan('2026-12-01', 'daily', 0, { isEnabled: false }), plan('2026-12-17', 'daily', 100)];
+  const days = { '2026-12-14': 250, '2026-12-15': 150, '2026-12-17': 50 };
+  const income = (date: string, amount: number) =>
+    ({ ...spend({ [date]: amount })[0], id: `inc_${date}`, type: 'income' });
+  const withIncome = (byDay: Record<string, number>, ...rows: any[]) => {
+    const s = state(plans, byDay);
+    for (const d of Object.keys(s.dailyRecords)) if (d < '2026-12-17') delete s.dailyRecords[d];
+    return { ...s, expenses: [...s.expenses, ...rows] };
+  };
+
+  it.each(['Weekly', 'Monthly'] as const)('%s: Pure Mode spending paid by older money is not over the new budget', (filter) => {
+    const s = withIncome(days, income('2026-11-20', 5000));
+    expect(home(s, filter)).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 150, periodBudgetPool: 200, periodSpent: 450, totalAvailable: 600 });
+  });
+
+  it('paid from Gullak: not over, and later income of the week is all still there', () => {
+    const s = withIncome(days, income('2026-12-16', 1000));
+    const r = home({ ...s, gullakDeposits: [{ id: 'g', amount: 400, date: '2026-12-01', source: 'external' }] as any }, 'Weekly');
+    expect(r).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 1150, gullakDrawnAmount: 400, remainingIncome: 1000 });
+  });
+
+  it('paid by income of the same week: that income is counted once', () => {
+    expect(home(withIncome(days, income('2026-12-14', 1000)), 'Weekly')).toMatchObject({ primaryAmount: 750, totalAvailable: 1200, remainingIncome: 600 });
+  });
+
+  it('a missing amount that the switch added as income is counted once (PUR-001)', () => {
+    expect(home(withIncome(days, income('2026-12-16', 400)), 'Weekly')).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 150 });
+  });
+
+  it('a real overspend of the daily budget still shows', () => {
+    const r = home(withIncome({ ...days, '2026-12-17': 350 }, { ...income('2026-11-20', 5000) }), 'Weekly');
+    expect(r).toMatchObject({ isOverBudgetPeriod: true, primaryAmount: 150 });
+  });
+
+  it('Pure Mode days between a weekly and a daily budget count once each', () => {
+    const s = withIncome({ '2026-12-14': 60, '2026-12-15': 150 }, income('2026-11-20', 5000));
+    s.planChanges = [plan('2026-11-30', 'weekly', 700), plan('2026-12-15', 'weekly', 700, { isEnabled: false }), plan('2026-12-17', 'daily', 100)];
+    expect(home(s, 'Weekly')).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 200, periodSpent: 210 });
+  });
+});

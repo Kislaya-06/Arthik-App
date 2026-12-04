@@ -318,7 +318,7 @@ graph TD
 2. **`src/screens/HomeScreen.tsx`**:
    - `dailyBudgetAmount`, `isAutoRenew`, `totalAccumulatedSavings`, `getTodayRecord`, `dailyRecords`, `isBudgetModeEnabled`, `budgetCadence`
    - `syncWithExpenses`, `hydratedForUserId`, `hydrateFromSupabase`
-   - Hero card numbers come from `heroMoney` (`src/money/scopeMoney.ts`, ADR 0022) over `useMoneySnapshot()`; the screen no longer wires the ledger, period summary or waterfall itself. The plan that rules today picks the card, not `budgetCadence` (which names the new budget one day early). After a switch to daily, a weekly / monthly budget that ended inside the view counts with what it paid (`endedBudgetPaid`, `INS-004` point 6).
+   - Hero card numbers come from `heroMoney` (`src/money/scopeMoney.ts`, ADR 0022) over `useMoneySnapshot()`; the screen no longer wires the ledger, period summary or waterfall itself. The plan that rules today picks the card, not `budgetCadence` (which names the new budget one day early). After a switch to daily, a weekly / monthly budget that ended inside the view counts with what it paid (`endedBudgetPaid`, `INS-004` point 6), and older money that paid Pure Mode days counts too (`pureDaysPaidFromOutside`).
 3. **`src/screens/SavingsScreen.tsx`**:
    - `dailyBudgetAmount`, `weeklyBudgetAmount`, `monthlyBudgetAmount`, `isAutoRenew`, `isBudgetModeEnabled`, `totalAccumulatedSavings`, `savingsStreak`, `bestStreak`, `budgetCadence`, `planChanges`, `budgetPeriods`, `gullakDeposits`, `scheduledNextDailyBudget`
    - `cancelPendingPlanChange`, `cancelScheduledNextDailyBudget`, `getPendingPlanChange`, `removeGullakDeposit`, `getAvailableIncomeBalance` (the Budget / Pure Mode switch is only on `ProfileScreen`)

@@ -54,6 +54,8 @@ interface ScopeBase {
   carryCoveredByDate: Record<string, number>;
   /** date -> spending a weekly / monthly budget paid. */
   periodBudgetPaidByDate: Record<string, number>;
+  /** Pure Mode date -> what income and Gullak paid of its spending. */
+  purePaidByDate: Record<string, { income: number; gullak: number }>;
 }
 
 let lastBase: { s: MoneySnapshot; today: string; base: ScopeBase } | null = null;
@@ -103,17 +105,43 @@ function scopeBase(s: MoneySnapshot, today: string): ScopeBase {
   const carryCoveredByDate = getCarryCoveredByDate(s.planChanges, s.dailyRecords, s.dailyBudgetAmount, today);
 
   const periodBudgetPaidByDate: Record<string, number> = {};
+  const purePaidByDate: ScopeBase['purePaidByDate'] = {};
   for (const e of s.expenses) {
-    const paid = waterfall.byExpense[e.id]?.fromBudget;
-    if (!paid) continue;
+    const funding = waterfall.byExpense[e.id];
+    if (!funding) continue;
     const d = toDateKey(e.expense_date);
     const owner = getDateOwner(s.planChanges, d);
+    if (owner === 'paused') {
+      const day = (purePaidByDate[d] = purePaidByDate[d] || { income: 0, gullak: 0 });
+      day.income += funding.fromIncome;
+      day.gullak += funding.fromGullak;
+    }
+    const paid = funding.fromBudget;
+    if (!paid) continue;
     if (owner === 'weekly' || owner === 'monthly') periodBudgetPaidByDate[d] = round2((periodBudgetPaidByDate[d] || 0) + paid);
   }
 
-  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate };
+  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate, purePaidByDate };
   lastBase = { s, today, base };
   return base;
+}
+
+/**
+ * Pure Mode spending of the view that its own income did not pay (INS-004 point 6). That income is already in the view;
+ * older income and Gullak are not, so without this the new daily budget would look overspent. What nothing could pay
+ * is left out: the income that repays it is in the view (PUR-001).
+ */
+function pureDaysPaidFromOutside(base: ScopeBase, inScope: (d: string) => boolean): number {
+  let ownIncome = 0;
+  let outside = 0;
+  for (const d of Object.keys(base.waterfall.byDate).filter(inScope).sort()) {
+    const day = base.waterfall.byDate[d];
+    const pure = base.purePaidByDate[d];
+    ownIncome += day.incomeReceived;
+    if (pure) outside += pure.gullak + Math.max(0, pure.income - ownIncome);
+    ownIncome = Math.max(0, ownIncome - day.incomeUsed);
+  }
+  return round2(outside);
 }
 
 const periodOf = (filter: Filter): FilterPeriod | null =>
@@ -173,6 +201,9 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   const inScope = (d: string) => (period ? isDateInPeriod(d, period, referenceDate) : true);
   const scopeFunding: ScopeFunding = summarizeScope(base.waterfall, inScope, filter === 'All');
 
+  // Daily budget now, another budget or Pure Mode earlier in this week / month.
+  const isDailySoFar = !!period && period !== 'day' && getDateOwner(s.planChanges, today) === 'daily';
+
   const summary = calculatePeriodSummary({
     activeFilter: filter,
     dailyBudgetAmount: s.dailyBudgetAmount,
@@ -200,12 +231,12 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
           )
         : undefined,
     planChanges: s.planChanges,
-    // Daily budget now, weekly / monthly budget earlier in this week / month: that one counts with what it paid. Its
-    // leftover is in Gullak or in the carried money, not here.
+    // An earlier weekly / monthly budget counts with what it paid. Its leftover is in Gullak or in the carried money.
     endedBudgetPaid:
-      period && period !== 'day' && getDateOwner(s.planChanges, today) === 'daily'
+      isDailySoFar
         ? Object.entries(base.periodBudgetPaidByDate).reduce((sum, [d, paid]) => (inScope(d) ? sum + paid : sum), 0)
         : 0,
+    pureDaysPaid: isDailySoFar ? pureDaysPaidFromOutside(base, inScope) : 0,
     todaySpent: todayRecordSpent,
     spentByDate: base.spentByDate,
     availableIncomeBalance,
