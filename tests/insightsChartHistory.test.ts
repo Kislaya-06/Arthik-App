@@ -85,9 +85,10 @@ describe('INS-006: chart totals and the discipline comparison', () => {
     const h = history([plan('2026-01-01', 1000, true, 'weekly')]);
     const cfg = { isBudgetMode: true, cadence: 'weekly', weeklyBudgetAmount: 1000 };
     const year = bars(cfg, h);
-    expect(tile(cfg, h)).toBe(15000);
-    expect(year.totalIncome).toBe(15000);
-    expect(year.months.slice(0, 4).map((m) => m.income)).toEqual([4429, 4000, 4429, 2143]);
+    // 16 weekly budgets were given, the running week too. A week across two months is shared by its days.
+    expect(tile(cfg, h)).toBe(16000);
+    expect(year.totalIncome).toBe(16000);
+    expect(year.months.slice(0, 4).map((m) => m.income)).toEqual([4857, 4000, 4429, 2714]);
     // January at 100.40 a day: the week bars 703 + 703 + 703 + 1004 add to 3113, the month was given 3112.40.
     const month = janChart({ isBudgetMode: true, cadence: 'daily', dailyBudgetAmount: 100.4 }, history([plan('2026-01-01', 100.4)]));
     expect(month.weeks.map((w) => w.income)).toEqual([703, 703, 703, 1004]);

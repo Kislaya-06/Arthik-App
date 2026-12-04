@@ -337,6 +337,16 @@ The streak evaluation unit matching the active cadence: Daily evaluates consecut
 - *Code location*: `src/lib/periods/streak.ts` (`computeCadenceStreak`, re-exported by `src/lib/budgetPeriods.ts`), `src/store/dailyBudgetStore.ts` (`bestStreakByCadence`)
 - *_Avoid_*: Universal Daily Streak, Pace Streak
 
+**Open Budget**:
+The budget that can be spent right now when it is shorter than the Insights tab: today for a daily budget, this week for a weekly budget on the Monthly tab. Only this is "left" or "safe" (`INS-001` point 6).
+- *Code location*: `src/money/openBudget.ts` (`openBudgetOfView`)
+- *_Avoid_*: Left for the full week (of a daily budget)
+
+**Money In**:
+Budget given + income + outside Gullak deposits of a period. A weekly or monthly budget counts on the day it was given, not by its days (`INS-006`).
+- *Code location*: `src/money/budgetGiven.ts` (`budgetGivenBetween`)
+- *_Avoid_*: Prorated inflow
+
 **Budget Part**:
 One budget inside a week or month in which the budget changed, with its own days, spending and amount. Pure Mode days are a part with no budget. Insights list the parts and compare each with its own budget only (`INS-004` point 6).
 - *Code location*: `src/money/budgetParts.ts` (`budgetPartsOfRange`), `src/screens/insights/BudgetPartsCard.tsx`

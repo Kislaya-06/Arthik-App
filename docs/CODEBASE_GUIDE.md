@@ -174,7 +174,9 @@ rows (ADR 0004). A new table or column = `schema.sql` + a new file in `supabase/
 | `ledger.ts` | Cleans a row once: `amountPaid` and `amountCountedAfterMoneyBack`; per-day totals |
 | `inflow.ts` | `externalDepositsBetween`: "new money" Gullak deposits of a date range, used by the yearly Inflow tile, 12-month bars, monthly cash-flow chart and best / worst month. Row totals of a range come from `sumKindBetweenDateKeys` in `ledger.ts` (`MNY-001`) |
 | `gullakSaved.ts` | `periodSavedDateKey`: a finished weekly / monthly budget's savings belong to the day it ended, on Insights and Home (`INS-002`) |
-| `budgetAllowance.ts` | Per-day budget rate (`BUD-009`): monthly ÷ that month's real days, and a budget switched to mid-period ÷ the days it really had; `allowanceFromHistory` / `allowanceForActiveDays` price each past day from the plan history for Insights and its charts (`INS-004`); `monthlyBudgetAmountOnDate` gives the monthly budget of a past week (`INS-002`) |
+| `budgetAllowance.ts` | Per-day budget rate (`BUD-009`): monthly ÷ that month's real days, and a budget switched to mid-period ÷ the days it really had; `allowanceFromHistory` / `allowanceForActiveDays` price each past day from the plan history, for what a week, month or range may spend (`INS-004`); `monthlyBudgetAmountOnDate` gives the monthly budget of a past week (`INS-002`) |
+| `budgetGiven.ts` | `budgetGivenBetween`: budget money on the day it was given, "money in" of the charts, Yearly and best / worst month (`INS-006`). Adds up to `allTimeBudget` (`BAL-001`) |
+| `openBudget.ts` | `openBudgetOfView`: the budget open now when it is shorter than the tab, today or this week (`INS-001` point 6) |
 | `budgetParts.ts` | `budgetPartsOfRange`: a week / month with a budget switch, one part per budget with its own days, spending and amount (`INS-004` point 6) |
 | `budgetStatus.ts` | Left / over / how full, on top of `calculateCycleFinancials` |
 | `overspendFunding.ts` | Whether income or Gullak covered an overspend (from the waterfall) |
@@ -213,8 +215,9 @@ New money logic goes here, with a test (`MNY-001`).
 
 **Insights** — `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `insightsCommon.ts`:
 spend, budget health, safe daily pace and its over-budget text (`INS-001`, `budgetPaceNote`), day-matched comparisons, multi-cadence savings.
-`useInsightsData` judges a week / month against a budget only when it had one (`hasBudget`, `INS-004`), counts from the local
-sign-up day (`joinedKey`) and keys everything that reads "now" on `todayKey` (`tests/insightsTruth.test.ts`).
+`useInsightsData` judges a week / month by its own budget in every mode (`hasBudget`, `INS-004` point 7), picks the second tile
+(`showsGullak` / `moneyIn`, `GUL-002`), counts from the local
+sign-up day (`joinedKey`) and keys everything that reads "now" on `todayKey` (`tests/insightsTruth.test.ts`, `tests/insightsOwnBudget.test.ts`).
 `lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average `INS-014`,
 time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`, Gullak ETA `INS-009`), `moneyFlows.ts`
 (split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides and the numbers of their drawings),

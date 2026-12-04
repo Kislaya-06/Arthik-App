@@ -4,6 +4,8 @@
  */
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { format } from 'date-fns/format';
+import { parseISO } from 'date-fns/parseISO';
 import { useTheme } from '../../store/themeStore';
 import { BorderRadius, FontFamily, FontSize, LineHeight, Spacing } from '../../config/theme';
 import { formatCurrency } from '../../lib/formatters';
@@ -13,19 +15,26 @@ const NAME: Record<BudgetPart['kind'], string> = {
   daily: 'Daily budget', weekly: 'Weekly budget', monthly: 'Monthly budget', none: 'No budget',
 };
 
+/** The newest switch in one short line. `parts` is newest first. */
+export function budgetSwitchTitle(parts: Array<Pick<BudgetPart, 'kind' | 'ranges'>>, period: 'Weekly' | 'Monthly'): string {
+  const { kind, ranges } = parts[0];
+  const day = format(parseISO(ranges[ranges.length - 1].start), period === 'Weekly' ? 'EEE' : 'd MMM');
+  return kind === 'none' ? `Budget turned off on ${day}` : `Switched to ${kind} on ${day}`;
+}
+
 interface Props {
   title: string;
-  parts: Array<BudgetPart & { label: string; isRunning: boolean }>;
+  parts: Array<BudgetPart & { label: string; showsLeft: boolean }>;
 }
 
 export const BudgetPartsCard: React.FC<Props> = ({ title, parts }) => {
   const { colors } = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textSecondary }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
       {parts.map((p, i) => {
         const amount = p.kind === 'none' ? `${formatCurrency(p.spent)} spent` : `${formatCurrency(p.spent)} of ${formatCurrency(p.budget)}`;
-        const note = p.over > 0 ? `${formatCurrency(p.over)} over` : p.isRunning && p.kind !== 'none' ? `${formatCurrency(p.left)} left` : null;
+        const note = p.over > 0 ? `${formatCurrency(p.over)} over` : p.showsLeft ? `${formatCurrency(p.left)} left` : null;
         return (
           <View
             key={`${p.kind}_${p.ranges[0].start}`}
@@ -59,7 +68,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.row,
     paddingBottom: Spacing.micro,
   },
-  title: { fontSize: 13, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
+  title: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.semibold },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.group, paddingVertical: Spacing.group },
   side: { flexShrink: 1 },
   right: { alignItems: 'flex-end' },

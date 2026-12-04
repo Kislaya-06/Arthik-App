@@ -87,6 +87,11 @@ the state of the money to be clear before any text is read, and was ready to dro
 17. **A week or month with a budget switch** (owner-approved 2026-12-04). One fill for two budgets said a wrong thing: money spent in
     Pure Mode or on the old budget filled the new one. The card now fills with the running budget alone,
     and `BudgetPartsCard` under it lists every budget. A finished week or month with a switch has no fill (`INS-004` point 6).
+18. **One layout in every mode** (owner-approved 2026-12-04). Insights changed its tiles and even its old verdicts with the mode of today,
+    and called money "left" that was in Gullak already. Now a period is judged by its own budget in every mode, the fill is the
+    budget open now (today for a daily budget, `INS-001` point 6), and the tiles keep their places: days left or daily burn, then Gullak
+    or "Money in". The month budget share got a full-width tile with a ring, so it no longer replaces Gullak. The title of `BudgetPartsCard`
+    names the newest switch in a few words ("Switched to weekly on Fri"): the rows already explain the older budgets.
 
 ## Consequences
 

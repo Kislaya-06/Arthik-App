@@ -160,8 +160,9 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
     expect(result.current.categoryTotals).toEqual({ c1: 530, c2: 220 });
     expect(result.current.budgetHealth.isOverBudget).toBe(false);
     expect(result.current.budgetHealth.remaining).toBe(2750);
-    expect(result.current.activeBudgetPool?.remaining).toBe(2750);
-    expect(result.current.activeBudgetPool?.totalPool).toBe(3500);
+    // INS-001 point 6: a daily budget has only today's money open. The week itself is the estimate's target.
+    expect(result.current.activeBudgetPool).toMatchObject({ totalPool: 500, remaining: 100 });
+    expect(result.current.fullPeriodBudget).toBe(3500);
     expect(result.current.effectiveBudgetResult.effectiveBudget).toBe(3500);
   });
 
@@ -182,8 +183,8 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
     expect(result.current.currentTotal).toBe(4400);
     expect(result.current.currentPeriodIncome).toBe(50000);
     expect(result.current.categoryTotals).toEqual({ c1: 1880, c2: 520, c3: 2000 });
-    expect(result.current.activeBudgetPool?.remaining).toBe(61100);
-    expect(result.current.activeBudgetPool?.totalPool).toBe(65500);
+    expect(result.current.activeBudgetPool).toMatchObject({ totalPool: 500, remaining: 100 });
+    expect(result.current.fullPeriodBudget).toBe(65500);
     expect(result.current.budgetHealth.isOverBudget).toBe(true);
     expect(result.current.budgetHealth.overAmount).toBe(900);
   });
@@ -199,7 +200,9 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
   });
 
   it('INS-001: the safe pace is the budget alone, income never raises it', () => {
-    const view = (p: Partial<UseInsightsDataParams>) => renderHook(() => useInsightsData({ ...defaultParams, ...p })).result.current;
+    const view = (p: Partial<UseInsightsDataParams>) => renderHook(() => useInsightsData({
+      ...defaultParams, budgetCadence: p.period === 'Monthly' ? 'monthly' : 'weekly', monthlyBudgetAmount: 15500, ...p,
+    })).result.current;
 
     // October: ₹15,500 budget, ₹4,400 spent, ₹50,000 income, 18 days left with today.
     const month = view({ period: 'Monthly' });
@@ -227,9 +230,9 @@ describe('useInsightsData (pure analytics and derived calculations)', () => {
     expect(noIncome.activeBudgetPool?.isOver).toBe(true);
   });
 
-  it('the top card says it counts the full running week / month', () => {
+  it('the top card says it counts the full running week / month of a weekly / monthly budget', () => {
     const text = (period: 'Weekly' | 'Monthly', offset: number) =>
-      renderHook(() => useInsightsData({ ...defaultParams, period, offset })).result.current.activeBudgetPool?.statusText;
+      renderHook(() => useInsightsData({ ...defaultParams, budgetCadence: period === 'Weekly' ? 'weekly' : 'monthly', monthlyBudgetAmount: 15500, period, offset })).result.current.activeBudgetPool?.statusText;
     expect(text('Weekly', 0)).toBe('₹2,750 left of ₹3,500 for the full week');
     expect(text('Monthly', 0)).toBe('₹61,100 left of ₹65,500 for the full month');
     expect(text('Weekly', -1)).toBe('₹250 left of ₹3,500');

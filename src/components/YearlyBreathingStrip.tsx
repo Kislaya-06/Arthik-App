@@ -2,9 +2,9 @@ import React from 'react';
 import { useTheme } from '../store/themeStore';
 import { formatCurrency, formatCompactCurrency } from '../lib/formatters';
 import { SmartYearlyTakeawayResult } from '../lib/yearlyInsightsUtils';
-import { BreathingStripShell } from './BreathingStripShell';
+import { BreathingStripShell, SecondTileProps, secondTile } from './BreathingStripShell';
 
-export interface YearlyBreathingStripProps {
+export interface YearlyBreathingStripProps extends SecondTileProps {
   takeaway: SmartYearlyTakeawayResult;
   netCashFlow: number;
   isSurplus: boolean;
@@ -16,7 +16,6 @@ export interface YearlyBreathingStripProps {
   isCurrentYear: boolean;
   transactionCount: number;
   isBudgetMode: boolean;
-  onPressSavings?: () => void;
   /** Second row of tiles. */
   children?: React.ReactNode;
 }
@@ -32,8 +31,8 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
   savedDaysCount,
   transactionCount,
   isBudgetMode,
-  onPressSavings,
   children,
+  ...second
 }) => {
   const { colors, isDark } = useTheme();
 
@@ -86,25 +85,9 @@ export const YearlyBreathingStrip: React.FC<YearlyBreathingStripProps> = ({
         subtext: leftSubtext,
         accessibilityLabel: `Annual Net Cash Flow: ${netSign}${formatCurrency(absNet)}. Total inflow: ${formatCurrency(totalInflow)}, total outflow: ${formatCurrency(totalOutflow)}.`,
       }}
-      rightTile={{
-        label: 'Gullak',
-        value:
-          totalYearSavings > 0
-            ? `+${formatCurrency(Math.round(totalYearSavings))}`
-            : formatCurrency(0),
-        valueColor:
-          totalYearSavings > 0
-            ? colors.inkGullak
-            : colors.textPrimary,
-        pillText: rightPillText,
-        pillVariant: 'neutral',
-        onPress: onPressSavings,
-        accessibilityLabel: `Annual Gullak: ${
-          totalYearSavings > 0
-            ? `+${formatCurrency(Math.round(totalYearSavings))}`
-            : formatCurrency(0)
-        } ${savingsRate !== null ? `with ${savingsRate}% savings rate` : ''}. Tap to open Savings.`,
-      }}
+      rightTile={secondTile(second, {
+        label: 'Gullak', saved: Math.round(totalYearSavings), note: rightPillText, period: 'year',
+      }, colors)}
     >
       {children}
     </BreathingStripShell>

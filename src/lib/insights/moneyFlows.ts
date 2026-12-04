@@ -3,7 +3,8 @@
  * best and worst month (INS-011). Pure.
  */
 import { DateKey, addDaysToDateKey, isDateKeyWithin, monthBoundsOfDateKey, toDateKey } from '../../money/dateKeys';
-import { AllowanceHistory, allowanceFromHistory } from '../../money/budgetAllowance';
+import type { AllowanceHistory } from '../../money/budgetAllowance';
+import { budgetGivenBetween } from '../../money/budgetGiven';
 import { LedgerRow, buildPersonSummaries, grossAmountOf, splitAllocationsOf } from '../splitLedger';
 import { classifyTransaction, isCountedExpense, isCountedIncome } from '../transactionUtils';
 import { round2 } from '../formatters';
@@ -149,9 +150,8 @@ export function computeBestWorstMonth(
     if (lastDateKey >= todayKey) break; // not finished
     if (userCreatedKey && lastDateKey < userCreatedKey) continue; // before sign-up
     const range = { start: firstDateKey, end: lastDateKey };
-    const allowanceStart = userCreatedKey && userCreatedKey > firstDateKey ? userCreatedKey : firstDateKey;
 
-    let inflow = allowanceFromHistory(history, allowanceStart, lastDateKey);
+    let inflow = budgetGivenBetween(history, firstDateKey, lastDateKey, userCreatedKey);
     let spent = 0;
     const byCategory = new Map<string, number>();
     for (const r of rows) {

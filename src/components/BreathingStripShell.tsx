@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../store/themeStore';
 import { Spacing, FontSize, FontFamily, LineHeight } from '../config/theme';
+import type { ThemeColors } from '../config/theme';
+import { formatCurrency } from '../lib/formatters';
 import { InsightTile, TileRing } from './InsightTile';
 
 export interface BreathingStripTileConfig {
@@ -16,8 +18,49 @@ export interface BreathingStripTileConfig {
   pillVariant?: 'mint' | 'neutral';
   /** Days ring at the top right: how much of the period is still left. */
   daysRing?: { left: number; total: number };
+  /** Share ring at the top right: how much is used. */
+  shareRing?: { share: number; color: string };
+  /** Plain card instead of the tint of its place. */
+  isPlain?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+}
+
+export interface SecondTileProps {
+  /** false = the period has no budget of its own: money in takes the place of Gullak (GUL-002). */
+  showsGullak?: boolean;
+  moneyIn?: number;
+  moneyInNote?: string;
+  /** Left out when Savings cannot open (Pure Mode). */
+  onPressSavings?: () => void;
+}
+
+/** The second tile of every tab: what went to Gullak, or the money that came in. One place, never empty. */
+export function secondTile(
+  { showsGullak = true, moneyIn = 0, moneyInNote, onPressSavings }: SecondTileProps,
+  gullak: { label: string; saved: number; note: string; period: string },
+  colors: ThemeColors
+): BreathingStripTileConfig {
+  if (!showsGullak) {
+    return {
+      label: 'Money in',
+      value: formatCurrency(moneyIn),
+      valueColor: moneyIn > 0 ? colors.mintText : colors.textPrimary,
+      pillText: moneyInNote,
+      isPlain: true,
+      accessibilityLabel: `Money in this ${gullak.period}: ${formatCurrency(moneyIn)}. ${moneyInNote ?? ''}`.trim(),
+    };
+  }
+  const value = gullak.saved > 0 ? `+${formatCurrency(gullak.saved)}` : formatCurrency(0);
+  return {
+    label: gullak.label,
+    value,
+    valueColor: gullak.saved > 0 ? colors.inkGullak : colors.textPrimary,
+    pillText: gullak.note,
+    pillVariant: 'neutral',
+    onPress: onPressSavings,
+    accessibilityLabel: `Gullak this ${gullak.period}: ${value}, ${gullak.note}.${onPressSavings ? ' Tap to open Savings.' : ''}`,
+  };
 }
 
 export interface BreathingStripShellProps {
@@ -26,6 +69,8 @@ export interface BreathingStripShellProps {
   takeawayStatus?: 'coral' | 'mintGreen' | 'neutral' | string;
   leftTile: BreathingStripTileConfig;
   rightTile: BreathingStripTileConfig;
+  /** A full-width tile between the two rows. */
+  wideTile?: BreathingStripTileConfig | null;
   /** Second row of the grid (largest purchase, expenses logged). */
   children?: React.ReactNode;
 }
@@ -36,17 +81,20 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
   takeawayStatus,
   leftTile,
   rightTile,
+  wideTile,
   children,
 }) => {
   const { colors } = useTheme();
 
-  const renderTile = (tile: BreathingStripTileConfig, tint: string, ink?: string) => (
+  const renderTile = (tile: BreathingStripTileConfig, tint?: string, ink?: string) => (
     <InsightTile
       value={tile.value}
       valueColor={tile.valueColor ?? ink}
       label={tile.label}
-      tint={tint}
-      accessory={tile.daysRing ? <TileRing share={tile.daysRing.left / Math.max(1, tile.daysRing.total)} color={colors.inkDays} /> : undefined}
+      tint={tile.isPlain ? undefined : tint}
+      accessory={tile.daysRing
+        ? <TileRing share={tile.daysRing.left / Math.max(1, tile.daysRing.total)} color={colors.inkDays} />
+        : tile.shareRing ? <TileRing {...tile.shareRing} /> : undefined}
       onPress={tile.onPress}
       accessibilityLabel={tile.accessibilityLabel}
     >
@@ -94,6 +142,7 @@ export const BreathingStripShell: React.FC<BreathingStripShellProps> = ({
           {renderTile(leftTile, colors.tintDays, colors.inkDays)}
           {renderTile(rightTile, colors.tintGullak)}
         </View>
+        {wideTile ? <View style={styles.row}>{renderTile(wideTile)}</View> : null}
         {children ? <View style={styles.row}>{children}</View> : null}
       </View>
     </View>

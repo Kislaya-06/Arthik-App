@@ -12,6 +12,18 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Changed (Insights)
+- **Old weeks, months and years stay true in Pure Mode (OTA)**: each one is judged by the budget it had. Turning Budget Mode off no longer hides "₹200 over" of last
+  week, the budgets of a week with a switch, or "X of Y months kept within budget". Custom date range does the same (`INS-004`, `INS-012`).
+- **"Safe" is only what you can spend now (OTA)**: a daily budget shows today ("₹60 left of ₹100 today"), a weekly budget on the Monthly tab shows this week. Money that older days
+  left is in Gullak and is no longer called safe (`INS-001`).
+- **Cash Flow counts a budget when you get it (OTA)**: a monthly ₹3,100 that starts on 4 December is ₹3,100 in on that day, also when you end it early. Yearly inflow, net saved
+  and best / tightest month can change because of this. Your balance and Gullak do not change (`INS-006`, `INS-011`).
+- **Best streak for every budget (OTA)**: a weekly or monthly budget now counts weeks or months in a row (`INS-011`).
+- **Tiles keep their place (OTA)**: Gullak is always the second tile. Without a budget the same place shows "Money in". The month budget share has its own tile, and a monthly budget's savings
+  also show in the week it ended (`GUL-002`, `INS-002`).
+- **A short line says what changed (OTA)**: "Switched to weekly on Fri" above the budgets of that week or month (`INS-004`).
+
 ### Changed (Ledger)
 - **A clearer Ledger (OTA)**: one simple row per person with what they owe. Tap a person to open their own page: expenses and payments are in one list by month,
   with category icons and "Settled", "₹500 left" or "Not paid yet". The settle button is at the bottom. When nobody owes you, the card says

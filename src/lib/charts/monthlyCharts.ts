@@ -4,7 +4,8 @@ import { isAfter } from 'date-fns/isAfter';
 import { round2 } from '../formatters';
 import { buildLedgerEntries, sumKindBetweenDateKeys } from '../../money/ledger';
 import { externalDepositsBetween } from '../../money/inflow';
-import { budgetAllowedForActiveDays, allowanceForActiveDays, type AllowanceHistory } from '../../money/budgetAllowance';
+import { budgetAllowedForActiveDays, type AllowanceHistory } from '../../money/budgetAllowance';
+import { budgetGivenBetween } from '../../money/budgetGiven';
 
 export interface MonthlyCashFlowWeek {
   day: string; // 'W1', 'W2', 'W3', 'W4'
@@ -46,7 +47,7 @@ export function computeMonthlyCashFlowData(
   userCreatedAtStr?: string,
   budgetConfig?: MonthlyCashFlowBudgetConfig,
   referenceDate: Date = new Date(),
-  /** When given, budget days come from the plan history, whatever the mode is today (INS-004 / INS-006). */
+  /** When given, budgets come from the plan history, each on the day it was given, whatever the mode is today (INS-006). */
   history?: AllowanceHistory
 ): MonthlyCashFlowData {
   const cleanUserCreated = userCreatedAtStr ? userCreatedAtStr.split('T')[0]?.trim() : undefined;
@@ -78,7 +79,7 @@ export function computeMonthlyCashFlowData(
     // Only elapsed days up to today receive operational liquidity; future weeks remain empty until reached.
     let weekBudget = 0;
     if (history) {
-      weekBudget = allowanceForActiveDays(history, startStr, endStr, cleanUserCreated);
+      weekBudget = budgetGivenBetween(history, startStr, endStr, cleanUserCreated);
     } else if (budgetConfig?.isBudgetMode) {
       const todayStr = format(referenceDate, 'yyyy-MM-dd');
       // One rule for every screen (BUD-009): only days after the user joined and up to today get allowance.

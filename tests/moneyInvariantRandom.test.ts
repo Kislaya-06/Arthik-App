@@ -3,6 +3,7 @@
  * real store engine. It found a real bug (Pure Mode -> same-month return -> Carry forward lost money from the total)
  * that the hand-written scenarios all passed.
  *  - rule 6: income left + Gullak + running budget + waiting carry - deficit = account total
+ *  - INS-006: "money in" of the charts adds up to the account's all-time budget (BAL-001)
  *  - history rows' "saved" add up to what the engine really put into Gullak from pools
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -14,11 +15,13 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 import { computeWaterfallFromState } from '../src/lib/moneyWaterfall';
 import {
   allTimeBudget, poolKeyFor, getDateOwner, settleCarryAmounts, dailyCarryRemaining, periodCarryRemaining,
-  buildPeriodsToFinalize,
+  buildPeriodsToFinalize, buildBudgetPools,
 } from '../src/lib/budgetPeriods';
+import { CARRY_SETTLE_FROM } from '../src/lib/periods/carry';
 import { computeSpentByDate } from '../src/lib/budgetCalculations';
 import { leftoverBeforeSwitch, registerMetricsStoreGetter } from '../src/store/dailyBudget/metrics';
 import { addDaysToDateKey } from '../src/money/dateKeys';
+import { budgetGivenBetween } from '../src/money/budgetGiven';
 
 const SEEDS = 300;
 const TODAY = '2026-12-21';
@@ -81,8 +84,9 @@ function run(seed: number) {
   });
   const spentByDate = computeSpentByDate(expenses);
   const sum = (list: any[]) => list.reduce((s, x) => s + x.amount, 0);
+  const budgetTotal = allTimeBudget(records, current, spentByDate, TODAY, {}, skipped, w.pools);
   const total =
-    allTimeBudget(records, current, spentByDate, TODAY, {}, skipped, w.pools) +
+    budgetTotal +
     sum(expenses.filter((e) => e.type === 'income')) +
     sum(deposits.filter((d) => d.source === 'external')) -
     sum(expenses.filter((e) => e.type === 'expense'));
@@ -97,7 +101,17 @@ function run(seed: number) {
   const waiting = dailyCarryRemaining(current, (d) => records[d]?.budget, 0, TODAY) + periodCarryRemaining(current, TODAY);
   const history = buildPeriodsToFinalize(current, spentByDate, TODAY, [], undefined, {}, w.poolSavings, skipped);
 
+  const past = { planChanges: current, dailyRecords: records, todayKey: TODAY, isAutoRenew: true, fallbackPlan: null, pauses: skipped };
+
+  // Not compared: made-up carried amounts (₹1) from before carries were settled, and a switch back into a week / month
+  // whose budget already ended in another switch (the old budget cannot be given twice), or a carry into the same kind.
+  const started = Object.values(buildBudgetPools(current, TODAY, skipped));
+  const isOddHistory = current.some((c, i) => (c.carryMode && (c.effectiveFrom < CARRY_SETTLE_FROM || current[i - 1]?.cadence === c.cadence)) || (c.isEnabled && started.some((p) =>
+    p.cadence === c.cadence && p.startedOn < c.effectiveFrom && c.effectiveFrom <= p.periodEnd &&
+    p.closures.some((x) => x.reason !== 'pure' && x.from < c.effectiveFrom))));
+
   return {
+    moneyIn: isOddHistory ? null : round(budgetGivenBetween(past, '2026-11-01', '2026-11-30') + budgetGivenBetween(past, '2026-12-01', '2026-12-31') - budgetTotal),
     equation: round(w.incomeRemaining + w.gullakBalance + running + waiting - w.deficit - total),
     gullak: w.gullakBalance,
     history: round(history.reduce((s, r) => s + r.amountSaved, 0) - w.poolSavings.reduce((s, m) => s + m.amount, 0)),
@@ -108,13 +122,16 @@ describe(`rule 6 on ${SEEDS} random histories`, () => {
   it('the total always adds up, Gullak is never negative, and history matches the engine', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const broken: string[] = [];
+    let moneyInCompared = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
       const r = run(seed);
-      if (Math.abs(r.equation) > 0.02 || r.gullak < -0.001 || Math.abs(r.history) > 0.02) {
+      if (r.moneyIn !== null) moneyInCompared++;
+      if (Math.abs(r.equation) > 0.02 || r.gullak < -0.001 || Math.abs(r.history) > 0.02 || Math.abs(r.moneyIn ?? 0) > 0.02) {
         broken.push(`seed ${seed}: ${JSON.stringify(r)}`);
       }
     }
     vi.useRealTimers();
     expect(broken).toEqual([]);
+    expect(moneyInCompared).toBeGreaterThan(20);
   }, 120_000);
 });

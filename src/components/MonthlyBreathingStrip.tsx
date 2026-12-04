@@ -3,9 +3,9 @@ import { useTheme } from '../store/themeStore';
 import { formatCurrency, formatAmountWithCommas } from '../lib/formatters';
 import { SmartMonthlyTakeawayResult } from '../lib/monthlyInsightsUtils';
 import { budgetPaceNote } from '../lib/insightsCommon';
-import { BreathingStripShell } from './BreathingStripShell';
+import { BreathingStripShell, SecondTileProps, secondTile } from './BreathingStripShell';
 
-export interface MonthlyBreathingStripProps {
+export interface MonthlyBreathingStripProps extends SecondTileProps {
   takeaway: SmartMonthlyTakeawayResult;
   isBudgetMode: boolean;
   safeDailyPace: number;
@@ -17,8 +17,9 @@ export interface MonthlyBreathingStripProps {
   /** Rupees over the budget while budget + income still covers the spending (INS-001). */
   overWithinIncome?: number;
   isOverBudget?: boolean;
+  /** The budget open now is shorter than the tab (INS-001 point 6). */
+  openBudgetSpan?: 'today' | 'week';
   monthlyDailyBurnPace?: number;
-  onPressSavings?: () => void;
   /** Second row of tiles. */
   children?: React.ReactNode;
   /** Days of the month, for the days ring. */
@@ -37,11 +38,12 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
   savedDaysCount,
   overWithinIncome = 0,
   isOverBudget = false,
+  openBudgetSpan,
   monthlyDailyBurnPace = 0,
-  onPressSavings,
   children,
   totalDays = 30,
   savedPillLabel,
+  ...second
 }) => {
   const { colors } = useTheme();
 
@@ -53,6 +55,7 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
         isOver: isOverBudget,
         isOverWithinIncome: overWithinIncome > 0,
         safeDailyPace,
+        openBudgetSpan,
       })
     : `Across ${transactionCount} logged ${transactionCount === 1 ? 'transaction' : 'transactions'}`;
 
@@ -70,26 +73,12 @@ export const MonthlyBreathingStrip: React.FC<MonthlyBreathingStripProps> = ({
           ? `${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} left. ${leftSubtext}.`
           : `Average daily burn: ${formatCurrency(monthlyDailyBurnPace)} per day across ${transactionCount} transactions.${isBudgetMode ? ` ${leftSubtext}.` : ''}`,
       }}
-      rightTile={{
+      rightTile={secondTile(second, {
         label: 'Added to Gullak',
-        value:
-          totalMonthSavings > 0
-            ? `+${formatCurrency(totalMonthSavings)}`
-            : formatCurrency(0),
-        valueColor:
-          totalMonthSavings > 0
-            ? colors.inkGullak
-            : colors.textPrimary,
-        pillText:
-          savedPillLabel ||
-          `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
-        pillVariant: 'neutral',
-        onPress: onPressSavings,
-        accessibilityLabel: `Gullak this month: ${totalMonthSavings > 0
-            ? `+${formatCurrency(totalMonthSavings)}`
-            : formatCurrency(0)
-          } across ${savedPillLabel || `${savedDaysCount} saved days`}. Tap to open Savings.`,
-      }}
+        saved: totalMonthSavings,
+        note: savedPillLabel || `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
+        period: 'month',
+      }, colors)}
     >
       {children}
     </BreathingStripShell>

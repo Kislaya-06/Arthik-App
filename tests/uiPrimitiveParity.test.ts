@@ -92,9 +92,9 @@ describe('BreathingStripShell: the note under a number is plain text (ADR 0026)'
   });
 
   it('Weekly, Monthly and Yearly breathing strips uniformly use neutral pillVariant', () => {
-    expect(weeklySrc).toMatch(/pillVariant:\s*'neutral'/);
-    expect(monthlySrc).toMatch(/pillVariant:\s*'neutral'/);
-    expect(yearlySrc).toMatch(/pillVariant:\s*'neutral'/);
+    // The second tile of every strip comes from one builder.
+    expect(shellSrc).toMatch(/pillVariant:\s*'neutral'/);
+    for (const src of [weeklySrc, monthlySrc, yearlySrc]) expect(src).toMatch(/rightTile=\{secondTile\(/);
   });
 });
 
