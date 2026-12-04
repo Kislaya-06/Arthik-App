@@ -74,7 +74,7 @@ describe('computeSmallLeaks', () => {
   });
 });
 
-describe('computeCategoryVsAverage', () => {
+describe('INS-014 computeCategoryVsAverage', () => {
   const cur = { start: '2026-11-01', end: '2026-11-30' };
   const base = [
     { start: '2026-08-01', end: '2026-08-31' },

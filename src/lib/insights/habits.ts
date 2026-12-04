@@ -123,7 +123,7 @@ export interface CategoryShift {
 }
 
 /**
- * Categories far from their own average: ratio ≥ 1.5 or ≤ 0.5, the bigger of current / average at least ₹500, and the
+ * INS-014. Categories far from their own average: ratio ≥ 1.5 or ≤ 0.5, the bigger of current / average at least ₹500, and the
  * category seen in at least 2 of the baseline periods. Periods that ended before `historyStart` are not ₹0: they are left out. Strongest change first, at most 3.
  */
 export function computeCategoryVsAverage(

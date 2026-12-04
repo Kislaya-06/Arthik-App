@@ -598,6 +598,18 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `src/lib/insights/categoryMonths.ts`, `src/screens/CategoryDetailScreen.tsx`
 - **Verified By:** `tests/categoryMonths.test.ts`
 
+#### `INS-014`: Category Against Its Own Average ("Higher / Lower than usual")
+- **Status:** `APPROVED` (Owner approved on 2026-12-04)
+- **Canonical Definition:**
+  1. **Where:** Weekly and Monthly tabs, in both modes. Never on the Yearly tab or the Custom Date Range page.
+  2. **Average:** the category's counted spending (`MNY-001`, `SPL-003`) in the 4 weeks (Weekly) or 3 months (Monthly) just before the shown one, divided by the number of those periods that count. A period that ended before the **history start** (`INS-012`) does not count. The period that holds the history start counts as a full one. A counted period without spending in the category is ₹0.
+  3. **When it shows:** the shown period is at least 1.5 times the average ("Higher than usual") or at most half of it ("Lower than usual"), the bigger of the two amounts is at least ₹500, and the category had spending in at least 2 of the counted periods. Uncategorised spending is never compared.
+  4. **Running period:** only "Higher than usual" shows. The days that have not come yet would look like a drop.
+  5. **Order:** the strongest change first, at most 3 categories. The tile names the real number of periods in the average (for example "2-month average").
+  6. **Display only:** it changes no money number.
+- **Code Enforcement:** `src/lib/insights/habits.ts` (`computeCategoryVsAverage`), `src/screens/insights/useInsightsExtras.ts`, `src/screens/insights/InsightsExtraSections.tsx`
+- **Verified By:** `tests/insightsHabits.test.ts`, `tests/insightsTruth.test.ts`
+
 ---
 
 ### Domain 7: NOT & SEC — Notifications & Digital Vault Spending Guard
