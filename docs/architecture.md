@@ -47,7 +47,7 @@ Arthik functions as a **Digital Bank Vault** grounded in the foundational **Real
 |---|---|---|
 | **Entry** | App boot, theme, OTA listener | `App.tsx`, `index.ts` |
 | **Navigation** | Screen routing, typed params | `src/navigation/index.tsx`, `src/navigation/navigationRef.ts`, `src/types/index.ts` |
-| **Screens** | UI render + dispatch store actions | `src/screens/**` (including `LedgerScreen.tsx`), `src/screens/insights/**`, `src/screens/autolog/**` |
+| **Screens** | UI render + dispatch store actions | `src/screens/**` (including `LedgerScreen.tsx`, `LedgerPersonScreen.tsx`), `src/screens/insights/**`, `src/screens/autolog/**` |
 | **Stores** | Business logic, Supabase I/O, offline queues, derived state | `src/store/**`, `src/store/expense/**`, `src/store/dailyBudget/**` |
 | **Money** | Turns stored rows into the numbers a card shows; Money Scope = every Home hero / running budget figure from one call (ADR 0022) | `src/money/**` (`scopeMoney.ts`, `ledger.ts`, …), `src/hooks/useMoneySnapshot.ts` |
 | **Pure Helpers** | Stateless calculations, formatters, classifiers, period engine | `src/lib/**` (including `heroDetails.ts`, `splitLedger.ts`, `absence.ts`, `periods/allTimeBudget.ts`, `streakCalendarData.ts`, `asyncStorageList.ts`) |
@@ -283,7 +283,9 @@ Self-transfers are identified ONLY by `transaction_class === 'self_transfer'` (`
 Insights breathing strips reconcile savings across all budget cadences without relying on nonexistent daily records for non-daily modes:
 - **Weekly & Monthly Cadence Savings**: Weekly and Monthly insights aggregate finalized savings directly from `budget_periods` (`status === 'saved'`). Every screen places a finished period's savings on the day it ended (`periodSavedDateKey`, `activeEnd`), matching true cash accounting rollovers.
 - **Mid-Interval Cadence Switching**: Daily records and period slices combine additively (`autoSaved = dailySaved + periodSaved`) ensuring zero data loss and exact reconciliation.
-- **Option 2 (Month Budget Share %)**: When monthly cadence users view the Weekly Insights tab, the second tile renders `Month budget share` (showing current week's spend percentage of the monthly pool that ruled that week, `monthlyBudgetAmountOnDate`, status badge `On Track` (mint dot, ≤ 25%) / `High Burn` (coral dot, > 25%) / `Critical Burn` (coral dot, > 50%), drawn icons instead of emoji (`pillIcon`, INS-002), and contextual subtext `₹X of ₹Y pool`) paired with cadence-aware discipline takeaways.
+- **Option 2 (Month Budget Share %)**: When the shown week ran on a monthly budget (its last day, today for the current week), the second tile renders `Month budget share` (showing current week's spend percentage of the monthly pool that ruled that week, `monthlyBudgetAmountOnDate`, status badge `On Track` (mint dot, ≤ 25% and within the week's part of the budget) / `High Burn` (coral dot, > 25%) / `Critical Burn` (coral dot, > 50%), drawn icons instead of emoji (`pillIcon`, INS-002), and contextual subtext `₹X of ₹Y pool`) paired with cadence-aware discipline takeaways.
+- **Saved count of an older budget**: the badge uses the kind of budget the shown period had. When nothing was saved under it but days were, the badge shows the saved days instead of `0 Saved Weeks` / `0 Saved Months`.
+- **No budget in the period**: a week / month with no budget day (Pure Mode, before sign-up) shows the Pure Mode tiles, never a budget verdict (`hasBudget`, `INS-004`).
 
 ---
 
@@ -305,7 +307,7 @@ See [ADR 0004](adr/0004-supabase-anon-key-and-user-scoped-rls.md).
 ## 8. Navigation
 
 React Navigation v7 with:
-- **Root Stack**: `NativeStack` — `Splash`, `Onboarding`, `Auth`, `ProfileSetup`, `AppTabs`, `AddExpense`, `EditExpense`, `ExpenseDetail`, `GullakDepositDetail`, `CategoryDetail`, `DateRange`, `ManageCategories`, `AddEditCategory`, `Ledger`, `Notifications`, `Profile`, `Savings`, `ResetPassword`, `Faq`, and the Automatic Logging screens (`AutoLogIntro`, `AutoLogSetup`, `AutoLogCenter`, `AutoLogReview`, `AutoLogAccounts`, `AutoLogEmail`, `AutoLogInfo`, `AutoLogWelcomeBack`). `UpdateRequiredScreen` is not a route: `App.tsx` shows it instead of the navigator when a force update is on.
+- **Root Stack**: `NativeStack` — `Splash`, `Onboarding`, `Auth`, `ProfileSetup`, `AppTabs`, `AddExpense`, `EditExpense`, `ExpenseDetail`, `GullakDepositDetail`, `CategoryDetail`, `DateRange`, `ManageCategories`, `AddEditCategory`, `Ledger`, `LedgerPerson`, `Notifications`, `Profile`, `Savings`, `ResetPassword`, `Faq`, and the Automatic Logging screens (`AutoLogIntro`, `AutoLogSetup`, `AutoLogCenter`, `AutoLogReview`, `AutoLogAccounts`, `AutoLogEmail`, `AutoLogInfo`, `AutoLogWelcomeBack`). `UpdateRequiredScreen` is not a route: `App.tsx` shows it instead of the navigator when a force update is on.
 - **Tab Navigator** (inside Root Stack as `AppTabs`):
   - Tab screens: `Home`, `History`, `Savings`, `Insights`; the centre **Add** button is drawn by `BottomNavBar` and opens `AddExpense`.
   - **Pure Mode** shows Home, History, Add, Insights; opening `Savings` redirects to `Home`. **Budget Mode** shows Home, Savings, Add, History, Insights.

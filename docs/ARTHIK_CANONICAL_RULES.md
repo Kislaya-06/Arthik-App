@@ -436,7 +436,7 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Verified By:** `tests/breathingStrips.test.ts` ("Finished periods never show a safe daily pace", "INS-001: over the budget but within income never shows a safe pace"), `tests/useInsightsData.test.ts` ("INS-001: the safe pace is the budget alone, income never raises it"), `tests/budgetSwitchInsights.test.ts`
 
 #### `INS-002`: Auto-Saved to Gullak Metrics & Multi-Cadence Savings Cards (Weekly & Monthly Insights)
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19; tile name "Added to Gullak" approved 2026-12-03)
+- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17; Multi-Cadence & Option 2 refined 2026-10-19; tile name "Added to Gullak" approved 2026-12-03; points 3 and 4 on past periods and the week's part approved 2026-12-04)
 - **Canonical Definition:**
   Both Weekly and Monthly Insights calculate and present exact savings performance across all cadences:
   1. **Multi-Cadence Auto-Saved Sum:**
@@ -453,10 +453,13 @@ This document is the **single authoritative canonical source of truth** for all 
      - Daily: Tallies `savedDaysCount` with badge `X Saved Days`.
      - Weekly (on Weekly tab or Monthly tab with weekly periods): Tallies `savedWeeksCount` with badge `X Saved Weeks`.
      - Monthly: Tallies `savedMonthsCount` with badge `1 Saved Month`.
+     - **The period's own budget (owner decision 2026-12-04):** the kind of budget is the one of the period's last day (today for the running period), never today's budget for an old period. When nothing was saved under that kind but days were saved under another one, the badge shows the saved days.
   4. **Option 2 (Month Budget Share % on Weekly Tab for Monthly Users):**
-     - When a monthly cadence user views the Weekly Insights tab, instead of an irrelevant ₹0 Gullak tile, the right card transforms into `MONTH BUDGET SHARE` displaying the week's spending percentage of the total monthly budget (`percentage%`; the monthly budget that ruled the week's last day, today for the current week, and today's amount when that day had no monthly plan, owner decision 2026-11-28), a status pill with a coloured dot instead of an emoji (`On Track` with a mint dot if $\le 25\%$, `High Burn` with a coral dot if $> 25\%$, `Critical Burn` if $> 50\%$), and dynamic subtext (`₹X of ₹Y pool`).     - Accompanied by intelligent cadence-aware discipline takeaways.
+     - When the shown week's last day (today for the current week) had a monthly budget, instead of an irrelevant ₹0 Gullak tile, the right card transforms into `MONTH BUDGET SHARE` displaying the week's spending percentage of the total monthly budget (`percentage%`; the monthly budget that ruled that day; a week under a daily or weekly budget has no share, owner decision 2026-12-04, which replaces the 2026-11-28 fallback to today's amount; after a switch only the days of the monthly budget count), a status pill with a coloured dot instead of an emoji (`On Track` with a mint dot if $\le 25\%$, `High Burn` with a coral dot if $> 25\%$, `Critical Burn` if $> 50\%$), and dynamic subtext (`₹X of ₹Y pool`).
+     - **Week's part (owner decision 2026-12-04):** `On Track` and "Healthy pace" also need the week's spending to be within the week's own part of the monthly budget (`BUD-009`). Above it, up to 25%, the pill is `High Burn` and the summary line is the over-budget line (or "within income", `INS-001`).
+     - Accompanied by intelligent cadence-aware discipline takeaways.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts` (`computeWeeklyGullakSavings`, `computeWeeklyShareOfMonthlyBudget`, `computeSmartWeeklyTakeaway`), `src/money/gullakSaved.ts`, `src/lib/charts/gullakMilestones.ts`, `src/lib/heroDetails.ts`, `src/lib/monthlyInsightsUtils.ts` (`computeMonthlyGullakSavings`, `computeSmartMonthlyTakeaway`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx`, `src/screens/insights/useInsightsData.ts`, `src/screens/InsightsScreen.tsx`
-- **Verified By:** `tests/multiCadenceInsightsSavings.test.ts`, `tests/weeklyInsightsData.test.ts`, `tests/monthlyInsightsData.test.ts`, `tests/insightsChartHistory.test.ts`, `tests/gullakSavedDate.test.ts`
+- **Verified By:** `tests/multiCadenceInsightsSavings.test.ts`, `tests/weeklyInsightsData.test.ts`, `tests/monthlyInsightsData.test.ts`, `tests/insightsChartHistory.test.ts`, `tests/gullakSavedDate.test.ts`, `tests/insightsTruth.test.ts`
 
 #### `INS-003`: Fair Day-Matched Comparisons (MTD & YTD)
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
@@ -582,7 +585,7 @@ This document is the **single authoritative canonical source of truth** for all 
   8. **Mode:** budget and Gullak cards follow the current mode. Everything else is the same in Pure Mode and Budget Mode.
   9. **Offline:** only data already on the phone is used (`OFL-001`). Before it is loaded the page shows loading, never ₹0.
 - **Code Enforcement:** `src/lib/insights/dateRange.ts`, `src/screens/DateRangeScreen.tsx`, `src/screens/insights/InsightsExtraSections.tsx` (range shared-expenses card)
-- **Verified By:** `tests/insightsDateRange.test.ts` (#1-#4). #5-#9 reuse helpers tested under their own rules (`INS-002`, `INS-004`, `INS-010`); the range screen itself has no render test.
+- **Verified By:** `tests/insightsDateRange.test.ts` (#1-#4), `tests/dateRangeScreen.test.ts` (the page: #1-#9). Its helpers are also tested under their own rules (`INS-002`, `INS-004`, `INS-010`).
 
 #### `INS-013`: Category Months
 - **Status:** `APPROVED` (Owner approved on 2026-12-03)
