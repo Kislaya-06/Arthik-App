@@ -12,6 +12,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Addition (OTA): a celebration when your budget saves money.** On your first visit after a daily, weekly or monthly
+  budget puts money in Gullak, two party poppers burst and confetti falls. It shows the amount and your streak, once.
+  Your own Gullak deposits never start it.
 - **Change (OTA): Home opens on your budget tab** each time you open the app. The dot under that tab is gone.
 - **Change (OTA): on the other tabs the circle shows your top category** and its share of that spending.
 - **Change (OTA): the four Home tabs follow one rule.** Your budget tab and All show what is left.

@@ -23,12 +23,12 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'A Neater Home',
+    title: ota?.title || 'Celebrate Your Savings',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
-          'Home opens on your budget tab, Daily, Weekly or Monthly, each time you open the app. The dot under the tab is gone',
-          'On the other tabs the circle now shows your top category and how much of the spending it took',
+          'When your budget saves money for your Gullak, your next visit starts with a small confetti party',
+          'It shows how much you saved and your streak. Your own Gullak deposits do not start it',
         ],
   };
 };

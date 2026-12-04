@@ -51,7 +51,7 @@ Arthik functions as a **Digital Bank Vault** grounded in the foundational **Real
 | **Stores** | Business logic, Supabase I/O, offline queues, derived state | `src/store/**`, `src/store/expense/**`, `src/store/dailyBudget/**` |
 | **Money** | Turns stored rows into the numbers a card shows; Money Scope = every Home hero / running budget figure from one call (ADR 0022) | `src/money/**` (`scopeMoney.ts`, `ledger.ts`, …), `src/hooks/useMoneySnapshot.ts` |
 | **Pure Helpers** | Stateless calculations, formatters, classifiers, period engine | `src/lib/**` (including `heroDetails.ts`, `splitLedger.ts`, `absence.ts`, `periods/allTimeBudget.ts`, `streakCalendarData.ts`, `asyncStorageList.ts`) |
-| **Components** | Shared UI atoms, modals, bottom sheets | `src/components/**`, `src/components/split/**`, `src/components/profile/**`, `src/components/savings/**`, `HeroDetailsSheet.tsx`, `WelcomeBackGapModal.tsx`, `SplashCover.tsx` |
+| **Components** | Shared UI atoms, modals, bottom sheets | `src/components/**`, `src/components/split/**`, `src/components/profile/**`, `src/components/savings/**`, `HeroDetailsSheet.tsx`, `WelcomeBackGapModal.tsx`, `SavingsCelebration.tsx` (confetti on Home after a budget saved), `SplashCover.tsx` |
 | **Hooks** | UI & screen-level state/data aggregation | `src/hooks/**` (including `useInsightsData.ts`, `useExpenseForm.ts`) |
 | **Config** | Supabase client, design tokens (Light, Dark, AMOLED) | `src/config/supabase.ts`, `src/config/theme.ts` |
 | **Tests** | Vitest unit tests (`npm test`) + Kotlin JUnit for `FinancialFilter` (`npm run test:native`) | `tests/**`, `modules/arthik-autolog/jvm-test/` |

@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-12-04-home-top-category';
+export const TOUR_ID = '2026-12-04-savings-party';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -20,10 +20,10 @@ export interface TourStep {
 
 export const TOUR_STEPS: readonly TourStep[] = [
   {
-    target: 'home.hero',
-    tab: 'Home',
-    title: 'One simple rule for the four tabs',
-    body: 'In Budget Mode Home opens on your budget tab, which shows what is left. Other tabs show what you spent and your top category.',
+    target: 'savings.budget',
+    tab: 'Savings',
+    title: 'Your savings now get a party',
+    body: 'When your budget saves money for your Gullak, your next visit starts with confetti and shows how much you saved.',
   },
 ];
 
