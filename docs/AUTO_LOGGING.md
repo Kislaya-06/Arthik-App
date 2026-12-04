@@ -176,3 +176,7 @@ Email app notification ─► PaymentNotificationListener.onEmailNotification
 - Transfers are detected only when both accounts are tracked.
 - Some OEMs (Xiaomi, Oppo, Vivo, Realme) also need "Autostart" enabled; Android cannot open that OEM screen directly, so the Center shows the maker's steps and opens Arthik's App info.
 - Feedback ("Report a problem") is stored on device only; no upload.
+
+## Entry time (`WAT-002`)
+
+A logged transaction is saved with the time of its bank message (`created_at = occurredAt`, never in the future), also when it is processed or approved days later. The money order uses this time.

@@ -26,7 +26,21 @@ export interface HeroCardCopyInput {
   todayRemaining: number;
   /** Set only for a weekly / monthly budget. */
   cadence: PeriodSummaryInfo | null;
+  /** The pill of the running budget. Default: from `cadence`, else Daily. */
+  budgetPill?: BudgetPill;
+  /** Days of the Weekly / Monthly view up to today, for the daily average. */
+  daysSoFar?: number;
 }
+
+export type BudgetPill = 'Daily' | 'Weekly' | 'Monthly';
+
+export const budgetPillOf = (cadence: string): BudgetPill =>
+  cadence === 'weekly' ? 'Weekly' : cadence === 'monthly' ? 'Monthly' : 'Daily';
+
+const PILL_DAYS: Record<string, number> = { Daily: 1, Weekly: 7, Monthly: 31 };
+
+/** UX-005: only the budget's own pill and All say "Left". Every other pill says "Spent". */
+export const isSpentPill = (filter: string, budgetPill: BudgetPill): boolean => filter !== 'All' && filter !== budgetPill;
 
 export interface HeroCardColumn {
   label: string;
@@ -43,11 +57,9 @@ export interface HeroCardCopy {
 
 const PERIOD: Record<string, string> = { Daily: 'today', Weekly: 'this week', Monthly: 'this month', All: 'in total' };
 
-const budgetLabel = (extra: number, income: number, isAll = false): string => {
+const budgetLabel = (extra: number, income: number): string => {
   if (extra <= 0) return 'Budget';
-  if (round2(extra - income) === 0) return 'Budget + income';
-  // Only All counts new money put into Gullak. Elsewhere the rest is older money that paid Pure Mode days.
-  return isAll ? 'Budget + money added' : 'Budget + other money';
+  return round2(extra - income) === 0 ? 'Budget + income' : 'Budget + other money';
 };
 
 export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
@@ -68,49 +80,42 @@ export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
       ? savedAt(i.todayRemaining, 'tonight')
       : null;
 
-  if (c) {
-    const isWeekly = c.cadence === 'weekly';
-    const period = isWeekly ? 'this week' : 'this month';
-    const budgetName = isWeekly ? 'Weekly budget' : 'Monthly budget';
+  const own = c ? budgetPillOf(c.cadence) : i.budgetPill ?? 'Daily';
 
-    if (i.filter === 'Daily') {
-      return {
-        title: 'Spent today',
-        caption: gullakCaption,
-        columns: c.isOver
-          ? [{ label: `Over ${period}`, amount: c.overBy }, { label: budgetName, amount: c.budget }]
-          : [{ label: 'Daily target', amount: c.suggestedDailyPace }, { label: `Left ${period}`, amount: c.remaining }],
-        strip,
-      };
+  // A pill that is not the budget's own: what was spent, then the guide (shorter time) or the average (longer time).
+  if (isSpentPill(i.filter, own)) {
+    const shorter = !!c && PILL_DAYS[i.filter] < PILL_DAYS[own];
+    const period = c?.cadence === 'weekly' ? 'this week' : 'this month';
+    let columns: [HeroCardColumn, HeroCardColumn];
+    if (c && shorter) {
+      const pace = i.filter === 'Daily'
+        ? { label: 'Daily guide', amount: c.suggestedDailyPace }
+        : { label: 'Weekly guide', amount: c.suggestedWeeklyPace ?? Math.round((c.remaining / c.remainingDays) * 7) };
+      columns = c.isOver
+        ? [{ label: `Over ${period}`, amount: c.overBy }, { label: c.cadence === 'weekly' ? 'Weekly budget' : 'Monthly budget', amount: c.budget }]
+        : [pace, { label: `Left ${period}`, amount: c.remaining }];
+    } else {
+      columns = [
+        { label: 'Daily average', amount: round2(i.periodSpent / Math.max(1, i.daysSoFar ?? 1)) },
+        { label: 'Income added', amount: i.periodIncome },
+      ];
     }
-    if (i.filter === (isWeekly ? 'Weekly' : 'Monthly')) {
-      const extra = round2(i.periodIncome + i.remainingDeposits);
-      return {
-        title: c.isOver ? `Over budget ${period}` : `Left ${period}`,
-        // The big number is the budget alone, so income that is still there is told beside it.
-        caption: gullakCaption ?? (i.remainingIncome > 0 ? { text: `+ ${formatCurrency(i.remainingIncome)} income left`, fromGullak: false } : null),
-        columns: [
-          { label: 'Spent', amount: c.spent },
-          { label: budgetLabel(extra, i.periodIncome), amount: round2(c.budget + extra) },
-        ],
-        strip,
-      };
-    }
-    if (i.filter !== 'All') {
-      const days = `${c.remainingDays} ${c.remainingDays === 1 ? 'day' : 'days'} left`;
-      return {
-        title: isWeekly ? 'Monthly estimate' : 'Weekly target',
-        caption: gullakCaption ?? {
-          text: isWeekly ? `${days} this week` : `${days}, about ${formatCurrency(c.suggestedDailyPace)}/day`,
-          fromGullak: false,
-        },
-        columns: [
-          { label: `Spent ${when}`, amount: i.periodSpent },
-          { label: budgetName, amount: c.budget },
-        ],
-        strip,
-      };
-    }
+    return { title: `Spent ${when}`, caption: gullakCaption, columns, strip };
+  }
+
+  if (c && i.filter !== 'All') {
+    const period = c.cadence === 'weekly' ? 'this week' : 'this month';
+    const extra = round2(i.periodIncome + i.remainingDeposits);
+    return {
+      title: c.isOver ? `Over budget ${period}` : `Left ${period}`,
+      // The big number is the budget alone, so income that is still there is told beside it.
+      caption: gullakCaption ?? (i.remainingIncome > 0 ? { text: `+ ${formatCurrency(i.remainingIncome)} income left`, fromGullak: false } : null),
+      columns: [
+        { label: 'Spent', amount: c.spent },
+        { label: budgetLabel(extra, i.periodIncome), amount: round2(c.budget + extra) },
+      ],
+      strip,
+    };
   }
 
   const hasMoney = i.totalAvailable > 0 || i.isOver;
@@ -118,15 +123,15 @@ export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
   const usedUp =
     !i.isOver && i.budgetPool > 0 && (i.periodSpent > i.totalAvailable || (i.filter === 'Daily' && i.periodSpent >= i.budgetPool));
 
-  // A daily budget reaches only up to today here; Insights counts the full week / month, so the title says which one.
-  const soFar = i.filter === 'Weekly' || i.filter === 'Monthly' ? 'so far ' : '';
-
   return {
-    title: !hasMoney ? `Spent ${when}` : i.isOver ? `Over budget ${when}` : `Left ${soFar}${when}`,
+    title: !hasMoney ? `Spent ${when}` : i.isOver ? `Over budget ${when}` : `Left ${when}`,
     caption: gullakCaption ?? (usedUp ? { text: 'Budget used up', fromGullak: false } : null),
     columns: [
       { label: 'Spent', amount: i.periodSpent },
-      { label: budgetLabel(round2(i.totalAvailable - i.budgetPool), i.periodIncome, i.filter === 'All'), amount: i.totalAvailable },
+      {
+        label: i.filter === 'All' ? 'Money in' : budgetLabel(round2(i.totalAvailable - i.budgetPool), i.periodIncome),
+        amount: i.totalAvailable,
+      },
     ],
     strip,
   };

@@ -227,7 +227,7 @@ if (totalAccountRemaining !== undefined) {
   - **Daily Users**: Sum of all `r.saved` from finalized past days (`r.isFinalized && r.date < todayStr && r.date >= userCreatedAt`).
   - **Weekly Users**: Unspent balance from completed calendar weeks (Monday 00:00 to Sunday 23:59:59) is evaluated by `buildPeriodsToFinalize` and rolled over into Gullak on Sunday midnight.
   - **Monthly Users**: Unspent balance from completed calendar months (1st to month-end 23:59:59) rolls over into Gullak on the month's final midnight.
-- **Money Waterfall Shielding Across All Cadences (ADR 0012)**: Overspending against the active cadence pool (Daily, Weekly, or Monthly) draws from available income first before penalizing Gullak savings. If income covers the overspend, Gullak remains 100% intact.
+- **Money Waterfall Shielding Across All Cadences (ADR 0012)**: Overspending against the active cadence pool (Daily, Weekly, or Monthly) draws from available income first before penalizing Gullak savings. If income covers the overspend, Gullak remains 100% intact. Only income added before the spend counts (`WAT-002`): later or back-dated income stays in the income pool and never refills Gullak.
 - **Manual Gullak Deposits & All-Time Inflow**: User deposits into Gullak (`manualDeposits` from `gullak_deposits`) are credited directly to the reserve balance. For `'external'` deposits (fresh cash, gifts, bonus), funds are treated as real incoming money and simultaneously added to period and All-time Inflow ('All' view).
 - **Floor and Account Cap**: Net accumulated savings cannot drop below zero, nor exceed `totalAccountRemaining`.
 

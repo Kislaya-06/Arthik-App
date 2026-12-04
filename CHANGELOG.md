@@ -12,6 +12,13 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Change (OTA): the four Home tabs follow one rule.** The tab with a dot (your budget) and All show what is left.
+  The other tabs show what you spent, with a guide or your daily average. No more estimated budgets (`UX-005`).
+- **Fix (OTA): Automatic Logging keeps the time of the bank message**, also when an entry is saved days later.
+- **Fix (OTA): new income no longer goes into Gullak.** Income you add stays income. It does not refill what Gullak
+  paid for a spend logged earlier, even on the same day or when you date it in the past. Gullak grows only from unspent
+  budget and your own deposits (`WAT-002`). Older Gullak and income amounts are worked out again; the total is unchanged.
+
 ### Changed (Insights)
 - **Old weeks, months and years stay true in Pure Mode (OTA)**: each one is judged by the budget it had. Turning Budget Mode off no longer hides "₹200 over" of last
   week, the budgets of a week with a switch, or "X of Y months kept within budget". Custom date range does the same (`INS-004`, `INS-012`).

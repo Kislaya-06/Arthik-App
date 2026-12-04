@@ -37,8 +37,8 @@ Beta).
 Every rule below exists because of a real problem.
 
 **"Where did this ₹500 come from?"** — One calculation answers it: `src/lib/moneyWaterfall.ts`. Order: **budget,
-then income, then Gullak** (`WAT-001`). Each day applies income and deposits before spending (`WAT-002`), so today's
-income cannot pay for yesterday's overspend. Home chips, the Gullak total and the expense funding card all read this
+then income, then Gullak** (`WAT-001`). Rows are replayed in the order they were added (`WAT-002`), so new income
+never pays a spend logged before it. Home chips, the Gullak total and the expense funding card all read this
 one function, so they never disagree.
 
 **"Income went into the Gullak?"** — Never by itself (`BUD-003`). Only unspent **budget** and manual deposits enter

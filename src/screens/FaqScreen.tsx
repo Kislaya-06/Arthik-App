@@ -77,7 +77,7 @@ const FAQ_DATA = [
   ['gs_1', 'Gullak & Savings', 'How does money get deposited into my Gullak?',
    'Automatically, when a budget ends with money left. Or by you, with "Deposit to Gullak" on the Savings screen.'],
   ['gs_2', 'Gullak & Savings', 'What happens if I overspend my Daily Budget?',
-   'The extra is paid from income first, then from Gullak. Nothing is saved that day and your streak resets.'],
+   'The extra is paid from the income you already have, then from Gullak. Nothing is saved that day and your streak resets.'],
   ['gs_3', 'Gullak & Savings', 'How can I delete a Gullak deposit?',
    'On Savings, open the "Deposits" filter in the history and tap the deposit.'],
 

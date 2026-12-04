@@ -187,6 +187,8 @@ export const syncPendingAdds = async (userId: string, _get: StoreGet, set: Store
           // A queued 'reimbursement' from an older app version is plain income now (TXN-004).
           transaction_class: storedTransactionClass(item.transaction_class),
           transfer_rule_id: item.transfer_rule_id ?? null,
+          // WAT-002: the money order is the order of entry, not the order of upload.
+          created_at: item.created_at,
           ...extraColumnsFor(item),
         };
 

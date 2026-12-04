@@ -265,7 +265,7 @@ totalAccumulatedSavings = Σ(DailyRecord.saved for finalized days)
                         + Σ(GullakDeposit.amount for all deposits)
                         − Σ(DailyRecord overspend not covered by income)
 ```
-Overspending from allowances is absorbed by available income first before any deduction from Gullak savings.
+Overspending from allowances is absorbed by available income first before any deduction from Gullak savings. Only income already added counts: rows are replayed in the order they were added, so new income never refills Gullak (`WAT-002`).
 
 ### 6.7 Income classification (unified, single engine)
 

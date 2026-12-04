@@ -53,6 +53,8 @@ export interface Expense {
 
 export interface AddExpenseOptions {
   id?: string;
+  /** When the money moved (a bank message processed later). Default: now. Sets the money order (WAT-002). */
+  createdAt?: string;
   transactionClass?: 'normal' | 'self_transfer' | 'recovery';
   transferRuleId?: string | null;
   /** Split expense: the other person(s) and their share (SPL-001). */
