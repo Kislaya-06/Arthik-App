@@ -27,6 +27,7 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Insights is the same in Budget Mode and Pure Mode: old weeks and months keep their own budget, "safe" is only what you can spend now, Cash Flow counts a budget on the day you get it, and the tiles never change places',
           'Insights tells the truth about old months: no over budget for months without a budget, no budget money from before you joined, and the right days left after the app was open overnight',
           'The Ledger is easier to read: tap a person to see their expenses and payments in one list, and settle from the button at the bottom',
           'Safer offline and past days: deleted or edited entries no longer come back, a past expense uses the budget of its own day, deleted Gullak deposits stay deleted, and a late bank SMS is not logged twice',

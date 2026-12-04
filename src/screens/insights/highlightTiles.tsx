@@ -82,9 +82,9 @@ export function categoryChangeTile(
   };
 }
 
-/** The year's best Gullak month, and the best streak (Budget Mode) or the number of deposits (Pure Mode). */
+/** The year's best Gullak month and the best streak. Without `onOpenSavings` they are not tappable (GUL-002). */
 export function yearGullakTiles(
-  m: YearlyGullakMetrics, depositCount: number, isBudgetMode: boolean, onOpenSavings: () => void
+  m: YearlyGullakMetrics, onOpenSavings?: () => void
 ): InsightGridItem[] {
   const { month, amount } = m.bestSavingsMonth;
   return [
@@ -97,7 +97,7 @@ export function yearGullakTiles(
           icon={PiggyIcon}
           badgeColor="#ADEBB3"
           note={amount > 0 ? month : 'No savings'}
-          detail="Daily savings and your own deposits"
+          detail="Budget savings and your own deposits"
           onPress={onOpenSavings}
         />
       ),
@@ -106,11 +106,11 @@ export function yearGullakTiles(
       key: 'streak',
       node: (
         <InsightTile
-          value={isBudgetMode ? `${m.bestStreakInYear} ${m.bestStreakInYear === 1 ? 'day' : 'days'}` : String(depositCount)}
-          label={isBudgetMode ? 'Best streak' : depositCount === 1 ? 'Gullak deposit' : 'Gullak deposits'}
+          value={`${m.bestStreakInYear} ${m.bestStreakUnit}${m.bestStreakInYear === 1 ? '' : 's'}`}
+          label="Best streak"
           icon={Trophy}
           badgeColor="#FED9B7"
-          note={isBudgetMode ? 'Within budget' : 'Logged this year'}
+          note="Within budget"
           onPress={onOpenSavings}
         />
       ),

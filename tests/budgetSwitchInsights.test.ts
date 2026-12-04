@@ -74,8 +74,8 @@ describe('Insights after a budget switch', () => {
     // name, plans, running budget, left of it, safe per day (Fri to Sun)
     ['daily to weekly', [plan('2026-12-01', 'daily', 100), plan(TODAY, 'weekly', 700)], 700, 700, 233],
     ['monthly to weekly', [plan('2026-12-01', 'monthly', 3100), plan(TODAY, 'weekly', 700)], 700, 700, 233],
-    ['weekly to daily', [plan('2026-11-30', 'weekly', 700), plan(TODAY, 'daily', 100)], 300, 300, 100],
-    ['monthly to daily', [plan('2026-12-01', 'monthly', 3100), plan(TODAY, 'daily', 100)], 300, 300, 100],
+    ['weekly to daily', [plan('2026-11-30', 'weekly', 700), plan(TODAY, 'daily', 100)], 100, 100, 100], // a daily budget: today only
+    ['monthly to daily', [plan('2026-12-01', 'monthly', 3100), plan(TODAY, 'daily', 100)], 100, 100, 100],
     // 3,100 for the 14 days 18 to 31 Dec: 3 of them are worth 664.29
     ['daily to monthly', [plan('2026-12-01', 'daily', 100), plan(TODAY, 'monthly', 3100)], 664.29, 664.29, 221],
     ['weekly to monthly', [plan('2026-11-30', 'weekly', 700), plan(TODAY, 'monthly', 3100)], 664.29, 664.29, 221],

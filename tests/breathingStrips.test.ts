@@ -38,6 +38,7 @@ vi.mock('../src/store/themeStore', () => {
 
 import { WeeklyBreathingStrip } from '../src/components/WeeklyBreathingStrip';
 import { MonthlyBreathingStrip } from '../src/components/MonthlyBreathingStrip';
+import { budgetSwitchTitle } from '../src/screens/insights/BudgetPartsCard';
 import { YearlyBreathingStrip } from '../src/components/YearlyBreathingStrip';
 
 describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, YearlyBreathingStrip)', () => {
@@ -157,6 +158,42 @@ describe('Breathing Strips (Seam: WeeklyBreathingStrip, MonthlyBreathingStrip, Y
       expect(JSON.stringify(el)).toContain('Daily burn');
       expect(JSON.stringify(el)).toContain('120');
       expect(JSON.stringify(el)).toContain('Across 1 logged transaction');
+    });
+  });
+
+  describe('The second tile: Gullak or Money in, always at the same place (GUL-002)', () => {
+    const weekly = (over: object) => WeeklyBreathingStrip({
+      takeaway: { text: 'x', status: 'mint' as any }, isBudgetMode: true, safeDailyPace: 0, isCurrentWeek: true, remainingDays: 3,
+      transactionCount: 1, totalWeekSavings: 300, savedDaysCount: 3, ...over,
+    }) as any;
+
+    it('a monthly budget keeps its Gullak tile and shows the month share as a tile of its own', () => {
+      const share = { percentage: 28, status: 'heavy', pillText: 'High Burn', pillIcon: 'highBurn', subtext: '₹868 of ₹3,100 budget' };
+      const { rightTile, wideTile } = weekly({ monthlyBudgetShare: share, onPressSavings: () => {} }).props;
+      expect(rightTile).toMatchObject({ label: 'Added to Gullak', value: '+₹300' });
+      expect(rightTile.accessibilityLabel).toContain('Tap to open Savings');
+      expect(wideTile).toMatchObject({ label: 'Month budget share', value: '28%', subtext: '₹868 of ₹3,100 budget', shareRing: { share: 0.28 } });
+      expect(weekly({}).props.wideTile).toBeNull();
+    });
+
+    it('Pure Mode: a finished budget week keeps its amount without a tap', () => {
+      const { rightTile } = weekly({ isCurrentWeek: false }).props;
+      expect(rightTile).toMatchObject({ value: '+₹300', onPress: undefined });
+      expect(rightTile.accessibilityLabel).not.toContain('Tap');
+    });
+
+    it('no budget: money in', () => {
+      expect(weekly({ isBudgetMode: false, showsGullak: false, moneyIn: 2000, moneyInNote: 'Income added' }).props.rightTile)
+        .toMatchObject({ label: 'Money in', value: '₹2,000', pillText: 'Income added' });
+    });
+  });
+
+  describe('The switch line above the budgets of a week or month', () => {
+    const part = (kind: any, start: string, end = start) => ({ kind, ranges: [{ start, end }] });
+    it('names the newest switch in a few words', () => {
+      expect(budgetSwitchTitle([part('weekly', '2026-12-18'), part('daily', '2026-12-14')], 'Weekly')).toBe('Switched to weekly on Fri');
+      expect(budgetSwitchTitle([part('weekly', '2026-12-18'), part('daily', '2026-12-01')], 'Monthly')).toBe('Switched to weekly on 18 Dec');
+      expect(budgetSwitchTitle([part('none', '2026-12-18'), part('daily', '2026-12-14')], 'Weekly')).toBe('Budget turned off on Fri');
     });
   });
 

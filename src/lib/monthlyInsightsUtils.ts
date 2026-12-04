@@ -157,6 +157,8 @@ export interface MonthlyTakeawayParams {
   cadence?: BudgetCadence;
   savedWeeksCount?: number;
   savedMonthsCount?: number;
+  /** The running budget is shorter than the month: only today / this week is judged and left (INS-001 point 6). */
+  openBudgetSpan?: 'today' | 'week';
 }
 
 export interface SmartMonthlyTakeawayResult {
@@ -187,6 +189,7 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
     cadence,
     savedWeeksCount,
     savedMonthsCount,
+    openBudgetSpan,
   } = params;
 
   // 1. Zero Spend
@@ -200,8 +203,9 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
 
   // 2. Over Budget
   if (isBudgetMode && isOverBudget) {
+    const when = openBudgetSpan === 'today' ? 'today' : openBudgetSpan === 'week' ? 'this week' : 'this month';
     return {
-      text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} this month.`,
+      text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} ${when}.`,
       status: 'coral',
     };
   }
@@ -244,6 +248,12 @@ export function computeSmartMonthlyTakeaway(params: MonthlyTakeawayParams): Smar
 
   // 5. In-progress Safe Pace
   if (isBudgetMode && isCurrentMonth && safeDailyPace > 0 && !isOverBudget) {
+    if (openBudgetSpan) {
+      return {
+        text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}${openBudgetSpan === 'today' ? ' left to spend today' : '/day left to spend until Sunday'}.`,
+        status: 'mint',
+      };
+    }
     const dayStr = remainingDays === 1 ? 'day' : 'days';
     return {
       text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}/day safe pace, ${remainingDays} ${dayStr} left.`,

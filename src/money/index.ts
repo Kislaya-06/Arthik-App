@@ -8,6 +8,8 @@ export * from './ledger';
 export * from './inflow';
 export * from './gullakSaved';
 export * from './budgetAllowance';
+export * from './budgetGiven';
+export * from './openBudget';
 export * from './budgetStatus';
 export * from './budgetParts';
 export * from './overspendFunding';

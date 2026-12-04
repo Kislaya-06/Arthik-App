@@ -124,9 +124,8 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
     [expenses, categories, start, end, summary.total]
   );
 
-  // Budget and Gullak follow today's mode (GUL-002); each past day is still priced from history (INS-004).
+  // Each past day is priced from history, whatever the mode is today (INS-004).
   const budget = useMemo(() => {
-    if (!isBudgetModeEnabled) return 0;
     const history = buildAllowanceHistory({
       planChanges, dailyRecords, isBudgetModeEnabled, isAutoRenew, allowancePauses,
       budgetCadence, dailyBudgetAmount, weeklyBudgetAmount, monthlyBudgetAmount,
@@ -139,7 +138,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
   const extras = useMemo<InsightsExtras>(() => {
     const range = { start, end };
     const hasSpending = summary.total > 0;
-    const gullakSources = isBudgetModeEnabled
+    const gullakSources = isBudgetModeEnabled || budget > 0
       ? computeGullakSources(
           computeMonthlyGullakSavings(dailyRecords, gullakDeposits, { start: parseISO(start), end: parseISO(end) }, budgetPeriods).autoSaved,
           gullakDeposits,
@@ -161,7 +160,7 @@ export const DateRangeScreen: React.FC<Props> = ({ navigation }) => {
       others: { split: computeSplitSummary(expenses, range, todayKey), gullakSources, bestWorst: null },
       yearStory: null,
     };
-  }, [expenses, start, end, summary.total, isBudgetModeEnabled, dailyRecords, gullakDeposits, budgetPeriods, waterfall, todayKey, historyStart]);
+  }, [expenses, start, end, summary.total, isBudgetModeEnabled, budget, dailyRecords, gullakDeposits, budgetPeriods, waterfall, todayKey, historyStart]);
 
   // The picker resets its choice when `value` changes, so it must stay the same object while it is open.
   const pickerValue = useMemo(() => parseISO(picking === 'to' ? end : start), [picking, start, end]);

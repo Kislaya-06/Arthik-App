@@ -177,7 +177,7 @@ export function computeWeeklyShareOfMonthlyBudget(
 }
 
 /**
- * Aggregates Gullak savings for the week: finalized daily budget rollovers + finalized weekly periods + manual deposits.
+ * Aggregates Gullak savings for the week: finalized daily budget rollovers + finalized weekly / monthly budgets that ended in it + manual deposits.
  * Seamlessly handles cadence switches (Daily + Weekly slices) without double counting.
  */
 export function computeWeeklyGullakSavings(
@@ -200,6 +200,7 @@ export function computeWeeklyGullakSavings(
   let autoSaved = 0;
   let savedDaysCount = 0;
   let savedWeeksCount = 0;
+  let savedMonthsCount = 0;
 
   // 1. Finalized daily records
   Object.values(dailyRecords || {}).forEach((r) => {
@@ -213,7 +214,7 @@ export function computeWeeklyGullakSavings(
     }
   });
 
-  // 2. Finalized budget periods (Weekly cadence)
+  // 2. Finalized budgets, in the week they ended (INS-002)
   const periodsList = Array.isArray(budgetPeriods)
     ? budgetPeriods
     : Object.values(budgetPeriods || {});
@@ -231,6 +232,11 @@ export function computeWeeklyGullakSavings(
           savedDaysCount += 7;
         }
       }
+    }
+    // A month of days is no "saved days" of one week: only its money and its own count.
+    if (p.cadence === 'monthly' && p.status === 'saved' && (p.amountSaved || 0) > 0 && isDateInBounds(periodSavedDateKey(p), startStr, endStr)) {
+      autoSaved += Number(p.amountSaved) || 0;
+      savedMonthsCount++;
     }
   }
 
@@ -251,6 +257,7 @@ export function computeWeeklyGullakSavings(
   if (cadence === 'weekly' && (savedWeeksCount > 0 || savedDaysCount === 0)) {
     pillLabel = `${savedWeeksCount} ${savedWeeksCount === 1 ? 'Saved Week' : 'Saved Weeks'}`;
   }
+  if (savedMonthsCount > 0 && savedDaysCount === 0) pillLabel = '1 Saved Month';
 
   return {
     totalSaved,
@@ -290,6 +297,8 @@ export interface TakeawayEngineParams {
   savedWeeksCount?: number;
   monthlyBudgetShare?: WeeklyMonthlyBudgetShare | null;
   monthlyBudgetAmount?: number;
+  /** 'today' = the running budget is a daily one: only today is judged and left (INS-001 point 6). */
+  openBudgetSpan?: 'today' | 'week';
 }
 
 /**
@@ -313,6 +322,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
     cadence,
     savedWeeksCount,
     monthlyBudgetShare,
+    openBudgetSpan,
   } = params;
 
   // 1. Zero Spend
@@ -343,6 +353,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
 
   // 2. Over-budget
   if (isBudgetMode && isOverBudget) {
+    if (openBudgetSpan === 'today') return { text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} today.`, status: 'coral' };
     const peakText = peakDayName ? ` ${peakDayName} had the highest outflow.` : '';
     return {
       text: `Over budget by ₹${formatAmountWithCommas(String(overAmount))} this week.${peakText}`,
@@ -382,7 +393,7 @@ export function computeSmartWeeklyTakeaway(params: TakeawayEngineParams): SmartT
   // 5. In-progress Safe Pace
   if (isBudgetMode && isCurrentWeek && safeDailyPace > 0) {
     return {
-      text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}/day left to spend until Sunday.`,
+      text: `On track: ₹${formatAmountWithCommas(String(safeDailyPace))}${openBudgetSpan === 'today' ? ' left to spend today' : '/day left to spend until Sunday'}.`,
       status: 'mint',
     };
   }

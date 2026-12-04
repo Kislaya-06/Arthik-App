@@ -1,4 +1,6 @@
 import { periodSavedDateKey } from '../../money/gullakSaved';
+import { computeCadenceStreak, StreakUnit } from '../periods/streak';
+import type { BudgetCadence, BudgetPeriodStatus } from '../../types';
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 
@@ -15,7 +17,9 @@ export interface YearlyGullakMetrics {
   annualRolloverSavings: number;
   annualDirectDeposits: number;
   bestSavingsMonth: { month: string; amount: number };
+  /** Best row of saved budgets of one kind, counted in `bestStreakUnit`. */
   bestStreakInYear: number;
+  bestStreakUnit: 'day' | 'week' | 'month';
   savedDaysCount: number;
   milestone: GullakMilestoneProgress;
 }
@@ -39,7 +43,9 @@ export function computeYearlyGullakMilestones(
   dailyRecords: Array<{ date: string; saved: number; status: string }>,
   gullakDeposits: Array<{ date: string; amount: number }>,
   allTimeGullakSavings: number,
-  budgetPeriods?: Array<{ activeEnd: string; amountSaved: number; status: string }>
+  budgetPeriods?: Array<{ activeEnd: string; amountSaved: number; status: string; cadence?: BudgetCadence }>,
+  /** The kind of budget of the year's last day (today in the running year): its streak is the one shown. */
+  cadence: BudgetCadence = 'daily'
 ): YearlyGullakMetrics {
   const startStr = format(yearStart, 'yyyy-MM-dd');
   const endStr = format(yearEnd, 'yyyy-MM-dd');
@@ -51,22 +57,14 @@ export function computeYearlyGullakMilestones(
     .filter((r) => r.date >= startStr && r.date <= endStr)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  let currentStreak = 0;
-  let bestStreakInYear = 0;
   let savedDaysCount = 0;
 
   for (const r of sortedRecords) {
     if (r.status === 'saved' && r.saved > 0) {
       savedDaysCount += 1;
       rolloverSum += r.saved;
-      currentStreak += 1;
-      if (currentStreak > bestStreakInYear) {
-        bestStreakInYear = currentStreak;
-      }
       const m = format(parseISO(r.date), 'MMMM');
       monthSavings[m] = (monthSavings[m] || 0) + r.saved;
-    } else {
-      currentStreak = 0;
     }
   }
 
@@ -81,6 +79,15 @@ export function computeYearlyGullakMilestones(
       }
     }
   }
+
+  // Same streak rules as Savings. No streak of this kind yet: the best of another kind that has one.
+  const units: StreakUnit[] = [
+    ...sortedRecords.map((r) => ({ cadence: 'daily' as const, status: r.status as BudgetPeriodStatus, key: r.date, date: r.date, amountSaved: r.saved })),
+    ...(budgetPeriods ?? []).filter((p) => p.cadence && periodSavedDateKey(p) >= startStr && periodSavedDateKey(p) <= endStr)
+      .map((p) => ({ cadence: p.cadence!, status: p.status as BudgetPeriodStatus, key: p.activeEnd, date: periodSavedDateKey(p), amountSaved: p.amountSaved })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const { bestByCadence } = computeCadenceStreak(units, cadence);
+  const streakCadence = ([cadence, 'daily', 'weekly', 'monthly'] as const).find((c) => bestByCadence[c] > 0) ?? cadence;
 
   let depositsSum = 0;
   for (const d of gullakDeposits) {
@@ -141,7 +148,8 @@ export function computeYearlyGullakMilestones(
     annualRolloverSavings: rolloverSum,
     annualDirectDeposits: depositsSum,
     bestSavingsMonth: { month: bestMonth, amount: bestMonthAmount },
-    bestStreakInYear,
+    bestStreakInYear: bestByCadence[streakCadence],
+    bestStreakUnit: ({ daily: 'day', weekly: 'week', monthly: 'month' } as const)[streakCadence],
     savedDaysCount,
     milestone: {
       currentTierName,

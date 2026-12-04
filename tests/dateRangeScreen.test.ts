@@ -191,9 +191,15 @@ describe('INS-012 page: the numbers', () => {
     expect(page.tiles().budget.value).toBe('₹200');
   });
 
-  it('Pure Mode hides budget and Gullak, everything else stays', () => {
+  it('INS-004: days that had a budget keep it in Pure Mode', () => {
     h.expense.expenses = [row('a', '2026-12-08', 300)];
-    h.budget.isBudgetModeEnabled = false;
+    Object.assign(h.budget, { isBudgetModeEnabled: false, isAutoRenew: false, planChanges: [...plans('daily', 100), { ...plans('daily', 100, false)[0], id: 'off', effectiveFrom: '2026-12-15' }] });
+    expect(pickWeek().tiles().budget.value).toBe('₹700');
+  });
+
+  it('Pure Mode days have no budget and no Gullak, everything else stays', () => {
+    h.expense.expenses = [row('a', '2026-12-08', 300)];
+    Object.assign(h.budget, { isBudgetModeEnabled: false, isAutoRenew: false, planChanges: plans('daily', 100, false), dailyRecords: {} });
     const page = pickWeek();
     expect(page.total()).toBe(300);
     expect(page.tiles().budget).toBeUndefined();

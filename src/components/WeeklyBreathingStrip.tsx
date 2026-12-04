@@ -2,11 +2,10 @@ import React from 'react';
 import { useTheme } from '../store/themeStore';
 import { formatCurrency, formatAmountWithCommas } from '../lib/formatters';
 import { SmartTakeawayResult, WeeklyMonthlyBudgetShare } from '../lib/weeklyInsightsUtils';
-import type { BudgetCadence } from '../types';
 import { budgetPaceNote } from '../lib/insightsCommon';
-import { BreathingStripShell } from './BreathingStripShell';
+import { BreathingStripShell, SecondTileProps, secondTile } from './BreathingStripShell';
 
-export interface WeeklyBreathingStripProps {
+export interface WeeklyBreathingStripProps extends SecondTileProps {
   takeaway: SmartTakeawayResult;
   isBudgetMode: boolean;
   safeDailyPace: number;
@@ -18,11 +17,11 @@ export interface WeeklyBreathingStripProps {
   /** Rupees over the budget while budget + income still covers the spending (INS-001). */
   overWithinIncome?: number;
   isOverBudget?: boolean;
+  /** The budget open now is shorter than the tab (INS-001 point 6). */
+  openBudgetSpan?: 'today' | 'week';
   weeklyDailyBurnPace?: number;
-  onPressSavings?: () => void;
   /** Second row of tiles. */
   children?: React.ReactNode;
-  budgetCadence?: BudgetCadence;
   savedPillLabel?: string;
   monthlyBudgetShare?: WeeklyMonthlyBudgetShare | null;
 }
@@ -38,14 +37,14 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
   savedDaysCount,
   overWithinIncome = 0,
   isOverBudget = false,
+  openBudgetSpan,
   weeklyDailyBurnPace = 0,
-  onPressSavings,
   children,
-  budgetCadence,
   savedPillLabel,
   monthlyBudgetShare,
+  ...second
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const leftSubtext = isBudgetMode
     ? budgetPaceNote({
@@ -53,50 +52,12 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
         isOver: isOverBudget,
         isOverWithinIncome: overWithinIncome > 0,
         safeDailyPace,
+        openBudgetSpan,
       })
     : `Across ${transactionCount} logged ${transactionCount === 1 ? 'transaction' : 'transactions'}`;
 
-  const isMonthlyCadence = isBudgetMode && budgetCadence === 'monthly';
   const showSafePace = isBudgetMode && isCurrentWeek;
-
-  const rightTileConfig =
-    isMonthlyCadence && monthlyBudgetShare
-      ? {
-        label: 'Month budget share',
-        value: `${monthlyBudgetShare.percentage}%`,
-        valueColor:
-          monthlyBudgetShare.status !== 'on_track'
-            ? isDark
-              ? colors.peachCoral
-              : '#E05638'
-            : colors.textPrimary,
-        pillText: monthlyBudgetShare.pillText,
-        pillIcon: monthlyBudgetShare.pillIcon,
-        pillVariant: monthlyBudgetShare.status === 'on_track' ? ('mint' as const) : ('neutral' as const),
-        subtext: monthlyBudgetShare.subtext,
-        onPress: onPressSavings,
-        accessibilityLabel: `Monthly budget share: ${monthlyBudgetShare.percentage}%. ${monthlyBudgetShare.subtext}.`,
-      }
-      : {
-        label: 'Added to Gullak',
-        value:
-          totalWeekSavings > 0
-            ? `+${formatCurrency(totalWeekSavings)}`
-            : formatCurrency(0),
-        valueColor:
-          totalWeekSavings > 0
-            ? colors.inkGullak
-            : colors.textPrimary,
-        pillText:
-          savedPillLabel ||
-          `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
-        pillVariant: 'neutral' as const,
-        onPress: onPressSavings,
-        accessibilityLabel: `Gullak this week: ${totalWeekSavings > 0
-            ? `+${formatCurrency(totalWeekSavings)}`
-            : formatCurrency(0)
-          } across ${savedPillLabel || `${savedDaysCount} saved days`}. Tap to open Savings.`,
-      };
+  const isShareHigh = !!monthlyBudgetShare && monthlyBudgetShare.status !== 'on_track';
 
   return (
     <BreathingStripShell
@@ -112,7 +73,23 @@ export const WeeklyBreathingStrip: React.FC<WeeklyBreathingStripProps> = ({
           ? `${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} left. ${leftSubtext}.`
           : `Average daily burn: ${formatCurrency(weeklyDailyBurnPace)} per day across ${transactionCount} transactions.${isBudgetMode ? ` ${leftSubtext}.` : ''}`,
       }}
-      rightTile={rightTileConfig}
+      rightTile={secondTile(second, {
+        label: 'Added to Gullak',
+        saved: totalWeekSavings,
+        note: savedPillLabel || `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`,
+        period: 'week',
+      }, colors)}
+      wideTile={isBudgetMode && monthlyBudgetShare ? {
+        label: 'Month budget share',
+        value: `${monthlyBudgetShare.percentage}%`,
+        valueColor: isShareHigh ? colors.coralText : colors.textPrimary,
+        shareRing: { share: monthlyBudgetShare.percentage / 100, color: isShareHigh ? colors.coralText : colors.mintText },
+        pillText: monthlyBudgetShare.pillText,
+        pillIcon: monthlyBudgetShare.pillIcon,
+        pillVariant: isShareHigh ? 'neutral' : 'mint',
+        subtext: monthlyBudgetShare.subtext,
+        accessibilityLabel: `Month budget share: ${monthlyBudgetShare.percentage}%. ${monthlyBudgetShare.pillText}. ${monthlyBudgetShare.subtext}.`,
+      } : null}
     >
       {children}
     </BreathingStripShell>

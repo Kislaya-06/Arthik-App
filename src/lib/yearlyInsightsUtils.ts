@@ -30,9 +30,11 @@ import { sumSpendingBetweenDateKeys, sumKindBetweenDateKeys, sumTotalsBetweenDat
 import { externalDepositsBetween } from '../money/inflow';
 import { addDaysToDateKey, isDateKeyWithin } from '../money/dateKeys';
 import {
-  budgetAllowedForActiveDays, allowanceForActiveDays,
+  budgetAllowedForActiveDays,
   dayAllowanceFromHistory, AllowanceHistory,
 } from '../money/budgetAllowance';
+import { budgetGivenBetween } from '../money/budgetGiven';
+import { budgetPartsOfRange } from '../money/budgetParts';
 import { round2, formatCurrency } from './formatters';
 import { ExpenseLike, toDateStr, toDateObj, isDateInBounds, UNCATEGORISED_NAME } from './insightsCommon';
 import type { DailyRecord, GullakDeposit } from '../store/dailyBudgetStore';
@@ -226,8 +228,8 @@ export function computeYearlyInflow(
   referenceDate: Date | number | string = new Date(),
   userCreatedAt?: string | null,
   /**
-   * When given, budget days are read from the plan history, whatever the mode is today (INS-006): Pure Mode /
-   * paused days add nothing, and past Budget Mode days stay real money even after a switch to Pure Mode.
+   * When given, budgets are read from the plan history, each on the day it was given, whatever the mode is today
+   * (INS-006): Pure Mode / paused days add nothing, and past budgets stay real money after a switch to Pure Mode.
    */
   history?: AllowanceHistory
 ): number {
@@ -244,7 +246,7 @@ export function computeYearlyInflow(
     const joinedKey = userCreatedAt ? toDateStr(userCreatedAt) : null;
     totalInflow += Math.round(
       history
-        ? allowanceForActiveDays(history, startStr, endStr, joinedKey)
+        ? budgetGivenBetween(history, startStr, endStr, joinedKey)
         : budgetAllowedForActiveDays(budgetConfig!, startStr, endStr, { userJoinedDateKey: joinedKey, todayDateKey: todayStr })
     );
   }
@@ -377,7 +379,7 @@ export function compute12MonthCashFlow(
   budgetConfig?: YearlyBudgetConfig,
   userCreatedAt?: string | null,
   referenceDate: Date | number | string = new Date(),
-  /** When given, budget days come from the plan history, whatever the mode is today (INS-004 / INS-006). */
+  /** When given, budgets come from the plan history, each on the day it was given, whatever the mode is today (INS-006). */
   history?: AllowanceHistory
 ): YearlyCashFlowData {
   const refDate = toDateObj(referenceDate);
@@ -414,7 +416,7 @@ export function compute12MonthCashFlow(
       const joinedKey = userCreatedAt ? toDateStr(userCreatedAt) : null;
       let monthBudget = 0;
       if (history) {
-        monthBudget = allowanceForActiveDays(history, mStartStr, mEndStr, joinedKey);
+        monthBudget = budgetGivenBetween(history, mStartStr, mEndStr, joinedKey);
       } else if (budgetConfig?.isBudgetMode) {
         // One rule for every screen (BUD-009): only days after the user joined and up to today get allowance.
         monthBudget = budgetAllowedForActiveDays(budgetConfig, mStartStr, mEndStr, {
@@ -509,7 +511,8 @@ export interface AnnualBudgetDisciplineResult {
 /**
  * Computes Annual Budget Discipline:
  * Strictly evaluates past COMPLETED months in the year to prevent unearned victories.
- * Omitted if user has 0 completed months or in Pure Mode.
+ * With `history` the mode of today does not matter (INS-006): the months that had a budget stay judged in Pure Mode.
+ * A month with a budget switch is kept when none of its budgets was over, like its Monthly tab (INS-004 point 6).
  */
 export function computeAnnualBudgetDiscipline(
   expenses: ExpenseLike[],
@@ -519,9 +522,11 @@ export function computeAnnualBudgetDiscipline(
   userCreatedAt?: string | null,
   referenceDate: Date | number | string = new Date(),
   /** When given, each month is judged on the days that really had a budget (INS-006). */
-  history?: AllowanceHistory
+  history?: AllowanceHistory,
+  /** The waterfall's pools: their budget includes money returned from Gullak after Pure Mode. */
+  funded?: Record<string, { budget: number }>
 ): AnnualBudgetDisciplineResult {
-  if (!budgetConfig?.isBudgetMode) {
+  if (!history && !budgetConfig?.isBudgetMode) {
     return { canDisplay: false, keptMonths: 0, totalCompletedMonths: 0, consistencyRatio: 0, disciplineText: '' };
   }
 
@@ -573,22 +578,29 @@ export function computeAnnualBudgetDiscipline(
     const effectiveBudget = Math.round(
       history
         ? historyBudget
-        : budgetAllowedForActiveDays(budgetConfig, mStartStr, mEndStr, { userJoinedDateKey: userCreatedStr || null })
+        : budgetAllowedForActiveDays(budgetConfig!, mStartStr, mEndStr, { userJoinedDateKey: userCreatedStr || null })
     );
 
     let monthSpend = 0;
+    const spentByDate: Record<string, number> = {};
     for (const exp of expenses) {
       if (!exp.expense_date) continue;
       const cleanDate = toDateStr(exp.expense_date);
       if (isDateInBounds(cleanDate, mStartStr, mEndStr) && (!history || budgetDays.has(cleanDate))) {
         if (isCountedExpense(exp)) {
           monthSpend += exp.amount;
+          spentByDate[cleanDate] = (spentByDate[cleanDate] || 0) + exp.amount;
         }
       }
     }
 
+    const parts = history
+      ? budgetPartsOfRange(history, userCreatedStr > mStartStr ? userCreatedStr : mStartStr, mEndStr, spentByDate, funded)
+      : [];
+    const isKept = parts.length > 1 ? parts.every((p) => p.over === 0) : round2(monthSpend) <= effectiveBudget;
+
     totalCompletedMonths++;
-    if (round2(monthSpend) <= effectiveBudget) {
+    if (isKept) {
       keptMonths++;
     }
   }

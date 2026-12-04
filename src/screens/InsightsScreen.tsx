@@ -40,7 +40,7 @@ import { useInsightsExtras } from './insights/useInsightsExtras';
 import { TourTarget } from '../components/tour/TourTarget';
 import { InsightsExtraSections } from './insights/InsightsExtraSections';
 import { categoryChangeTile, weekRhythmTile, yearGullakTiles } from './insights/highlightTiles';
-import { BudgetPartsCard } from './insights/BudgetPartsCard';
+import { BudgetPartsCard, budgetSwitchTitle } from './insights/BudgetPartsCard';
 import { SpendCalendarCard } from './insights/SpendCalendarCard';
 import { CategoryBreakdownCard } from './insights/CategoryBreakdownCard';
 import { YearStoryBanner, YearStoryModal } from './insights/YearStory';
@@ -183,10 +183,13 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     monthlyBudgetHealth,
     overWithinIncome,
     hasBudget,
+    fullPeriodBudget,
     activeBudgetPool,
+    openBudgetSpan,
     budgetParts,
-    isMixedPeriod,
-    activeCadence,
+    showsGullak,
+    moneyIn,
+    moneyInNote,
     safeDailyPace,
     monthlySafeDailyPace,
     weeklyGullak,
@@ -212,7 +215,6 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     yearlyCapitalOutlier,
     yearlyCategoryTrajectory,
     yearTransactionCount,
-    gullakDepositsInYearCount,
     hasPrevData,
     allowanceHistory,
     spentTotalsByDate,
@@ -242,8 +244,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     period,
     offset,
     currentInterval,
-    // The estimate is for the whole week / month: after a switch there is no one budget to compare it with (INS-007).
-    budgetPool: activeBudgetPool && !isMixedPeriod ? activeBudgetPool.totalPool : null,
+    budgetPool: fullPeriodBudget,
+    showsGullak,
     allowanceHistory,
     yearlyInflow,
     yearlyGullakAdded: yearlyGullakMetrics?.totalSavedInYear ?? 0,
@@ -311,7 +313,9 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
   const heroPool = activeBudgetPool && activeBudgetPool.baseBudget > 0 ? activeBudgetPool : null;
   const usedPercent = heroPool ? Math.round((heroPool.spent / heroPool.totalPool) * 100) : 0;
 
-  const openSavings = () => navigation.navigate('Savings');
+  // Pure Mode has no Savings page (GUL-002), so nothing there opens it.
+  const openSavings = isBudgetModeEnabled ? () => navigation.navigate('Savings') : undefined;
+  const secondTileProps = { showsGullak, moneyIn, moneyInNote, onPressSavings: openSavings };
   const largest = period === 'Weekly' ? largestOutflow : period === 'Monthly' ? monthlyLargestOutflow : yearlyCapitalOutlier;
   const largestDay = largest ? parseISO(largest.expense.expense_date.split('T')[0]) : null;
   const largestName = largest ? largest.expense.note || largest.categoryName : '';
@@ -375,8 +379,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         yearlyCategoryTrajectory, { versus: '1st half', period: 'year' }, { colors, isDark }, openWholeCategory
       ));
     }
-    if (yearlyGullakMetrics && (yearlyGullakMetrics.totalSavedInYear > 0 || gullakDepositsInYearCount > 0)) {
-      highlights.push(...yearGullakTiles(yearlyGullakMetrics, gullakDepositsInYearCount, isBudgetModeEnabled, openSavings));
+    if (showsGullak && yearlyGullakMetrics && yearlyGullakMetrics.totalSavedInYear > 0) {
+      highlights.push(...yearGullakTiles(yearlyGullakMetrics, openSavings));
     }
   }
 
@@ -467,7 +471,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             {/* How it compares on the left, the daily average on the right (not when the tile below shows the same average) */}
             <View style={styles.heroLineRow}>
               <Text style={[styles.heroLineText, { color: colors.forestGreen }]}>{heroTrend.trendLabel}</Text>
-              {period === 'Monthly' && isBudgetModeEnabled && offset === 0 && monthlyDailyBurnPace > 0 && (
+              {period === 'Monthly' && hasBudget && offset === 0 && monthlyDailyBurnPace > 0 && (
                 <Text style={[styles.heroLineText, { color: colors.forestGreen }]}>
                   {`₹${formatAmountWithCommas(String(monthlyDailyBurnPace))}/day`}
                 </Text>
@@ -503,8 +507,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         </GestureDetector>
         </TourTarget>
 
-        {budgetParts.length > 1 && (
-          <BudgetPartsCard title={period === 'Weekly' ? 'Budgets in this week' : 'Budgets in this month'} parts={budgetParts} />
+        {period !== 'Yearly' && budgetParts.length > 1 && (
+          <BudgetPartsCard title={budgetSwitchTitle(budgetParts, period)} parts={budgetParts} />
         )}
 
         {period === 'Yearly' && extras.yearStory && (
@@ -525,11 +529,11 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             savedDaysCount={weeklyGullak.savedDaysCount}
             overWithinIncome={overWithinIncome}
             isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : budgetHealth.isOverBudget}
+            openBudgetSpan={openBudgetSpan}
             weeklyDailyBurnPace={dailyAverage}
-            budgetCadence={activeCadence}
             savedPillLabel={weeklyGullak.pillLabel}
             monthlyBudgetShare={weeklyMonthlyBudgetShare}
-            onPressSavings={openSavings}
+            {...secondTileProps}
           >
             {extraTiles}
           </WeeklyBreathingStrip>
@@ -550,8 +554,9 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             savedPillLabel={monthlyGullakSavings.pillLabel}
             overWithinIncome={overWithinIncome}
             isOverBudget={activeBudgetPool ? activeBudgetPool.isOver : monthlyBudgetHealth.isOverBudget}
+            openBudgetSpan={openBudgetSpan}
             monthlyDailyBurnPace={monthlyDailyBurnPace}
-            onPressSavings={openSavings}
+            {...secondTileProps}
           >
             {extraTiles}
           </MonthlyBreathingStrip>
@@ -570,8 +575,8 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
             savedDaysCount={yearlyGullakMetrics?.savedDaysCount || 0}
             isCurrentYear={offset === 0}
             transactionCount={yearTransactionCount}
-            isBudgetMode={isBudgetModeEnabled}
-            onPressSavings={openSavings}
+            isBudgetMode={showsGullak}
+            {...secondTileProps}
           >
             {extraTiles}
           </YearlyBreathingStrip>

@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-12-04-ledger-person';
+export const TOUR_ID = '2026-12-04-insights-one-story';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -35,14 +35,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: 'insights.hero',
     tab: 'Insights',
-    title: 'The card fills as you spend',
-    body: 'With a budget set, the card fills up as you spend. More colour means less left. The arrows open earlier weeks and months.',
+    title: 'See what you can spend now',
+    body: 'The card fills as you spend the budget that is open now. The arrows open earlier weeks and months, each with the budget it had.',
   },
   {
     target: 'insights.tiles',
     tab: 'Insights',
     title: 'Key numbers at a glance',
-    body: 'One number per tile. Tap a tile with an arrow to open it. The Monthly tab also has a colour calendar of your costliest days.',
+    body: 'Each tile keeps its place: your days, then Gullak or money in. Tap one with an arrow to open it. Monthly also has a colour calendar of your costliest days.',
   },
   {
     target: 'insights.category',

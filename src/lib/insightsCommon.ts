@@ -34,7 +34,13 @@ export function budgetPaceNote(p: {
   /** Over the budget, but within budget + income. */
   isOverWithinIncome: boolean;
   safeDailyPace: number;
+  /** The budget open now is shorter than the tab (INS-001 point 6). */
+  openBudgetSpan?: 'today' | 'week';
 }): string {
+  if (p.openBudgetSpan === 'today') {
+    if (p.isOver) return 'Over budget today';
+    return p.safeDailyPace > 0 ? `${formatCurrency(p.safeDailyPace)} is safe today` : 'Budget used up today';
+  }
   if (p.isOver) return p.isCurrentPeriod ? 'Over budget, spend with care' : 'Over budget';
   if (p.isOverWithinIncome) return 'Over budget, within income';
   if (!p.isCurrentPeriod) return 'Within budget';

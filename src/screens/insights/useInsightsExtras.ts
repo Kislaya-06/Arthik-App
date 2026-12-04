@@ -29,6 +29,8 @@ interface Params {
   budgetPool: number | null;
   allowanceHistory: AllowanceHistory;
   yearlyInflow: number;
+  /** The shown period has its own Gullak story (a running one: Budget Mode now). */
+  showsGullak: boolean;
   /** Money added to Gullak in the viewed year (Yearly tab). */
   yearlyGullakAdded: number;
   /** Changes when the day changes, so "today" stays right. */
@@ -78,7 +80,7 @@ export function useInsightsExtras(p: Params) {
   const getTotalAccountRemaining = useDailyBudgetStore((s) => s.getTotalAccountRemaining);
   const userCreatedAt = useAuthStore((s) => s.user?.created_at);
 
-  const { period, offset, currentInterval, budgetPool, allowanceHistory, yearlyInflow, yearlyGullakAdded, focusTime } = p;
+  const { period, offset, currentInterval, budgetPool, showsGullak, allowanceHistory, yearlyInflow, yearlyGullakAdded, focusTime } = p;
   const todayKey = toDateKey(new Date(focusTime));
   const userCreatedKey = userCreatedAt ? toDateKey(new Date(userCreatedAt)) : null;
   const range = useMemo(() => rangeOf(currentInterval), [currentInterval]);
@@ -137,7 +139,7 @@ export function useInsightsExtras(p: Params) {
   const others = useMemo(() => {
     if (period === 'Weekly') return { split: null, gullakSources: null, bestWorst: null };
     const split = computeSplitSummary(expenses, range, todayKey);
-    const gullakSources = isBudgetModeEnabled
+    const gullakSources = showsGullak
       ? computeGullakSources(gullakInBetween(range.start, range.end).autoSaved, gullakDeposits, gullakDrawnBetween(range.start, range.end), range)
       : null;
     const bestWorst =
@@ -145,7 +147,7 @@ export function useInsightsExtras(p: Params) {
         ? computeBestWorstMonth(expenses, gullakDeposits, allowanceHistory, currentInterval.start.getFullYear(), todayKey, userCreatedKey)
         : null;
     return { split, gullakSources, bestWorst };
-  }, [period, range, todayKey, expenses, isBudgetModeEnabled, gullakDeposits, waterfall, dailyRecords, budgetPeriods, allowanceHistory, currentInterval, userCreatedKey]);
+  }, [period, range, todayKey, expenses, showsGullak, gullakDeposits, waterfall, dailyRecords, budgetPeriods, allowanceHistory, currentInterval, userCreatedKey]);
 
   const yearStory = useMemo(() => {
     if (period !== 'Yearly') return null;
@@ -156,9 +158,9 @@ export function useInsightsExtras(p: Params) {
       userCreatedKey,
       inflow: yearlyInflow,
       bestWorst: others.bestWorst,
-      gullakAdded: isBudgetModeEnabled ? yearlyGullakAdded : null,
+      gullakAdded: showsGullak ? yearlyGullakAdded : null,
     });
-  }, [period, currentInterval, expenses, todayKey, userCreatedKey, yearlyInflow, others.bestWorst, isBudgetModeEnabled, yearlyGullakAdded]);
+  }, [period, currentInterval, expenses, todayKey, userCreatedKey, yearlyInflow, others.bestWorst, showsGullak, yearlyGullakAdded]);
 
   return { heading, habits, others, yearStory };
 }
