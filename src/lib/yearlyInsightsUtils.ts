@@ -30,7 +30,7 @@ import { sumSpendingBetweenDateKeys, sumKindBetweenDateKeys, sumTotalsBetweenDat
 import { externalDepositsBetween } from '../money/inflow';
 import { addDaysToDateKey, isDateKeyWithin } from '../money/dateKeys';
 import {
-  budgetAllowedBetweenDates, budgetAllowedForActiveDays, allowanceForActiveDays, allowanceFromHistory,
+  budgetAllowedForActiveDays, allowanceForActiveDays,
   dayAllowanceFromHistory, AllowanceHistory,
 } from '../money/budgetAllowance';
 import { round2, formatCurrency } from './formatters';
@@ -240,21 +240,12 @@ export function computeYearlyInflow(
   let totalInflow = 0;
 
   if (history || budgetConfig?.isBudgetMode) {
-    const isPastYear = endStr < todayStr;
-    const activeDays = computeActiveDaysInYear(
-      yearInterval.start,
-      refDate,
-      userCreatedAt,
-      isPastYear
-    );
-
-    // One rule for every screen (BUD-009): the active days end today (or at year end for a past year).
-    const lastActiveDateKey = isPastYear || endStr < todayStr ? endStr : todayStr;
-    const firstActiveDateKey = addDaysToDateKey(lastActiveDateKey, -(activeDays - 1));
+    // The same days as the 12-month chart (BUD-009): from sign-up up to today, so a year before sign-up is worth 0.
+    const joinedKey = userCreatedAt ? toDateStr(userCreatedAt) : null;
     totalInflow += Math.round(
       history
-        ? allowanceFromHistory(history, firstActiveDateKey, lastActiveDateKey)
-        : budgetAllowedBetweenDates(budgetConfig!, firstActiveDateKey, lastActiveDateKey)
+        ? allowanceForActiveDays(history, startStr, endStr, joinedKey)
+        : budgetAllowedForActiveDays(budgetConfig!, startStr, endStr, { userJoinedDateKey: joinedKey, todayDateKey: todayStr })
     );
   }
 
@@ -295,7 +286,7 @@ export function computeAnnualSavingsRate(
 
 export interface SmartYearlyTakeawayResult {
   text: string;
-  status: 'green' | 'coral';
+  status: 'green' | 'coral' | 'neutral';
 }
 
 export function computeSmartYearlyTakeaway(
@@ -306,6 +297,10 @@ export function computeSmartYearlyTakeaway(
   totalSavedInGullak: number
 ): SmartYearlyTakeawayResult {
   const monthsStr = activeMonthsCount === 1 ? '1 month' : `${activeMonthsCount} months`;
+
+  if (activeMonthsCount === 0 && netCashFlow === 0) {
+    return { text: 'Nothing logged in this year.', status: 'neutral' };
+  }
 
   if (netCashFlow >= 0) {
     if (savingsRate !== null && savingsRate > 0) {
@@ -481,7 +476,9 @@ export function compute12MonthCashFlow(
   if (totalSpent === 0) {
     chartSubtitle = `No expenses logged in ${targetYearStr}`;
   } else if (activeMonthsCount <= 1 && peakMonthName !== 'None') {
-    chartSubtitle = `${peakMonthName} in progress, ${formatCurrency(peakMonthSpent)} spent`;
+    chartSubtitle = isCurrentYear && months[currentMonthIdx].spent === peakMonthSpent
+      ? `${peakMonthName} in progress, ${formatCurrency(peakMonthSpent)} spent`
+      : `All spending was in ${peakMonthName}, ${formatCurrency(peakMonthSpent)}`;
   } else {
     chartSubtitle = `${peakMonthName} had highest outflow, ${formatCurrency(peakMonthSpent)}. ${surplusMonthsCount} of ${activeMonthsCount} months in surplus.`;
   }

@@ -71,19 +71,6 @@ export function computeMonthlyCashFlowData(
     const startStr = format(rangeStart, 'yyyy-MM-dd');
     const endStr = format(rangeEnd, 'yyyy-MM-dd');
 
-    if (cleanUserCreated && endStr < cleanUserCreated) {
-      weeks.push({
-        day: range.label,
-        subLabel: `${range.startDay}–${range.endDay}`,
-        income: 0,
-        spent: 0,
-        dateStr: startStr,
-        startDate: startStr,
-        endDate: endStr,
-      });
-      continue;
-    }
-
     let weekIncome = 0;
     let weekSpent = 0;
 
@@ -104,11 +91,11 @@ export function computeMonthlyCashFlowData(
     roundedBudget += Math.round(weekBudget);
     weekIncome += Math.round(weekBudget);
 
-    // 2. Direct income, spending and 3. external Gullak deposits, from the sign-up date on.
-    const countFromStr = cleanUserCreated && cleanUserCreated > startStr ? cleanUserCreated : startStr;
-    weekIncome += sumKindBetweenDateKeys(ledgerEntries, 'income', countFromStr, endStr);
-    weekSpent += sumKindBetweenDateKeys(ledgerEntries, 'spending', countFromStr, endStr);
-    weekIncome += externalDepositsBetween(gullakDeposits, countFromStr, endStr);
+    // 2. Direct income, spending and 3. external Gullak deposits: all of them, also entries dated before sign-up,
+    // so the chart adds up to the top card (MNY-001). Only the budget starts at sign-up.
+    weekIncome += sumKindBetweenDateKeys(ledgerEntries, 'income', startStr, endStr);
+    weekSpent += sumKindBetweenDateKeys(ledgerEntries, 'spending', startStr, endStr);
+    weekIncome += externalDepositsBetween(gullakDeposits, startStr, endStr);
 
     // Find the first date in [rangeStart..rangeEnd] that has an event (ascending order)
     let firstEventDate: string | null = null;
@@ -117,11 +104,11 @@ export function computeMonthlyCashFlowData(
       const curStr = format(curDay, 'yyyy-MM-dd');
       const hasExp = expenses.some((exp) => {
         const c = exp.expense_date?.split('T')[0]?.trim();
-        return c === curStr && (!cleanUserCreated || c >= cleanUserCreated) && exp.amount > 0;
+        return c === curStr && exp.amount > 0;
       });
       const hasDep = gullakDeposits.some((dep) => {
         const c = dep.date?.split('T')[0]?.trim();
-        return c === curStr && (!cleanUserCreated || c >= cleanUserCreated) && dep.amount > 0;
+        return c === curStr && dep.amount > 0;
       });
 
       if (hasExp || hasDep) {

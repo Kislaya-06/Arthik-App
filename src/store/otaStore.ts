@@ -23,10 +23,12 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'Safer Offline, Right Budgets',
+    title: ota?.title || 'Clearer Ledger, Truer Insights',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Insights tells the truth about old months: no over budget for months without a budget, no budget money from before you joined, and the right days left after the app was open overnight',
+          'The Ledger is easier to read: tap a person to see their expenses and payments in one list, and settle from the button at the bottom',
           'Safer offline and past days: deleted or edited entries no longer come back, a past expense uses the budget of its own day, deleted Gullak deposits stay deleted, and a late bank SMS is not logged twice',
           'Switching your budget is simpler: choose when it starts, how much the first days get, and where the money left goes. Cancel any time before it starts',
           'Changed your budget in the middle of a week or month? Insights now shows each budget on its own, and Home no longer says over budget by mistake',

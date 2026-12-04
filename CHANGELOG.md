@@ -12,6 +12,24 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Changed (Ledger)
+- **A clearer Ledger (OTA)**: one simple row per person with what they owe. Tap a person to open their own page: expenses and payments are in one list by month,
+  with category icons and "Settled", "₹500 left" or "Not paid yet". The settle button is at the bottom. When nobody owes you, the card says
+  "All settled up", not ₹0. No amounts or rules changed (`SPL-002`). The "What's new" tour points to it.
+
+### Fixed (Insights)
+- **No false "Over budget" (OTA)**: a week or month without any budget (Pure Mode, or before you joined) is no longer judged against a budget of ₹0 (`INS-004`).
+- **Right days after a night (OTA)**: when the app stays open and the day or week changes, days left, the safe amount per day and the weekly chart are now right. Insights also
+  refreshes when you come back to it on a new day (`INS-001`).
+- **No budget money from before you joined (OTA)**: an old entry from before sign-up no longer adds budget money to that week, month or year. Sign-up just
+  after midnight counts from your own day. Inflow in Yearly can be lower because of this. Your balance and Gullak do not change (`INS-004`, `INS-006`).
+- **Old weeks and months keep their own budget (OTA)**: after a switch, a week you had on a daily budget is no longer measured with your new monthly budget, and
+  its saved days no longer read "0 Saved Weeks" (`INS-002`).
+- **One answer for a monthly budget (OTA)**: the Weekly tab no longer says "Healthy pace" when the top card says you are over the week's part (`INS-002`).
+- **Cash Flow adds up (OTA)**: the monthly chart also counts entries dated before you joined, like the top card. Only the budget starts on the day you joined (`INS-006`).
+- **Fair "Higher than usual" (OTA)**: for a new user the average leaves out the weeks and months before the first day of your history.
+- **Small words (OTA)**: on Saturday the weekend average counts only Saturday, a finished month or year no longer says "so far" or "in progress", and an empty year says that nothing was logged.
+
 ### Fixed (Offline entries, budgets and Automatic Logging)
 - **Offline changes stay (OTA)**: an entry or category you delete or edit offline no longer comes back after a restart. An edit or delete made
   while the entry is still being saved is kept. Retry on an unsaved edit now really saves it. An entry in a category you made offline keeps that category (`OFL-001`).

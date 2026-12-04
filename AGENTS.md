@@ -102,7 +102,7 @@ src/
 ├── screens/      Splash, Onboarding, Auth, ProfileSetup, Home (+ HomeScreen.styles, home/HomeRecentItems), History (+ HistoryScreen.styles, history/ HistoryRows, HistoryEmptyState, HistoryFilterSheet, HistoryMonthSheet, historyHelpers),
 │                 ExpenseForm (+ ExpenseFormScreen.styles, expenseForm/CategoryChipItem),
 │                 Insights (with insights/ periodUtils, PeriodNavigator, useInsightsData, useInsightsExtras + InsightsExtraSections + InsightBreakdownCard + highlightTiles ("Where you're heading" and "Highlights" tiles), SpendCalendarCard, CategoryBreakdownCard + CategoryPills (also on DateRange, ADR 0027), YearStory + YearStoryVisuals, styles), DateRange (custom date range page, INS-012),
-│                 Savings, ExpenseForm, ExpenseDetail, Ledger (+ ledger/LedgerParts: TallyBar, PersonInitial), CategoryDetail, ManageCategories,
+│                 Savings, ExpenseForm, ExpenseDetail, Ledger (people) + LedgerPerson (one person's timeline, lib/ledgerTimeline.ts) (+ ledger/LedgerParts: TallyBar, PersonInitial), CategoryDetail, ManageCategories,
 │                 AddEditCategory, Notifications, Profile, ResetPassword, GullakDepositDetail, Faq,
 │                 UpdateRequired, autolog/ (Center, Setup, WelcomeBack, Review, Accounts, Info, Intro, Email)
 ├── store/        authStore, categoryStore,

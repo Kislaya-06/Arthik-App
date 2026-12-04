@@ -3,6 +3,7 @@ import {
   View,
   Text,
   ScrollView,
+  AppState,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
@@ -145,6 +146,11 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
   useFocusEffect(
     useCallback(() => {
       loadData(false);
+      // Back in the app on a new day with Insights still open: focus does not fire, so refresh here (like Home).
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active' && format(new Date(), 'yyyy-MM-dd') !== lastDayRef.current) loadData(false);
+      });
+      return () => sub.remove();
     }, [loadData]),
   );
 
@@ -176,6 +182,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
     monthlyRemainingDays,
     monthlyBudgetHealth,
     overWithinIncome,
+    hasBudget,
     activeBudgetPool,
     budgetParts,
     isMixedPeriod,
@@ -509,7 +516,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         {period === 'Weekly' && (
           <WeeklyBreathingStrip
             takeaway={smartTakeaway}
-            isBudgetMode={isBudgetModeEnabled}
+            isBudgetMode={hasBudget}
             safeDailyPace={safeDailyPace}
             isCurrentWeek={offset === 0}
             remainingDays={offset === 0 ? Math.max(1, 7 - elapsedDaysInWeek + 1) : 0}
@@ -532,7 +539,7 @@ export const InsightsScreen: React.FC<Props> = ({ navigation }) => {
         {period === 'Monthly' && (
           <MonthlyBreathingStrip
             takeaway={smartMonthlyTakeaway}
-            isBudgetMode={isBudgetModeEnabled}
+            isBudgetMode={hasBudget}
             safeDailyPace={monthlySafeDailyPace}
             isCurrentMonth={offset === 0}
             remainingDays={monthlyRemainingDays}

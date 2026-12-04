@@ -209,10 +209,12 @@ New money logic goes here, with a test (`MNY-001`).
 | `splitLedger.ts`, `settleReview.ts` | Who owes what, settlements, refund planning; the review sheet's settle summary and button text |
 | `vaultSpendingGuard.ts` | `calculateVaultLiquidity`, `canAddExpense`; always allowed in Pure Mode |
 | `periods/allTimeBudget.ts` | All budget money ever given, each rupee once (`BAL-001`) |
-| `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `budgetAlertView.ts`, `homeNetworkPill.ts` | Display grouping: Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, budget alerts with the amounts of now, one Home offline message at a time |
+| `ledgerTimeline.ts`, `savingsHistoryGroups.ts`, `historyRows.ts`, `notificationGroups.ts`, `budgetAlertView.ts`, `homeNetworkPill.ts` | Display grouping: a Ledger person's expenses and payments by month, Savings history weeks / months, History rows and time labels, Notifications date sections and Gullak stacks, budget alerts with the amounts of now, one Home offline message at a time |
 
 **Insights** — `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `insightsCommon.ts`:
 spend, budget health, safe daily pace and its over-budget text (`INS-001`, `budgetPaceNote`), day-matched comparisons, multi-cadence savings.
+`useInsightsData` judges a week / month against a budget only when it had one (`hasBudget`, `INS-004`), counts from the local
+sign-up day (`joinedKey`) and keys everything that reads "now" on `todayKey` (`tests/insightsTruth.test.ts`).
 `lib/insights/` (pure) holds the 2026-11-25 sections: `habits.ts` (no-spend days, small leaks, category vs own average,
 time of day, top places), `forecast.ts` (projection `INS-007`, runway `INS-008`, Gullak ETA `INS-009`), `moneyFlows.ts`
 (split summary, Gullak sources `INS-010`, best / worst month `INS-011`), `yearStory.ts` (year story slides and the numbers of their drawings),
@@ -287,7 +289,7 @@ queued before the request, removed when the server confirms.
 **Screens** — `HomeScreen` (hero card, ring, recent items), `HistoryScreen` (FlashList, category pills, filter sheet `history/HistoryFilterSheet` + `lib/historyFilters.ts`, month jump `history/HistoryMonthSheet` and the result total (`lib/historyRows.ts`), swipe to delete with a red fill, slide-out and a 5 s Undo bar: `undoDeleteStore`, `UndoDeleteBar`),
 `SavingsScreen` (Gullak card, budget line with "Change", scheduled changes, streak, history that loads on scroll), `InsightsScreen` + `insights/` (`PeriodNavigator`,
 `periodUtils`, `useInsightsData`, `useInsightsExtras` + `InsightsExtraSections`, `highlightTiles`, `InsightBreakdownCard`, `SpendCalendarCard`, `CategoryBreakdownCard` + `CategoryPills`, `YearStory` + `YearStoryVisuals`), `DateRangeScreen` (custom date range, `INS-012`), `ExpenseFormScreen` (Add / Edit Transaction; logic in `useExpenseForm`),
-`ExpenseDetailScreen`, `LedgerScreen` (+ `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
+`ExpenseDetailScreen`, `LedgerScreen` (people) + `LedgerPersonScreen` (one person's expenses and payments; shared `ledger/LedgerParts`), `ProfileScreen`, `NotificationsScreen`,
 `CategoryDetailScreen`, `ManageCategoriesScreen`, `AddEditCategoryScreen`, `GullakDepositDetailScreen`, `FaqScreen`,
 `UpdateRequiredScreen`, sign-in flow (`SplashScreen`, `OnboardingScreen`, `AuthScreen`, `ResetPasswordScreen`,
 `ProfileSetupScreen`), and `autolog/` (`AutoLogIntroScreen`, `AutoLogSetupScreen`, `AutoLogCenterScreen`,

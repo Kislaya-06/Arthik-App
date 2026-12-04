@@ -118,16 +118,19 @@ export interface CategoryShift {
   average: number;
   /** current / average */
   ratio: number;
+  /** How many past periods the average is made of. */
+  periods: number;
 }
 
 /**
  * Categories far from their own average: ratio ≥ 1.5 or ≤ 0.5, the bigger of current / average at least ₹500, and the
- * category seen in at least 2 of the baseline periods. Strongest change first, at most 3.
+ * category seen in at least 2 of the baseline periods. Periods that ended before `historyStart` are not ₹0: they are left out. Strongest change first, at most 3.
  */
 export function computeCategoryVsAverage(
   rows: readonly HabitRow[],
   current: DateRange,
-  baselines: readonly DateRange[]
+  baselines: readonly DateRange[],
+  historyStart: DateKey = ''
 ): CategoryShift[] {
   const sumByCategory = (range: DateRange) => {
     const m = new Map<string, number>();
@@ -138,7 +141,7 @@ export function computeCategoryVsAverage(
     return m;
   };
   const now = sumByCategory(current);
-  const past = baselines.map(sumByCategory);
+  const past = baselines.filter((b) => b.end >= historyStart).map(sumByCategory);
   const ids = new Set<string>([...now.keys(), ...past.flatMap((m) => [...m.keys()])]);
 
   const out: CategoryShift[] = [];
@@ -149,7 +152,7 @@ export function computeCategoryVsAverage(
     const cur = now.get(id) || 0;
     if (Math.max(cur, average) < CATEGORY_SHIFT_MIN_AMOUNT || average <= 0) continue;
     const ratio = cur / average;
-    if (ratio >= 1.5 || ratio <= 0.5) out.push({ categoryId: id, current: round2(cur), average: round2(average), ratio });
+    if (ratio >= 1.5 || ratio <= 0.5) out.push({ categoryId: id, current: round2(cur), average: round2(average), ratio, periods: past.length });
   }
   // Strongest change first: 3x up and 1/3 down are equally strong.
   const strength = (s: CategoryShift) => (s.ratio > 0 ? Math.abs(Math.log(s.ratio)) : Infinity);

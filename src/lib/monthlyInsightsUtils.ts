@@ -84,6 +84,10 @@ export function computeEffectiveMonthBudget(
         activeDays = remainingDays;
         isPartialFirstMonth = true;
       }
+    } else if (cleanCreated > endStr) {
+      // The whole month is before sign-up: no budget yet.
+      activeDays = 0;
+      isPartialFirstMonth = true;
     }
   }
 
@@ -351,10 +355,11 @@ export function computeMonthlyGullakSavings(
 
   const totalSaved = round2(autoSaved + manualDeposits);
 
+  // `cadence` is today's budget: a period saved under another one has no "Saved Weeks", so it keeps its saved days.
   let pillLabel = `${savedDaysCount} ${savedDaysCount === 1 ? 'Saved Day' : 'Saved Days'}`;
-  if (cadence === 'weekly') {
+  if (cadence === 'weekly' && (savedWeeksCount > 0 || savedDaysCount === 0)) {
     pillLabel = `${savedWeeksCount} ${savedWeeksCount === 1 ? 'Saved Week' : 'Saved Weeks'}`;
-  } else if (cadence === 'monthly') {
+  } else if (cadence === 'monthly' && (savedMonthsCount > 0 || savedDaysCount === 0)) {
     pillLabel = `${savedMonthsCount} ${savedMonthsCount === 1 ? 'Saved Month' : 'Saved Months'}`;
   }
 
@@ -730,7 +735,8 @@ export interface MonthlyPeakWeekResult {
  */
 export function computeMonthlyPeakWeek(
   weeks: WeeklyCashFlowItem[],
-  currentTotal: number
+  currentTotal: number,
+  isCurrentMonth: boolean = true
 ): MonthlyPeakWeekResult {
   if (currentTotal <= 0 || !weeks || weeks.length === 0) {
     return {
@@ -746,7 +752,9 @@ export function computeMonthlyPeakWeek(
     const single = activeWeeks[0];
     return {
       status: 'in_progress',
-      text: `${single.day} so far: ₹${formatAmountWithCommas(String(Math.round(single.spent)))} spent`,
+      text: isCurrentMonth
+        ? `${single.day} so far: ₹${formatAmountWithCommas(String(Math.round(single.spent)))} spent`
+        : `All spending was in ${single.day}`,
     };
   }
 

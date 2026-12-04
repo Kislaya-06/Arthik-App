@@ -1,120 +1,52 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { ScreenHeader } from '../components/ui/ScreenHeader';
-import { EmptyState, EMPTY_STATE_TOP_OFFSET } from '../components/ui/EmptyState';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Users from 'lucide-react-native/icons/users';
-import Check from 'lucide-react-native/icons/check';
-import CheckCheck from 'lucide-react-native/icons/check-check';
-import Animated, { LinearTransition, FadeIn, FadeOut } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { EmptyState, EMPTY_STATE_TOP_OFFSET } from '../components/ui/EmptyState';
+import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { RootStackParamList } from '../types';
 import { useTheme } from '../store/themeStore';
 import { useExpenseStore } from '../store/expenseStore';
-import { useReduceMotion } from '../hooks/useReduceMotion';
-import { buildPersonSummaries, type LedgerSplitLine, type PersonSummary } from '../lib/splitLedger';
+import { buildPersonSummaries, type PersonSummary } from '../lib/splitLedger';
 import { formatCurrency, round2 } from '../lib/formatters';
-import { StatusBadge } from '../components/ui/StatusBadge';
-import { SettleExpenseSheet, type SettleExpenseTarget } from '../components/split/SettleExpenseSheet';
-import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight, Motion } from '../config/theme';
-import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { PRESS_DIM_OPACITY } from '../lib/pressFeedback';
-import { AppButton } from '../components/ui/AppButton';
+import { amountTracking, Spacing, BorderRadius, FontSize, FontFamily, LineHeight } from '../config/theme';
 import { PersonInitial, TallyBar } from './ledger/LedgerParts';
-import { ChevronRotator } from '../components/ui/ChevronRotator';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Ledger'>;
 
-const day = (iso: string): string => {
-  try {
-    return format(parseISO(iso), 'd MMM yyyy');
-  } catch {
-    return iso;
-  }
+const personSubtitle = (p: PersonSummary): string => {
+  if (p.isSettled) return `${formatCurrency(p.totalShared)} shared, all paid back`;
+  if (p.totalPaidBack > 0) return `${formatCurrency(p.totalPaidBack)} paid back of ${formatCurrency(p.totalShared)}`;
+  const open = p.splits.filter((s) => !s.isSettled).length;
+  return `For ${open} ${open === 1 ? 'expense' : 'expenses'}`;
 };
 
 /**
- * Ledger: everyone the user split an expense with: who still owes how much, what was paid back and when,
- * and which expenses are fully settled (SPL-001, SPL-002). Everything is derived from the expense rows.
+ * Ledger: everyone the user split an expense with and what each still owes (SPL-001, SPL-002). One row per
+ * person; their expenses and payments are on LedgerPersonScreen. Everything is derived from the expense rows.
  */
 export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const reduceMotion = useReduceMotion();
   const expenses = useExpenseStore((s) => s.expenses);
   const people = useMemo(() => buildPersonSummaries(expenses), [expenses]);
-  const [openKey, setOpenKey] = useState<string | null>(null);
 
-  const [settleTarget, setSettleTarget] = useState<{
-    personName: string;
-    targetExpense?: SettleExpenseTarget | null;
-    totalOwed: number;
-  } | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!feedbackMessage) return;
-    const timer = setTimeout(() => setFeedbackMessage(null), 3500);
-    return () => clearTimeout(timer);
-  }, [feedbackMessage]);
-
-  const totalOwed = useMemo(() => round2(people.reduce((sum, p) => sum + p.owed, 0)), [people]);
-  // Display only: the same per-person totals the rows already show, added up for the hero tally.
-  const totalShared = useMemo(() => round2(people.reduce((sum, p) => sum + p.totalShared, 0)), [people]);
-  const totalBack = useMemo(() => round2(people.reduce((sum, p) => sum + p.totalPaidBack, 0)), [people]);
-  const owingCount = people.filter((p) => !p.isSettled).length;
+  // Display only: the per-person totals the rows already show, added up for the top card.
+  const totalOwed = round2(people.reduce((sum, p) => sum + p.owed, 0));
+  const totalShared = round2(people.reduce((sum, p) => sum + p.totalShared, 0));
+  const totalBack = round2(people.reduce((sum, p) => sum + p.totalPaidBack, 0));
   const owing = people.filter((p) => !p.isSettled);
   const settled = people.filter((p) => p.isSettled);
-
-  const handleOpenSettleExpense = (personName: string, split: LedgerSplitLine) => {
-    setSettleTarget({
-      personName,
-      targetExpense: {
-        expenseId: split.expenseId,
-        note: split.note,
-        outstanding: split.outstanding,
-        date: split.date,
-      },
-      totalOwed: split.outstanding,
-    });
-  };
-
-  const handleOpenSettleAll = (person: PersonSummary) => {
-    setSettleTarget({
-      personName: person.name,
-      targetExpense: null,
-      totalOwed: person.owed,
-    });
-  };
 
   return (
     <View style={[styles.safeArea, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ScreenHeader title="Ledger" />
-
-      {feedbackMessage ? (
-        <View
-          style={[
-            styles.feedbackBanner,
-            {
-              backgroundColor: isDark ? 'rgba(184, 224, 200, 0.18)' : colors.mintGreen,
-              borderColor: isDark ? 'rgba(184, 224, 200, 0.35)' : colors.mintGreenDark,
-            },
-          ]}
-        >
-          <Check size={16} color={isDark ? colors.mintGreen : colors.forestGreen} strokeWidth={2.5} />
-          <Text
-            numberOfLines={2}
-            style={[styles.feedbackText, { color: isDark ? colors.mintGreen : colors.forestGreen }]}
-          >
-            {feedbackMessage}
-          </Text>
-        </View>
-      ) : null}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -131,42 +63,44 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
         ) : (
           <>
             <View style={[styles.summary, { backgroundColor: colors.mintGreen }]}>
-              <Text style={[styles.summaryLabel, { color: colors.forestGreen }]}>You will get back</Text>
-              <Text
-                style={[styles.summaryAmount, { color: colors.forestGreen }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-              >
-                {formatCurrency(totalOwed)}
-              </Text>
-              <Text style={[styles.summarySub, { color: colors.forestGreen }]}>
-                {owingCount === 0 ? 'Everyone is settled' : `from ${owingCount} ${owingCount === 1 ? 'person' : 'people'}`}
-              </Text>
-              {totalBack > 0 ? (
-                <View
-                  style={styles.summaryTally}
-                  accessible
-                  accessibilityLabel={`${formatCurrency(totalBack)} paid back of ${formatCurrency(totalShared)} shared`}
-                >
-                  <TallyBar
-                    paid={totalBack}
-                    total={totalShared}
-                    fillColor={colors.forestGreen}
-                    trackColor={colors.forestGreen}
-                    trackOpacity={0.14}
-                    height={8}
-                  />
-                  <View style={styles.tallyCaptionRow}>
-                    <Text style={[styles.tallyCaptionStrong, { color: colors.forestGreen }]}>
-                      {formatCurrency(totalBack)} back
-                    </Text>
-                    <Text style={[styles.tallyCaption, { color: colors.forestGreen }]}>
-                      of {formatCurrency(totalShared)} shared
-                    </Text>
-                  </View>
-                </View>
-              ) : null}
+              {owing.length === 0 ? (
+                <>
+                  <Text style={[styles.summaryTitle, { color: colors.forestGreen }]}>All settled up</Text>
+                  <Text style={[styles.summaryText, { color: colors.forestGreen }]}>
+                    {formatCurrency(totalShared)} shared, all paid back
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text style={[styles.summaryLabel, { color: colors.forestGreen }]}>You will get back</Text>
+                  <Text
+                    style={[styles.summaryAmount, { color: colors.forestGreen }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
+                    {formatCurrency(totalOwed)}
+                  </Text>
+                  <Text style={[styles.summaryText, { color: colors.forestGreen }]}>
+                    from {owing.length} {owing.length === 1 ? 'person' : 'people'}
+                  </Text>
+                  {totalBack > 0 ? (
+                    <View style={styles.summaryTally}>
+                      <TallyBar
+                        paid={totalBack}
+                        total={totalShared}
+                        fillColor={colors.forestGreen}
+                        trackColor={colors.forestGreen}
+                        trackOpacity={0.14}
+                        height={8}
+                      />
+                      <Text style={[styles.summaryText, { color: colors.forestGreen }]}>
+                        {formatCurrency(totalBack)} paid back of {formatCurrency(totalShared)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
+              )}
             </View>
 
             {[
@@ -177,245 +111,64 @@ export const LedgerScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={[styles.groupLabel, { color: colors.textSecondary }]} accessibilityRole="header">
                   {group.label}
                 </Text>
-                <Animated.View
-                  layout={reduceMotion ? undefined : LinearTransition.duration(Motion.duration.snappy)}
-                  style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}
-                >
-                  {group.list.map((p, i) => {
-                    const open = openKey === p.key;
-                    const hasUnsettled = !p.isSettled && p.splits.some((s) => !s.isSettled);
-
-                    return (
-                      <Animated.View
-                        key={p.key}
-                        layout={reduceMotion ? undefined : LinearTransition.duration(Motion.duration.snappy)}
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}>
+                  {group.list.map((p, i) => (
+                    <View key={p.key}>
+                      {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} /> : null}
+                      <PressableOpacity
+                        activeOpacity={PRESS_DIM_OPACITY}
+                        onPress={() => navigation.navigate('LedgerPerson', { personKey: p.key })}
+                        style={styles.personRow}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${p.name}, ${p.isSettled ? 'settled' : `owes you ${formatCurrency(p.owed)}`}, ${personSubtitle(p)}`}
                       >
-                        {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} /> : null}
-                        <PressableOpacity activeOpacity={PRESS_DIM_OPACITY}
-                          onPress={() => setOpenKey(open ? null : p.key)}
-                          style={styles.personRow}
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded: open }}
-                          accessibilityLabel={`${p.name}, ${p.isSettled ? 'settled' : `owes ${formatCurrency(p.owed)}`}`}
-                        >
-                          <PersonInitial name={p.name} isDark={isDark} />
-                          <View style={[styles.flex, styles.personBody]}>
-                            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>{p.name}</Text>
-                            {p.isSettled ? (
-                              <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
-                                {formatCurrency(p.totalShared)} shared, all paid back
-                              </Text>
-                            ) : p.totalPaidBack > 0 ? (
-                              // Only once money has come back: an empty bar and "₹0 back" say nothing.
-                              <>
-                                <TallyBar
-                                  paid={p.totalPaidBack}
-                                  total={p.totalShared}
-                                  fillColor={colors.mintText}
-                                  trackColor={colors.chartTrack}
-                                />
-                                <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>
-                                  {formatCurrency(p.totalPaidBack)} back of {formatCurrency(p.totalShared)}
-                                </Text>
-                              </>
-                            ) : null}
-                          </View>
-                          <View style={styles.right}>
-                            {p.isSettled ? (
-                              <StatusBadge variant="success" label="Settled" />
-                            ) : (
-                              <Text style={[styles.owed, { color: colors.coralText }]}>{formatCurrency(p.owed)}</Text>
-                            )}
-                          </View>
-                          <ChevronRotator isOpen={open} color={colors.textSecondary} reduceMotion={reduceMotion} />
-                        </PressableOpacity>
-
-                        {open ? (
-                          <Animated.View
-                            entering={reduceMotion ? undefined : FadeIn.duration(160)}
-                            exiting={reduceMotion ? undefined : FadeOut.duration(120)}
-                            style={[styles.details, { borderTopColor: colors.borderSubtle }]}
+                        <PersonInitial name={p.name} isDark={isDark} size={44} />
+                        <View style={styles.personBody}>
+                          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>{p.name}</Text>
+                          <Text style={[styles.sub, { color: colors.textSecondary }]}>{personSubtitle(p)}</Text>
+                        </View>
+                        {p.isSettled ? null : (
+                          <Text
+                            style={[styles.owed, { color: colors.coralText }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.7}
                           >
-                            {/* Expenses Section Header with Settle All shortcut */}
-                            <View style={styles.sectionHeaderRow}>
-                              <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Expenses</Text>
-                              {hasUnsettled ? (
-                                <AppButton
-                                  label={`Settle all ${formatCurrency(p.owed)}`}
-                                  onPress={() => handleOpenSettleAll(p)}
-                                  variant="primary"
-                                  size="compact"
-                                  icon={<CheckCheck size={14} color={colors.forestGreen} strokeWidth={2.6} />}
-                                  accessibilityLabel={`Settle all ${formatCurrency(p.owed)} for ${p.name}`}
-                                />
-                              ) : null}
-                            </View>
-
-                            {p.splits.map((s) => {
-                              const isSettled = s.isSettled;
-                              return (
-                                <PressableOpacity
-                                  activeOpacity={PRESS_DIM_OPACITY}
-                                  key={s.expenseId}
-                                  onPress={() => {
-                                    if (isSettled) {
-                                      navigation.navigate('ExpenseDetail', { expenseId: s.expenseId });
-                                    } else {
-                                      handleOpenSettleExpense(p.name, s);
-                                    }
-                                  }}
-                                  style={styles.line}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={
-                                    isSettled
-                                      ? `${s.note || 'Expense'}, settled`
-                                      : `${s.note || 'Expense'}, ${formatCurrency(s.outstanding)} left. Tap to mark as paid.`
-                                  }
-                                >
-                                  <View style={styles.flex}>
-                                    <Text numberOfLines={2} style={[styles.lineTitle, { color: colors.textPrimary }]}>
-                                      {s.note || 'Expense'}
-                                    </Text>
-                                    <Text numberOfLines={2} style={[styles.sub, { color: colors.textSecondary }]}>
-                                      {day(s.date)}, their share {formatCurrency(s.theirShare)}
-                                      {s.settled > 0 && !s.isSettled ? `, paid ${formatCurrency(s.settled)}` : ''}
-                                    </Text>
-                                  </View>
-
-                                  <View style={styles.lineRight}>
-                                    {isSettled ? (
-                                      <StatusBadge variant="success" label="Settled" />
-                                    ) : (
-                                      <Text style={[styles.lineAmount, { color: colors.coralText }]}>
-                                        {formatCurrency(s.outstanding)} left
-                                      </Text>
-                                    )}
-                                    <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
-                                  </View>
-                                </PressableOpacity>
-                              );
-                            })}
-
-                            <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: Spacing.group }]}>Paid back</Text>
-                            {p.payments.length === 0 ? (
-                              <Text style={[styles.sub, { color: colors.textSecondary }]}>Nothing paid back yet.</Text>
-                            ) : (
-                              p.payments.map((pay) => (
-                                <PressableOpacity
-                                  activeOpacity={PRESS_DIM_OPACITY}
-                                  key={pay.id}
-                                  onPress={() => navigation.navigate('ExpenseDetail', { expenseId: pay.id })}
-                                  style={styles.line}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`Paid back ${formatCurrency(pay.amount)} on ${day(pay.date)}`}
-                                >
-                                  <Text style={[styles.lineTitle, styles.flex, { color: colors.textPrimary }]}>
-                                    {day(pay.date)}
-                                  </Text>
-                                  <View style={styles.lineRight}>
-                                    <Text style={[styles.lineAmount, { color: colors.mintText }]}>
-                                      +{formatCurrency(pay.amount)}
-                                    </Text>
-                                    <ChevronRight size={14} color={colors.textMuted} strokeWidth={2.2} />
-                                  </View>
-                                </PressableOpacity>
-                              ))
-                            )}
-                          </Animated.View>
-                        ) : null}
-                      </Animated.View>
-                    );
-                  })}
-                </Animated.View>
+                            {formatCurrency(p.owed)}
+                          </Text>
+                        )}
+                        <ChevronRight size={18} color={colors.textMuted} strokeWidth={2.2} />
+                      </PressableOpacity>
+                    </View>
+                  ))}
+                </View>
               </View>
             ))}
           </>
         )}
       </ScrollView>
-
-      {/* Settle Expense / Settle All Bottom Sheet Modal */}
-      {settleTarget ? (
-        <SettleExpenseSheet
-          visible={!!settleTarget}
-          onClose={() => setSettleTarget(null)}
-          personName={settleTarget.personName}
-          targetExpense={settleTarget.targetExpense}
-          totalOwed={settleTarget.totalOwed}
-          onSettled={(msg) => setFeedbackMessage(msg)}
-          onViewExpense={(expenseId) => navigation.navigate('ExpenseDetail', { expenseId })}
-        />
-      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  flex: { flex: 1, minWidth: 0 },
-  feedbackBanner: {
-    marginHorizontal: Spacing.gutter,
-    marginBottom: Spacing.element,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.element,
-    paddingHorizontal: Spacing.block,
-    paddingVertical: Spacing.element,
-    borderRadius: BorderRadius.input,
-    borderWidth: 1,
-  },
-  feedbackText: {
-    flex: 1,
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-  },
-  content: { paddingHorizontal: Spacing.gutter, gap: Spacing.block },
+  content: { paddingHorizontal: Spacing.gutter, gap: Spacing.gutter },
   summary: { borderRadius: BorderRadius.card, padding: Spacing.surface, gap: Spacing.micro },
   summaryLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   summaryAmount: { fontSize: FontSize.display, letterSpacing: amountTracking(FontSize.display), lineHeight: LineHeight.display, fontFamily: FontFamily.bold },
-  summarySub: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
+  summaryTitle: { fontSize: FontSize.titleLarge, lineHeight: LineHeight.titleLarge, fontFamily: FontFamily.heading },
+  summaryText: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
   summaryTally: { marginTop: Spacing.group, gap: Spacing.element },
-  tallyCaptionRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.micro, flexWrap: 'wrap' },
-  tallyCaptionStrong: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
-  tallyCaption: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.medium },
   group: { gap: Spacing.group },
-  groupLabel: {
-    fontSize: FontSize.bodySmall,
-    fontFamily: FontFamily.semibold,
-    marginTop: Spacing.element,
-  },
+  groupLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
   card: { borderRadius: BorderRadius.card, borderWidth: 1, overflow: 'hidden' },
-  // Starts under the name: card padding + 40dp initial + gap.
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.surface + 40 + Spacing.group },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, padding: Spacing.surface },
-  personBody: { gap: Spacing.micro + Spacing.nano },
-  right: { alignItems: 'flex-end' },
-  name: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
-  owed: { fontSize: FontSize.body, fontFamily: FontFamily.semibold },
-  sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium },
-  details: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.surface, gap: Spacing.group },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.element,
-  },
-  sectionLabel: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.element,
-    minHeight: 46,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.input,
-  },
-  lineTitle: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
-  lineAmount: { fontSize: FontSize.bodySmall, fontFamily: FontFamily.semibold },
-  lineRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
-  },
+  // Starts under the name: card padding + 44dp initial + gap.
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.block + 44 + Spacing.group },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.group, paddingHorizontal: Spacing.block, paddingVertical: Spacing.row },
+  personBody: { flex: 1, minWidth: 0, gap: Spacing.nano },
+  name: { fontSize: FontSize.body, lineHeight: LineHeight.body, fontFamily: FontFamily.semibold },
+  sub: { fontSize: FontSize.bodySmall, lineHeight: LineHeight.bodySmall, fontFamily: FontFamily.medium },
+  owed: { fontSize: FontSize.body, fontFamily: FontFamily.semibold, flexShrink: 1, maxWidth: '45%' },
   empty: { paddingTop: EMPTY_STATE_TOP_OFFSET },
 });

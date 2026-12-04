@@ -297,12 +297,10 @@ describe('Plans 001-006 Motion Invariants: Fluid Transitions and State Disclosur
     expect(src).toContain('useReduceMotion()');
   });
 
-  it('Plan 002: LedgerScreen uses ChevronRotator and LinearTransition for accordion with reduceMotion guard', () => {
+  it('Plan 002 (replaced 4 Dec 2026): a Ledger person opens as a page, not an accordion', () => {
     const src = readComponent('src/screens/LedgerScreen.tsx');
-    expect(src).toContain('ChevronRotator');
-    expect(src).toContain('Motion.duration.snappy');
-    expect(src).toContain('LinearTransition.duration');
-    expect(src).toContain('useReduceMotion()');
+    expect(src).toContain("navigate('LedgerPerson', { personKey: p.key })");
+    expect(src).not.toContain('ChevronRotator');
   });
 
   it('Plan 003: AppLockOverlay uses withTiming dissolve exit with Motion.duration.snappy and pointerEvents', () => {

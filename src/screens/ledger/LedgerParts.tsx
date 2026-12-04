@@ -47,7 +47,7 @@ export const PersonInitial: React.FC<{ name: string; isDark: boolean; size?: num
       {({ iconColor }) => (
         <Text
           maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-          style={[styles.initial, { color: iconColor }]}
+          style={[styles.initial, { color: iconColor, fontSize: Math.round(size * 0.45) }]}
           accessible={false}
         >
           {initial}
@@ -69,7 +69,6 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   initial: {
-    fontSize: 18,
     fontFamily: FontFamily.bold,
   },
 });

@@ -175,7 +175,6 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       ),
     });
   }
-  const baseWord = period === 'Weekly' ? '4-week' : '3-month';
   for (const s of habits.categoryShifts) {
     const c = cat(s.categoryId);
     if (!c) continue;
@@ -188,7 +187,7 @@ export const InsightsExtraSections: React.FC<Props> = ({ part, extras, period, c
       note: c.name,
       pill: up ? formatRise(s.ratio) : `−${Math.round((1 - s.ratio) * 100)}%`,
       pillColor: up ? colors.coralText : colors.mintText,
-      detail: `Usually ${formatCurrency(Math.round(s.average))}, ${baseWord} average`,
+      detail: `Usually ${formatCurrency(Math.round(s.average))}, ${s.periods}-${period === 'Weekly' ? 'week' : 'month'} average`,
       onPress: () => onOpenCategory(c.id),
     }));
   }
