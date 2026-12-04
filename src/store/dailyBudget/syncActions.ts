@@ -18,7 +18,12 @@ import { savePendingPlanChangeOffline } from './pendingStorage';
 import { balancePureDeficit } from './planActions';
 import { applyScheduledNextDayBudget, applyScheduledPlanChanges, groupSpentByDate, collectPastDates, finalizeDailyRecords, finalizePeriods } from './rollover';
 import { supabase } from '../../config/supabase';
+import { readSettledInputs, sameInputs } from './settledInputs';
 import type { DailyBudgetState } from './types';
+
+/** Inputs of the last run that changed nothing (see settledInputs.ts). Null = the next run must calculate. */
+let settledSync: readonly unknown[] | null = null;
+let settledRollover: readonly unknown[] | null = null;
 
 /**
  * createSyncActions: actions of useDailyBudgetStore moved here verbatim (facade split, AGENTS.md 6.1).
@@ -30,6 +35,10 @@ export const createSyncActions = (
 ): Pick<DailyBudgetState, 'syncWithExpenses' | 'checkAndRollover' | 'uploadPendingDailyRecords'> => ({
   syncWithExpenses: (expenses: Expense[]) => {
     const todayStr = getTodayDateStr();
+    const startState = get();
+    const inputs = readSettledInputs(startState, expenses, todayStr);
+    if (sameInputs(settledSync, inputs)) return;
+
     const records = { ...get().dailyRecords };
 
     const todaySpent = computeSpentForDate(expenses, todayStr);
@@ -203,6 +212,7 @@ export const createSyncActions = (
 
     // Trigger rollover check
     get().checkAndRollover(expenses);
+    settledSync = get() === startState ? inputs : null;
   },
 
   checkAndRollover: (expenses?: Expense[], skipRolloverNotification = false) => {
@@ -213,6 +223,12 @@ export const createSyncActions = (
     }
 
     const todayStr = getTodayDateStr();
+    const startState = get();
+    const inputs = [
+      ...readSettledInputs(startState, Array.isArray(expenses) ? expenses : getCurrentExpenses(), todayStr),
+      skipRolloverNotification,
+    ];
+    if (sameInputs(settledRollover, inputs)) return;
 
     // PUR-001 on a cold start: the deficit check left by the start-up hydration runs ONCE, as soon as the expense
     // list comes from the server. The marker is cleared first, so it can never run twice. It runs before the
@@ -341,6 +357,7 @@ export const createSyncActions = (
         });
       }
     }
+    settledRollover = get() === startState ? inputs : null;
   },
 
   uploadPendingDailyRecords: async () => {

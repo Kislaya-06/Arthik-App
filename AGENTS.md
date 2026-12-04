@@ -109,7 +109,7 @@ src/
 │                 expenseStore (facade; expense/ pendingQueues, syncPending, types, payload, recoveryMiddleware, moneyBack, versionProbe,
 │                   saveGuards, mutationActions (add / update / delete), loadActions, failedSyncActions),
 │                 dailyBudgetStore (facade; dailyBudget/ deficitCheck, expenseBridge, metrics, pendingStorage, rollover, types,
-│                   gullakActions, syncActions (syncWithExpenses / checkAndRollover / uploadPendingDailyRecords), recordActions,
+│                   gullakActions, syncActions (syncWithExpenses / checkAndRollover / uploadPendingDailyRecords), settledInputs (skips them when nothing changed, OPT-79), recordActions,
 │                   planActions → planSync, absenceActions, lastOpenSync, moneyImpact, pureDeficit, pendingPlan, cadenceActions, budgetModeActions,
 │                   hydrate → hydrateRemote, hydrateOffline),
 │                 transferRulesStore, notificationStore, networkStore, navBarStore, themeStore, appLockStore, ambientStore, otaStore, tourStore ("What's new" tour step + spotlight targets, shown once per TOUR_ID), splashCoverStore, alertStore
@@ -255,6 +255,7 @@ Work with surgical precision and zero-breakage guarantee:
 - **One affordability check**: adding, editing or deleting money uses `previewMoneyImpact` (`store/dailyBudget/moneyImpact.ts`). Every delete screen (History swipe, detail screens, Savings) goes through `src/lib/removalCheck.ts`; never call `deleteExpense` / `removeGullakDeposit` from a screen without it.
 - **One total** (`BAL-001`): the Home "All" card takes its budget from `allTimeBudget` (pass the waterfall pools), the same number the spending guard uses. Never add a second formula.
 - A carry is settled only from a server-fresh expense list (`areExpensesFreshFromServer`).
+- **Skipped budget runs (OPT-79)**: `syncWithExpenses` / `checkAndRollover` do nothing while every input in `settledInputs.ts` is the same. Any NEW value they read from outside the budget store must be added there (with a case in `tests/settledBudgetSync.test.ts`), or an old balance stays on screen. Never change the store's or the expense list's objects in place.
 - **Vault Spending Guard & Period Overspend Solvency**: Exceeding a weekly or monthly budget allowance draws from unspent Income and Gullak reserves; Digital Vault Guard blocks new expense creation strictly when total account liquidity is exhausted (`accountRemaining <= 0`).
 
 ---

@@ -119,6 +119,7 @@ Not done (owner decision, 22 Nov 2026): hide Recents preview / block screenshots
 | OPT-76 | History rows re-render only when they change (stable handlers) | `HistoryScreen.tsx`, `screens/history/HistoryRows.tsx` |
 | OPT-77 | No whole-list stringify for a list that was already written | `src/lib/expenseCacheMemo.ts` |
 | OPT-78 | Facade split of the oversized stores, libs and screens (code moved verbatim, old import paths re-exported) | ADR 0013, AGENTS.md §6.1 |
+| OPT-79 | `syncWithExpenses` / `checkAndRollover` are skipped when nothing they read changed since a run that changed nothing (compared by reference). Longest pause on coming back, emulator, release-style JS, 221 entries: Home 170-200 → ~97 ms, Savings 215-240 → ~65 ms, Insights 217-225 → 99-117 ms | `src/store/dailyBudget/settledInputs.ts`, `tests/settledBudgetSync.test.ts` |
 
 ---
 
@@ -167,6 +168,6 @@ brings them back:
   (`UX-004`, second lap `max = 2`).
 - Home, Expense | Income and History pills commit only after the pill has landed (`commitOnSettle`, ADR 0020).
 - Home `fullWaterfall` is memoised separately from the pill switch.
-- `syncWithExpenses` writes only when today's record really changed.
+- `syncWithExpenses` writes only when today's record really changed, and does not run at all when nothing changed (OPT-79).
 - Supabase token auto-refresh pauses in background.
 - Notifications are capped at 50; History search is debounced.

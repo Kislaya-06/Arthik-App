@@ -27,7 +27,7 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
-          'Moving between Home and other screens is lighter again',
+          'Home, Savings and Insights respond faster when you come back to them',
         ],
   };
 };
