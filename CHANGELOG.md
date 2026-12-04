@@ -12,6 +12,8 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Change (OTA): Home, Savings and Insights respond faster when you come back to them.** The app no longer works out
+  your budget and Gullak again when nothing has changed. Amounts are the same as before.
 - **Fix (OTA): moving away from Home and back is light again.** The celebration made Home redraw on every tab change.
 - **Change (OTA): the month button on History is as tall and round as Search and Filter**, with bigger text and a
   centred arrow.
