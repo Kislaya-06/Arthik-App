@@ -63,10 +63,10 @@
       },
       "otaUpdate": {
         "version": "2.1.0",
-        "title": "Celebrate Your Savings",
+        "title": "A Little Polish",
         "highlights": [
-          "When your budget saves money for your Gullak, your next visit starts with a small confetti party",
-          "It shows how much you saved and your streak. Your own Gullak deposits do not start it"
+          "The month button on History now matches the Search and Filter buttons",
+          "The new week or month popup no longer repeats the saved amount after the celebration"
         ]
       }
     }

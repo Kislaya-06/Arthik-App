@@ -12,6 +12,9 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Change (OTA): the month button on History is as tall and round as Search and Filter**, with bigger text and a
+  centred arrow.
+- **Fix (OTA): the weekly / monthly renewal popup no longer repeats the saved amount** after the celebration showed it.
 - **Addition (OTA): a celebration when your budget saves money.** On your first visit after a daily, weekly or monthly
   budget puts money in Gullak, two party poppers burst and confetti falls. It shows the amount and your streak, once.
   Your own Gullak deposits never start it.

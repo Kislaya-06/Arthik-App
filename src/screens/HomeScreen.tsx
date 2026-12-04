@@ -22,6 +22,7 @@ import { PeriodRenewalModal } from '../components/PeriodRenewalModal';
 import { WelcomeBackGapModal } from '../components/WelcomeBackGapModal';
 import { SavingsCelebration } from '../components/SavingsCelebration';
 import { useSavingsCelebration } from '../hooks/useSavingsCelebration';
+import { periodSavedDateKey } from '../money/gullakSaved';
 import { PullToHistoryList, PullToHistoryListHandle } from '../components/PullToHistoryList';
 import { RefreshScrollShell } from '../components/RefreshScrollShell';
 import { usePullRefresh } from '../hooks/usePullRefresh';
@@ -262,7 +263,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const savingsStreak = useDailyBudgetStore((s) => s.savingsStreak);
   const hasUncheckedAbsence = useDailyBudgetStore((s) => s.absences.some((a) => a.status === 'unchecked'));
   const isFocused = useIsFocused();
-  const { celebration, celebrationDue, closeCelebration } = useSavingsCelebration({
+  const { celebration, celebrationDue, closeCelebration, celebratedUpTo } = useSavingsCelebration({
     today: todayKey,
     focused: isFocused,
     blocked: shouldShowGapModal || hasUncheckedAbsence,
@@ -368,15 +369,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     return true;
   }, [isBudgetModeEnabled, budgetCadence, cadencePeriodSummary, currentPeriodKey, lastRenewedPeriodKey, renewalModalDismissed]);
 
-  const previousRolloverSavings = useMemo(() => {
-    if (!cadencePeriodSummary) return 0;
+  const previousRollover = useMemo(() => {
+    if (!cadencePeriodSummary) return null;
     const targetCadence = cadencePeriodSummary.cadence;
     const pastPeriods = Object.values(budgetPeriods).filter(
       (p) => p.cadence === targetCadence && p.periodEnd <= cadencePeriodSummary.periodStart && p.amountSaved > 0
     );
-    if (pastPeriods.length === 0) return 0;
+    if (pastPeriods.length === 0) return null;
     pastPeriods.sort((a, b) => b.periodEnd.localeCompare(a.periodEnd));
-    return pastPeriods[0].amountSaved;
+    return pastPeriods[0];
   }, [cadencePeriodSummary, budgetPeriods]);
 
   const handleConfirmKeepRenewal = useCallback(async () => {
@@ -729,7 +730,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         isAutoRenew={isAutoRenew}
         periodStart={cadencePeriodSummary?.periodStart || ''}
         periodEnd={cadencePeriodSummary?.periodEnd || ''}
-        rolloverSavings={previousRolloverSavings}
+        rolloverSavings={previousRollover && !(celebratedUpTo && periodSavedDateKey(previousRollover) <= celebratedUpTo) ? previousRollover.amountSaved : 0}
         onConfirmKeep={handleConfirmKeepRenewal}
         onChangeBudget={handleChangeBudgetRenewal}
         onClose={handleCloseRenewalModal}

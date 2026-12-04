@@ -6,6 +6,8 @@ import { EMPTY_STATE_TOP_OFFSET } from '../components/ui/EmptyState';
 export const EMPTY_STATE_TOP_MARGIN = EMPTY_STATE_TOP_OFFSET;
 
 export const SEARCH_CONTAINER_HEIGHT = 48;
+/** The header's round buttons; the month pill has the same height, so all three share one curve. */
+const HEADER_CIRCLE = 44;
 
 export const styles = StyleSheet.create({
   safeArea: {
@@ -39,9 +41,9 @@ export const styles = StyleSheet.create({
     gap: Spacing.element,
   },
   searchButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: HEADER_CIRCLE,
+    height: HEADER_CIRCLE,
+    borderRadius: HEADER_CIRCLE / 2,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -110,18 +112,27 @@ export const styles = StyleSheet.create({
     flexShrink: 0,
   },
   monthButton: {
-    height: ControlHeight.compact,
+    height: HEADER_CIRCLE,
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.micro,
-    paddingHorizontal: Spacing.group,
-    borderRadius: BorderRadius.pill,
+    paddingHorizontal: Spacing.surface,
+    borderRadius: HEADER_CIRCLE / 2,
     borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   monthButtonText: {
-    fontSize: FontSize.bodySmall,
+    fontSize: FontSize.body,
     fontFamily: FontFamily.semibold,
+  },
+  // A down chevron looks high when it is centred in its box: it sits a little lower, beside the middle of the letters.
+  monthChevron: {
+    marginTop: 5,
   },
   resultLine: {
     fontSize: FontSize.bodySmall,
