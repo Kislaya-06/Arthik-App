@@ -156,8 +156,10 @@ const DonutChartBase: React.FC<DonutProps> = ({
           minScale={0.7}
         />
         <Text
+          numberOfLines={1}
           style={[
             styles.labelText,
+            { maxWidth: Math.round(SIZE * 0.64) },
             {
               fontSize: label === 'SPENT' ? Math.max(9, Math.round(SIZE * 0.11)) : 11,
               color: subtextColor || colors.textSecondary,

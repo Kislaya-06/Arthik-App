@@ -63,11 +63,10 @@
       },
       "otaUpdate": {
         "version": "2.1.0",
-        "title": "Clearer Home, Safer Gullak",
+        "title": "A Neater Home",
         "highlights": [
-          "New income stays income: it no longer goes into Gullak to refill money spent earlier. Older Gullak and income amounts may change, your total does not",
-          "In Budget Mode the Home tab with a dot is your budget and shows what is left. Other tabs show what you spent, and All shows the money you have left",
-          "Automatic Logging keeps the time of the bank message, also when an entry is saved days later"
+          "Home opens on your budget tab, Daily, Weekly or Monthly, each time you open the app. The dot under the tab is gone",
+          "On the other tabs the circle now shows your top category and how much of the spending it took"
         ]
       }
     }

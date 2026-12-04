@@ -828,7 +828,7 @@ This document is the **single authoritative canonical source of truth** for all 
 #### `UX-004`: Home Spent Ring Shows the Real Percentage
 - **Status:** `APPROVED` (Owner approved on 2026-11-21; label wording updated 2026-12-03, same calculation)
 - **Canonical Definition:**
-  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Money in" (All) or "Budget + other money" (`INS-004` point 6)). A "Spent" pill (`UX-005`) has no ring, Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
+  1. The Home card's spent ring (Budget Mode and Pure Mode) shows `spent ÷ money of the period`, rounded to a whole percent. The money of the period is: Budget Mode `totalAvailable` (budget + income + deposits of the selected pill; the card labels it "Budget", "Budget + income", "Money in" (All) or "Budget + other money" (`INS-004` point 6)). The ring of a "Spent" pill shows the top category instead (`UX-005`), Pure Mode the period's Inflow. Spending ₹460 of ₹250 shows **184%**, never a capped 100%.
   2. Above 100% the ring draws a second, darker lap over the first, from the top. It draws at most two laps (200% and above = both laps full); the text keeps the real percent up to 999% and shows `999%+` above that.
   3. When the period has no money at all (₹0), no real percent exists: any spending shows one full red lap with `100%`; no spending shows an empty ring with `0%`.
   4. Display only. It never changes any balance, budget, Gullak or status; it reads the same numbers the card already shows (`MNY-001`).
@@ -840,15 +840,15 @@ This document is the **single authoritative canonical source of truth** for all 
 #### `UX-005`: Four Home Pills, One Rule
 - **Status:** `APPROVED BY OWNER` (2026-12-04)
 - **Canonical Definition (Budget Mode):**
-  1. Only the pill of the running budget (it carries a dot, and Home opens on it) and All say "Left". Daily budget: Daily. Weekly: Weekly. Monthly: Monthly.
-  2. Every other pill says "Spent" and shows what was spent, with no ring. No budget is ever estimated for it.
+  1. Only the pill of the running budget and All say "Left". Home opens on the running budget's pill: on start, when that budget changes and each time the app is opened again (changed 2026-12-04: the dot under the pill was removed). Daily budget: Daily. Weekly: Weekly. Monthly: Monthly.
+  2. Every other pill says "Spent" and shows what was spent. No budget is ever estimated for it. Its ring is the share of the biggest category in that spending ("38% Food", entries without one are "Other"; nothing spent: empty ring, "No spend").
   3. A pill shorter than the budget shows the guide ("Daily guide" / "Weekly guide", the safe pace) and "Left this week / month". When the budget is over it shows "Over this week / month" and the budget.
   4. A longer pill shows "Daily average" (spent ÷ days of the view up to today, from sign-up if later) and "Income added".
   5. All shows "Left in total" with "Spent" and "Money in" (`BAL-001`). The Gullak row is the same on every pill.
   6. Pure Mode is unchanged (Inflow / Outflow).
   7. Display only: no balance, budget or Gullak number changes.
 - **Code Enforcement:** `src/lib/heroCardCopy.ts`, `src/components/BrandedHeroCard.tsx`, `src/screens/HomeScreen.tsx`
-- **Verified By:** `tests/heroCardCopy.test.ts`
+- **Verified By:** `tests/heroCardCopy.test.ts`, `tests/topCategoryShare.test.ts`
 
 ---
 

@@ -9,8 +9,6 @@ export interface BouncyFilterToggleProps<T extends string> {
   style?: any;
   /** Report the change only after the pill lands (heavy screens). */
   commitOnSettle?: boolean;
-  /** The option that carries the "your budget" dot. */
-  dotted?: T;
 }
 
 /**
@@ -22,16 +20,14 @@ export function BouncyFilterToggle<T extends string>({
   options,
   style,
   commitOnSettle,
-  dotted,
 }: BouncyFilterToggleProps<T>) {
   const segOptions = useMemo<SegmentedOption[]>(
     () =>
       options.map((opt) => ({
         key: opt,
         label: opt,
-        dot: opt === dotted,
       })),
-    [options, dotted]
+    [options]
   );
 
   return (

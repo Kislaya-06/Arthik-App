@@ -7,7 +7,7 @@
  */
 import type { TabParamList } from '../types';
 
-export const TOUR_ID = '2026-12-04-home-pills';
+export const TOUR_ID = '2026-12-04-home-top-category';
 export const tourSeenKey = (id = TOUR_ID) => `@arthik_tour_seen_${id}`;
 
 export interface TourStep {
@@ -23,7 +23,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: 'home.hero',
     tab: 'Home',
     title: 'One simple rule for the four tabs',
-    body: 'In Budget Mode the tab with a dot is your budget and shows what is left. Other tabs show what you spent. All shows your money left.',
+    body: 'In Budget Mode Home opens on your budget tab, which shows what is left. Other tabs show what you spent and your top category.',
   },
 ];
 
