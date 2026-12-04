@@ -23,12 +23,11 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'A Little Polish',
+    title: ota?.title || 'Smoother Switching',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
-          'The month button on History now matches the Search and Filter buttons',
-          'The new week or month popup no longer repeats the saved amount after the celebration',
+          'Moving between Home and other screens is lighter again',
         ],
   };
 };

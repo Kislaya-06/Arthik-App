@@ -5,7 +5,7 @@ import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBar } from 'expo-status-bar';
 import { AmbientBackground } from '../components/AmbientBackground';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -262,22 +262,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   // Confetti once after a budget saved money. It waits for the absence popup and goes before the renewal popup.
   const savingsStreak = useDailyBudgetStore((s) => s.savingsStreak);
   const hasUncheckedAbsence = useDailyBudgetStore((s) => s.absences.some((a) => a.status === 'unchecked'));
-  const isFocused = useIsFocused();
   const { celebration, celebrationDue, closeCelebration, celebratedUpTo } = useSavingsCelebration({
     today: todayKey,
-    focused: isFocused,
     blocked: shouldShowGapModal || hasUncheckedAbsence,
   });
 
   // "What's new" tour: once after an update, when Home has settled and no lock screen, update popup or celebration is up.
-  useEffect(() => {
-    if (!isFocused || celebrationDue) return;
-    const timer = setTimeout(() => {
-      if (useAppLockStore.getState().isLocked || useOtaStore.getState().visible) return;
-      maybeStartWhatsNewTour(useExpenseStore.getState().expenses.length > 0);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [isFocused, celebrationDue]);
+  useFocusEffect(
+    useCallback(() => {
+      if (celebrationDue) return;
+      const timer = setTimeout(() => {
+        if (useAppLockStore.getState().isLocked || useOtaStore.getState().visible) return;
+        maybeStartWhatsNewTour(useExpenseStore.getState().expenses.length > 0);
+      }, 1200);
+      return () => clearTimeout(timer);
+    }, [celebrationDue])
+  );
 
   const handleAddExpenseForGap = useCallback((targetDate: string) => {
     setGapModalDismissed(true);

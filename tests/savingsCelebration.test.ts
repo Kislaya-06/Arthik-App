@@ -1,5 +1,6 @@
 /** Celebration screen: only budget savings, only recent ones, only once. */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
 import { celebrationCopy, pickSavingsCelebration } from '../src/lib/savingsCelebration';
 import type { DailyRecord } from '../src/lib/budgetCalculations';
 import type { BudgetPeriodRecord } from '../src/types';
@@ -15,6 +16,12 @@ const pick = (records: DailyRecord[], since: string | null = null, periods: Budg
     today: TODAY,
     since,
   });
+
+it('Home does not re-render on every tab change for the celebration', () => {
+  for (const f of ['src/screens/HomeScreen.tsx', 'src/hooks/useSavingsCelebration.ts']) {
+    expect(readFileSync(f, 'utf8')).not.toMatch(/useIsFocused\(/);
+  }
+});
 
 describe('pickSavingsCelebration', () => {
   it('nothing without a budget saving (a deposit is not an input at all)', () => {

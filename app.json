@@ -63,10 +63,9 @@
       },
       "otaUpdate": {
         "version": "2.1.0",
-        "title": "A Little Polish",
+        "title": "Smoother Switching",
         "highlights": [
-          "The month button on History now matches the Search and Filter buttons",
-          "The new week or month popup no longer repeats the saved amount after the celebration"
+          "Moving between Home and other screens is lighter again"
         ]
       }
     }
