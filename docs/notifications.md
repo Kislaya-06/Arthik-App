@@ -43,6 +43,7 @@ When a user switches cadence using Allocation Mode (CAR-001 Mode B), notificatio
 - **Fully Funded Period:** e.g. *"This week's ₹5,000 is funded from your carried balance. ₹10,000 left."* (Monthly: *"This month's …"*).
 - **Partial Gap Period:** e.g. *"₹2,000 funded from carry. Add ₹3,000 to complete this week's budget."* (Monthly: *"This month's …"*).
 - **Funding-Ended Notice (once):** On the first day / week / month that carried money no longer funds the budget (the day after remaining carry reaches ₹0), ONE message is sent at 08:30: *"Carried money has run out — From today your ₹500 daily budget is no longer covered by carried money. Add ₹500 today to fund it."* (weekly: *"…From this week your ₹5,000 weekly budget … Add ₹5,000 this week to fund it."*, monthly: *"this month"*). Copy: `carryEndCopy`; built by `buildCarryEnds` from the last funded day/period; id `carry_end_${date}`.
+- **In the bell:** a delivered message is kept in the in-app bell (type `carry_cover`, coins icon, tap opens Home).
 - **Then Silence:** After that notice no more carry notifications are sent, and none on non-start days. Old "add on top" switches have no end notice. Uses channel `gullak` and unique ID `carry_${periodStart}` for funded periods.
 
 ### Pure Mode Deficit Balanced Notification (`pure_deficit_balanced` — PUR-001)
@@ -84,7 +85,7 @@ When Automatic Logging logs an **expense** with no known category, the "✓ ₹X
 On the first check of a new week (weeks start Monday), Automatic Logging sends one notification about the week before: "Your week with Automatic Logging · N payments logged for you, M need your review." (or "Nothing to review."). It is also saved in the in-app bell (type `autolog_digest`, tap opens Automatic Logging). The first week after setup / the update only records the week; nothing is sent for an empty week or when notifications are off for that check. Channel: Automatic Logging. Code: `digest.ts`, `service.processQueue`, `notify.notifyWeeklyDigest`.
 
 ## How it stays true
-Delivered recaps / Gullak rewards are copied into the in-app bell (`archiveDeliveredNotifications`) only while someone is signed in, and Log Out clears the tray (`dismissAllNotificationsAsync`), so one account's amounts never reach another account's bell (SEC-01).
+Delivered recaps / Gullak rewards / carried money messages (`carry_cover`) are copied into the in-app bell (`archiveDeliveredNotifications`) only while someone is signed in, and Log Out clears the tray (`dismissAllNotificationsAsync`), so one account's amounts never reach another account's bell (SEC-01).
 `notificationSync.ts` rebuilds the whole plan from the latest data (3 s after any expense / budget change, on app foreground, after login) and replaces the OS schedule; an identical plan is not rescheduled. Logging an expense therefore cancels tonight's nudge immediately.
 
 ## Channels (Android; users can mute each separately in system settings)

@@ -297,9 +297,10 @@ const ARCHIVE_TYPES: Record<string, NotificationType> = {
   weekly_recap: 'weekly_recap',
   monthly_recap: 'monthly_recap',
   gullak_reward: 'gullak_reward',
+  carry_cover: 'carry_cover',
 };
 
-/** Keep delivered recaps / rewards in the in-app bell too. */
+/** Keep delivered recaps / rewards / carried money messages in the in-app bell too. */
 export async function archiveDeliveredNotifications(): Promise<void> {
   // Tray items carry no user id: archiving while signed out would hand them to the next account (SEC-01).
   if (!useAuthStore.getState().user) return;

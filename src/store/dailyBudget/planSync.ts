@@ -6,6 +6,27 @@ import type { BudgetPlanChange, BudgetPeriodRecord } from '../../types';
 import type { DailyBudgetState } from './types';
 import { getPendingPlanChangesKey, getPendingPlanCutKey, getPendingBudgetPeriodsKey, getStoredList, removeSyncedFromQueue } from './pendingStorage';
 
+/**
+ * The server row of a finished week / month. Without `id`: the phone's key (`weekly_2026-03-09`) is not a UUID, so the
+ * server makes its own id and one period stays one row through `user_id, cadence, active_start`.
+ */
+export const budgetPeriodRow = (userId: string, p: BudgetPeriodRecord) => ({
+  user_id: userId,
+  cadence: p.cadence,
+  period_start: p.periodStart,
+  period_end: p.periodEnd,
+  active_start: p.activeStart,
+  active_end: p.activeEnd,
+  budget_amount: p.budgetAmount,
+  spent_amount: p.spentAmount,
+  amount_saved: p.amountSaved,
+  status: p.status,
+  is_prorated: p.isProrated,
+  carry_mode: p.carryMode || null,
+  carried_over_amount: p.carriedOverAmount || 0,
+  created_at: p.createdAt || new Date().toISOString(),
+});
+
 export async function uploadPendingBudgetPeriods(
   _get?: () => DailyBudgetState
 ): Promise<void> {
@@ -15,34 +36,18 @@ export async function uploadPendingBudgetPeriods(
   const list = await getStoredList<BudgetPeriodRecord>(key);
   if (list.length === 0) return;
 
-  const syncedIds: string[] = [];
+  const sent = new Set<string>(); // whole rows: one that was recalculated while it was being sent stays queued
   for (const p of list) {
     try {
       const { error } = await supabase.from('budget_periods').upsert(
-        {
-          id: p.id,
-          user_id: currentUser.id,
-          cadence: p.cadence,
-          period_start: p.periodStart,
-          period_end: p.periodEnd,
-          active_start: p.activeStart,
-          active_end: p.activeEnd,
-          budget_amount: p.budgetAmount,
-          spent_amount: p.spentAmount,
-          amount_saved: p.amountSaved,
-          status: p.status,
-          is_prorated: p.isProrated,
-          carry_mode: p.carryMode || null,
-          carried_over_amount: p.carriedOverAmount || 0,
-          created_at: p.createdAt || new Date().toISOString(),
-        },
+        budgetPeriodRow(currentUser.id, p),
         { onConflict: 'user_id,cadence,active_start' }
       );
-      if (!error) syncedIds.push(p.id);
+      if (!error) sent.add(JSON.stringify(p));
     } catch {}
   }
-  if (syncedIds.length > 0) {
-    await removeSyncedFromQueue<BudgetPeriodRecord>(key, (p) => syncedIds.includes(p.id));
+  if (sent.size > 0) {
+    await removeSyncedFromQueue<BudgetPeriodRecord>(key, (p) => sent.has(JSON.stringify(p)));
   }
 }
 

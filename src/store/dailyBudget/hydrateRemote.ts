@@ -1,6 +1,7 @@
 import { supabase } from '../../config/supabase';
 import { withTimeout } from '../../lib/networkUtils';
 import type { GullakDeposit } from './types';
+import { deletedGullakDeposits } from './pendingStorage';
 import { fetchAllPages } from '../../lib/supabasePaging';
 import type { RemoteSavingsLogEntry } from './selfHealing';
 
@@ -123,18 +124,23 @@ export function fetchGullakDepositsRaw(userId: string) {
   );
 }
 
-/** Merge part: EXACTLY the old body of hydrateGullakDeposits after the await, unchanged. */
-export async function mergeGullakDeposits(
+/**
+ * Server rows + deposits made on this phone that the server does not have yet (those are sent again). Deleted ones
+ * stay deleted: here (`pendingDeletes`, or in this app run) and on another phone (known to the server, missing now).
+ * No `await` inside, so a deposit added or deleted while the rows downloaded is in `localDeposits` correctly.
+ */
+export function mergeGullakDeposits(
   userId: string,
   localDeposits: GullakDeposit[],
-  raw: Awaited<ReturnType<typeof fetchGullakDepositsRaw>>
-): Promise<GullakDeposit[]> {
+  raw: Awaited<ReturnType<typeof fetchGullakDepositsRaw>>,
+  pendingDeletes: string[] = []
+): GullakDeposit[] {
   let resolvedDeposits = localDeposits || [];
   try {
     const { data: depData, error: depError } = raw;
 
     if (!depError && depData) {
-      const serverDeposits: GullakDeposit[] = (depData as Array<{
+      const serverRows: GullakDeposit[] = (depData as Array<{
         id: string;
         amount: number | string;
         date: string;
@@ -148,10 +154,14 @@ export async function mergeGullakDeposits(
         note: d.note || undefined,
         source: (d.source === 'income' || d.source === 'external') ? d.source : 'external',
         created_at: d.created_at || new Date().toISOString(),
+        synced: true,
       }));
+      const serverDeposits = serverRows.filter((d) => !pendingDeletes.includes(d.id) && !deletedGullakDeposits.has(d.id));
 
       const serverIdSet = new Set(serverDeposits.map((d) => d.id));
-      const missingOnServer = (localDeposits || []).filter((d) => !serverIdSet.has(d.id));
+      const missingOnServer = (localDeposits || []).filter(
+        (d) => !serverIdSet.has(d.id) && !d.synced && !pendingDeletes.includes(d.id)
+      );
 
       if (missingOnServer.length > 0) {
         missingOnServer.forEach((m) => {
@@ -186,7 +196,7 @@ export async function hydrateGullakDeposits(
   localDeposits: GullakDeposit[]
 ): Promise<GullakDeposit[]> {
   try {
-    return await mergeGullakDeposits(userId, localDeposits, await fetchGullakDepositsRaw(userId));
+    return mergeGullakDeposits(userId, localDeposits, await fetchGullakDepositsRaw(userId));
   } catch (depErr) {
     if (__DEV__) console.log('Error hydrating gullak_deposits from Supabase:', depErr);
     return localDeposits || [];

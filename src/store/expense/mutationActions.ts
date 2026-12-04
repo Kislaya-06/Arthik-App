@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import type { Expense, ExpenseUpdatePayload } from './types';
 import { useDailyBudgetStore } from '../dailyBudgetStore';
 import { useNetworkStore } from '../networkStore';
-import { SAVE_TIMEOUT_MS, SAVE_TIMED_OUT, isTimedOut, inFlightAdds, persistConfirmedCache } from './saveGuards';
+import { SAVE_TIMEOUT_MS, SAVE_TIMED_OUT, isTimedOut, inFlightAdds, noteInFlightChange, settleInFlightAdd, persistConfirmedCache } from './saveGuards';
 import { extraColumnsFor } from './payload';
 import { supabase } from '../../config/supabase';
 import { isNetworkFailure, withTimeout } from '../../lib/networkUtils';
@@ -72,13 +72,26 @@ export const createMutationActions = (
     // 3. OPT-60 write-ahead: put it in the offline queue BEFORE talking to the server, so it can never be lost
     // (app killed mid-request, phone switched off, request hanging). Removed again once the server confirms.
     // Sending it twice is harmless: same id + upsert with ignoreDuplicates.
+    let answeredLate = false;
+    inFlightAdds.set(newId, {});
     await get().savePendingOffline(optimisticExpense);
 
     // Server confirmed: same state update as before, then clear the queue entry and refresh the offline copy.
     const applyConfirmed = async (data: Expense | null): Promise<void> => {
+      const tracked = inFlightAdds.get(newId);
+      if (tracked?.deleted || tracked?.lastUpdate) {
+        // Edited or deleted while it was being saved: keep what the user sees and send that change now.
+        set((state) => ({ expenses: state.expenses.map((e) => (e.id === newId ? { ...e, pending: false } : e)) }));
+        await settleInFlightAdd(user.id, newId);
+        await removePendingItemOffline(user.id, newId);
+        if (!answeredLate) void get().syncPendingExpenses();
+        return;
+      }
+      inFlightAdds.delete(newId);
       const confirmed = data || { ...optimisticExpense, pending: false };
       set((state) => ({
-        expenses: state.expenses.map((e) => (e.id === newId ? { ...confirmed, pending: false } : e)),
+        // `pending: false` = the queue already confirmed it, and it may have been edited since.
+        expenses: state.expenses.map((e) => (e.id === newId && e.pending !== false ? { ...confirmed, pending: false } : e)),
       }));
       useDailyBudgetStore.getState().syncWithExpenses(get().expenses);
       // Queue entry first, then the offline copy (this order means one expense can never be in both).
@@ -116,20 +129,20 @@ export const createMutationActions = (
 
       if (isTimedOut(outcome)) {
         // OPT-60: stop waiting. It is already queued and shows as "sync pending"; no offline banner, no offline mode.
-        inFlightAdds.set(newId, {});
+        answeredLate = true;
         request.then(
           (late) => {
-            const tracked = inFlightAdds.get(newId);
-            inFlightAdds.delete(newId);
-            if (late.error) return; // still queued; the normal sync retries it
-            const stillPending = get().expenses.some((e) => e.id === newId && e.pending);
-            if (stillPending && !tracked?.lastUpdate && !tracked?.deleted) {
-              applyConfirmed(late.data as Expense | null).catch(() => {});
-              return;
+            if (late.error) {
+              inFlightAdds.delete(newId);
+              return; // still queued; the normal sync retries it
             }
-            // The user edited or deleted it while we waited: make sure that reaches the server after this insert.
-            if (tracked?.deleted) enqueuePendingDelete(user.id, newId).catch(() => {});
-            else if (tracked?.lastUpdate) savePendingUpdateOffline(user.id, newId, tracked.lastUpdate).catch(() => {});
+            const tracked = inFlightAdds.get(newId);
+            const stillPending = get().expenses.some((e) => e.id === newId && e.pending);
+            if (stillPending || tracked?.deleted || tracked?.lastUpdate) {
+              applyConfirmed(late.data as Expense | null).catch(() => {});
+            } else {
+              inFlightAdds.delete(newId);
+            }
           },
           () => {
             inFlightAdds.delete(newId);
@@ -142,8 +155,8 @@ export const createMutationActions = (
 
       if (error) {
         if (isNetworkFailure(error)) {
+          // Already queued (written ahead). Writing it again would undo an edit or delete made meanwhile.
           useNetworkStore.getState().setOffline(true);
-          await get().savePendingOffline(optimisticExpense);
           useNetworkStore.getState().triggerOfflineAlert('You are offline, changes will sync when connected');
           return;
         }
@@ -160,7 +173,6 @@ export const createMutationActions = (
     } catch (e: unknown) {
       if (isNetworkFailure(e)) {
         useNetworkStore.getState().setOffline(true);
-        await get().savePendingOffline(optimisticExpense);
         useNetworkStore.getState().triggerOfflineAlert('You are offline, changes will sync when connected');
         return;
       }
@@ -168,6 +180,7 @@ export const createMutationActions = (
       if (__DEV__) console.error('Error adding expense:', e);
       throw e;
     } finally {
+      if (!answeredLate) inFlightAdds.delete(newId);
       set({ loading: false });
     }
   },
@@ -225,11 +238,10 @@ export const createMutationActions = (
 
     // 2. If it's a pending offline expense, update it in local pending storage
     if (previousExpense.pending || id.startsWith('temp_')) {
+      const wasSending = noteInFlightChange(id, { lastUpdate: payload });
       await updatePendingItemOffline(user.id, id, payload);
-      // OPT-60: its first save timed out and may still land on the server; queue the edit for the server too.
-      const tracked = inFlightAdds.get(id);
-      if (tracked) {
-        tracked.lastUpdate = { ...(tracked.lastUpdate || {}), ...payload };
+      // OPT-60: it is being sent right now and may land with the old values; queue the edit for the server too.
+      if (noteInFlightChange(id, { lastUpdate: payload }) || wasSending) {
         await savePendingUpdateOffline(user.id, id, payload);
       }
       return;
@@ -352,11 +364,10 @@ export const createMutationActions = (
 
     // 2. If it's a pending offline expense, remove it from offline queue
     if (previousExpense.pending || id.startsWith('temp_')) {
+      const wasSending = noteInFlightChange(id, { deleted: true });
       await removePendingItemOffline(user.id, id);
-      // OPT-60: its first save timed out and may still land on the server; delete it there too.
-      const tracked = inFlightAdds.get(id);
-      if (tracked) {
-        tracked.deleted = true;
+      // OPT-60: it is being sent right now and may still land on the server; delete it there too.
+      if (noteInFlightChange(id, { deleted: true }) || wasSending) {
         await enqueuePendingDelete(user.id, id);
       }
       return;

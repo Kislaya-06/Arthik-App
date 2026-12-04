@@ -392,11 +392,12 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Verified By:** `tests/simpleMoneyStore.test.ts`
 
 #### `HEA-001`: Legacy Default ₹500 Self-Healing
-- **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
+- **Status:** `APPROVED` (Owner approved on 2026-10-17; amended on 2026-12-04: a ₹500 the user chose is never healed)
 - **Canonical Definition:**
   To correct historical profiles impacted by a legacy migration default of ₹500, the hydration engine analyzes past confirmed savings logs: `true_budget = amount_saved + spent`. If historical records demonstrate a consistent non-500 budget (e.g. ₹200 or ₹250), the profile's `daily_budget` is automatically healed to the user's true intended allowance.
-- **Code Enforcement:** `src/store/dailyBudget/selfHealing.ts` (`selfHealDefaultBudget`)
-- **Verified By:** `tests/dailyBudgetHydrate.test.ts`
+  **A ₹500 the user chose is never healed** (owner approved on 2026-12-04): a daily plan row of ₹500 that is not the first row of the plan history was made by the user. The healing also does not run when another daily plan row with a real amount governs today; that row is the daily budget.
+- **Code Enforcement:** `src/store/dailyBudget/selfHealing.ts` (`selfHealDefaultBudget`), `src/store/dailyBudget/hydrate.ts` (`dailyPlan`, `userChose500`)
+- **Verified By:** `tests/dailyBudgetHydrate.test.ts`, `tests/offlineMoneyRegressions.test.ts`
 
 #### `HEA-002`: Multi-Cadence Daily Record Self-Healing
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)

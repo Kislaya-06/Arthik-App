@@ -3,7 +3,7 @@ import { round2 } from '../../lib/formatters';
 import { resolvePlanForDate } from '../../lib/budgetPeriods';
 import { markDeficitCheckPending, restoreDeficitCheckPending } from './deficitCheck';
 import type { BudgetCadence, BudgetPlanChange, BudgetPeriodRecord, BudgetPeriodStatus } from '../../types';
-import type { DailyBudgetState, GullakDeposit } from './types';
+import type { DailyBudgetState } from './types';
 import {
   computeMetrics,
   isDailyOwnedDate,
@@ -11,7 +11,7 @@ import {
   getUserCreatedAtLocalDate,
   dailyCarryExtraFor,
 } from './metrics';
-import { getLastRenewedPeriodKey } from './pendingStorage';
+import { getLastRenewedPeriodKey, getPendingGullakDeletesKey, getStoredList } from './pendingStorage';
 import { loadAllowancePauses, syncAllowancePauses } from './allowancePauseSync';
 import { loadLastOpenDay, latestDay, markOpenDayKnown } from './lastOpenSync';
 import { withTimeout } from '../../lib/networkUtils';
@@ -25,7 +25,7 @@ import {
   selfHealCorruptedRows,
 } from './selfHealing';
 import { fetchRemoteBudgetData, fetchGullakDepositsRaw, mergeGullakDeposits } from './hydrateRemote';
-import { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, readPendingPlanWork, mergePendingPlanChanges, mergePendingPeriods } from './hydrateOffline';
+import { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, readPendingPlanWork, mergePendingPlanChanges, mergePendingPeriods, mergePeriods } from './hydrateOffline';
 export { PersistStoreLike, waitForPersistHydration, readPendingSettings, buildOfflineHydrationPatch, persistActivatedPlanSettings, mergePendingPlanChanges, mergePendingPeriods } from './hydrateOffline';
 
 export { RemoteProfileData, RemotePlanChangeEntry, RemoteBudgetPeriodEntry, RemoteBudgetData, fetchRemoteBudgetData, fetchGullakDepositsRaw, mergeGullakDeposits, hydrateGullakDeposits } from './hydrateRemote';
@@ -57,7 +57,7 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
     await restoreDeficitCheckPending(userId);
 
     // Check pending settings key (P0.13)
-    const pendingSettings = await readPendingSettings(userId);
+    let pendingSettings = await readPendingSettings(userId);
 
     // Offline fast-path: return immediately with persisted state from Zustand persist
     if (useNetworkStore.getState().isOffline) {
@@ -70,7 +70,10 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
     // 1. Fetch user profile, logs, plan changes, budget periods, and gullak deposits in parallel with timeout
     const depositsRawPromise = fetchGullakDepositsRaw(userId).catch((e) => ({ data: null, error: e as Error }));
     const planWorkBefore = await readPendingPlanWork(userId);
+    const depositDeletesBefore = await getStoredList<string>(getPendingGullakDeletesKey(userId));
     const { profileData, logsData, plansData, periodsData } = await fetchRemoteBudgetData(userId);
+    // A setting changed or sent while the (older) rows downloaded must win over them.
+    pendingSettings = { ...pendingSettings, ...(await readPendingSettings(userId)) };
 
     let resolvedBudget = get().dailyBudgetAmount;
     let resolvedAutoRenew = get().isAutoRenew;
@@ -175,14 +178,26 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
       }
     }
 
+    // The daily budget is the one the plan history gives today, not the profile copy (it can be older: BPR-001).
+    // Only the FIRST row can be the copied legacy ₹500 default; a ₹500 row after it was chosen by the user (HEA-001).
+    const isLegacyDefaultRow = (c: BudgetPlanChange) =>
+      c.amount === 500 && !resolvedPlanChanges.some((o) => o.effectiveFrom < c.effectiveFrom);
+    const isRealDailyRow = (c: BudgetPlanChange) =>
+      c.isEnabled && c.cadence === 'daily' && c.amount > 0 && !isLegacyDefaultRow(c);
+    const dailyPlan = activePlanForToday && isRealDailyRow(activePlanForToday) ? activePlanForToday : null;
+    const userChose500 = resolvedPlanChanges.some((c) => c.amount === 500 && isRealDailyRow(c));
+    if (dailyPlan) resolvedBudget = dailyPlan.amount;
+    else if (userChose500 && remoteBudgetWasMigrationDefault) resolvedBudget = 500;
+
     // Only two states: Budget Mode or Pure Mode (spec 2026-11-28 rule 15). No paused allowance.
     resolvedAutoRenew = resolvedBudgetModeEnabled && resolvedBudget > 0;
 
     // Process budget periods
-    let resolvedPeriods: Record<string, BudgetPeriodRecord> = { ...get().budgetPeriods };
+    let resolvedPeriods = get().budgetPeriods;
     if (periodsData && periodsData.length > 0) {
+      const serverPeriods: Record<string, BudgetPeriodRecord> = {};
       for (const p of periodsData) {
-        resolvedPeriods[p.id] = {
+        serverPeriods[p.id] = {
           id: p.id,
           userId,
           cadence: p.cadence as 'weekly' | 'monthly',
@@ -200,9 +215,27 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
           createdAt: p.created_at,
         };
       }
+      resolvedPeriods = mergePeriods(resolvedPeriods, serverPeriods);
     }
     resolvedPeriods = await mergePendingPeriods(userId, resolvedPeriods);
 
+    // Skipped stretches and the last opened day must be known BEFORE anything is counted. Own requests: a missing
+    // column never breaks hydration, and each falls back to what the phone knows.
+    const [pauses, serverOpenDay] = await Promise.all([
+      withTimeout(loadAllowancePauses(userId), 3500, null),
+      loadLastOpenDay(userId),
+    ]);
+    const lastRenewedPeriodKey = await AsyncStorage.getItem(getLastRenewedPeriodKey(userId)).catch(() => null);
+    let depositsRaw = await depositsRawPromise;
+    // An expired login gets empty lists without an error (RLS). Never read that as "deleted on another phone".
+    if (!profileData && !depositsRaw.data?.length) depositsRaw = { data: null, error: new Error('no profile') };
+    const depositDeletes = [
+      ...depositDeletesBefore,
+      ...(await getStoredList<string>(getPendingGullakDeletesKey(userId))),
+    ];
+
+    // From here to the final `set` nothing waits, so what the user does meanwhile can never be overwritten.
+    if (pauses) set({ allowancePauses: pauses });
     const records = { ...get().dailyRecords };
 
     const currentUser = useAuthStore.getState().user;
@@ -215,15 +248,17 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
     const spentByDate = computeSpentByDate(currentExpenses);
     const incomeByDate = computeIncomeByDate(currentExpenses);
 
-    resolvedBudget = selfHealDefaultBudget({
-      resolvedBudget,
-      remoteBudgetWasMigrationDefault,
-      logsData,
-      userCreatedAtStr,
-      spentByDate,
-      records,
-      userId,
-    });
+    if (!dailyPlan && !userChose500) {
+      resolvedBudget = selfHealDefaultBudget({
+        resolvedBudget,
+        remoteBudgetWasMigrationDefault,
+        logsData,
+        userCreatedAtStr,
+        spentByDate,
+        records,
+        userId,
+      });
+    }
 
     selfHealCorruptedRows({
       logsData,
@@ -277,21 +312,7 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
     }
 
     // 2b. Merge manual gullak deposits from the parallel Supabase query
-    let resolvedDeposits: GullakDeposit[];
-    try {
-      resolvedDeposits = await mergeGullakDeposits(userId, get().gullakDeposits || [], await depositsRawPromise);
-    } catch (depErr) {
-      if (__DEV__) console.log('Error hydrating gullak_deposits from Supabase:', depErr);
-      resolvedDeposits = get().gullakDeposits || [];
-    }
-
-    // Skipped stretches and the last opened day must be known BEFORE anything is counted. Own requests: a missing
-    // column never breaks hydration, and each falls back to what the phone knows.
-    const [pauses, serverOpenDay] = await Promise.all([
-      withTimeout(loadAllowancePauses(userId), 3500, null),
-      loadLastOpenDay(userId),
-    ]);
-    if (pauses) set({ allowancePauses: pauses });
+    const resolvedDeposits = mergeGullakDeposits(userId, get().gullakDeposits || [], depositsRaw, depositDeletes);
 
     // 3. Recalculate metrics from combined records
     const metrics = computeMetrics(
@@ -316,13 +337,7 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
       ownerUserId: userId,
       hydratedForUserId: userId,
       lastOpenDay: latestDay(get().lastOpenDay, serverOpenDay),
-      lastRenewedPeriodKey: await (async () => {
-        try {
-          return await AsyncStorage.getItem(getLastRenewedPeriodKey(userId));
-        } catch {
-          return null;
-        }
-      })(),
+      lastRenewedPeriodKey,
       ...metrics,
     });
     markOpenDayKnown(userId);
@@ -335,6 +350,8 @@ export async function runHydrateFromSupabase(ctx: HydrateContext): Promise<void>
       if (activatedPlan.isEnabled) {
         await markDeficitCheckPending(userId, activatedPlan.effectiveFrom);
       }
+    } else if (dailyPlan && profileData && Number(profileData.daily_budget) !== dailyPlan.amount) {
+      await persistActivatedPlanSettings(userId, dailyPlan, resolvedAutoRenew); // the profile copy was older
     }
 
     // P0.1: Trigger checkAndRollover once after successful hydration.

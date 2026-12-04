@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '../authStore';
 import type { Expense, ExpenseUpdatePayload } from './types';
-import { getCachedStorageKey } from './pendingQueues';
+import { getCachedStorageKey, enqueuePendingDelete, savePendingUpdateOffline } from './pendingQueues';
 import { isExpenseCacheUnchanged, isExpenseSourceUnchanged, rememberExpenseCache } from '../../lib/expenseCacheMemo';
 import { runExclusive } from '../../lib/queueLock';
 
@@ -18,11 +18,31 @@ export const SAVE_TIMED_OUT = { timedOut: true } as const;
 export const isTimedOut = (value: unknown): value is typeof SAVE_TIMED_OUT => value === SAVE_TIMED_OUT;
 
 /**
- * Adds whose request timed out but has not answered yet. If the user edits or deletes such an expense
- * meanwhile, the edit / delete is also queued for the server, and re-queued when the late answer
- * arrives, so nothing the user did can be lost to the late insert.
+ * Adds that are being sent right now (first save, or the queue). If the user edits or deletes such an expense
+ * meanwhile, the edit / delete is also queued for the server, and re-queued when the answer arrives, so nothing
+ * the user did can be lost to the insert (an add sent again never changes a row that is already there).
  */
 export const inFlightAdds = new Map<string, { lastUpdate?: ExpenseUpdatePayload; deleted?: boolean }>();
+
+/** Notes an edit / delete of an add that is being sent. Call it before AND after the queue write: a send can start in between. */
+export const noteInFlightChange = (id: string, change: { lastUpdate: ExpenseUpdatePayload } | { deleted: true }): boolean => {
+  const tracked = inFlightAdds.get(id);
+  if (!tracked) return false;
+  if ('deleted' in change) tracked.deleted = true;
+  else tracked.lastUpdate = { ...(tracked.lastUpdate || {}), ...change.lastUpdate };
+  return true;
+};
+
+/**
+ * The server has the add. Queues what the user did while it was being sent. Call it right after the row is set to
+ * `pending: false` (no `await` in between), so a newer edit is always queued after this one.
+ */
+export const settleInFlightAdd = async (userId: string, id: string): Promise<void> => {
+  const tracked = inFlightAdds.get(id);
+  inFlightAdds.delete(id);
+  if (tracked?.deleted) await enqueuePendingDelete(userId, id);
+  else if (tracked?.lastUpdate) await savePendingUpdateOffline(userId, id, tracked.lastUpdate);
+};
 
 /**
  * OPT-62: keep the on-phone copy of confirmed expenses in step after a confirmed save, so an offline

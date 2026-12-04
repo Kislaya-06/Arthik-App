@@ -12,6 +12,18 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+### Fixed (Offline entries, budgets and Automatic Logging)
+- **Offline changes stay (OTA)**: an entry or category you delete or edit offline no longer comes back after a restart. An edit or delete made
+  while the entry is still being saved is kept. Retry on an unsaved edit now really saves it. An entry in a category you made offline keeps that category (`OFL-001`).
+- **Right budget for past days (OTA)**: a past expense uses the budget of its own day, not today's. Days you chose not to count, and
+  Weekly, Monthly or Pure Mode days, no longer get a daily budget or add money to Gullak (`INS-004`, `ROL-004`, `HEA-002`).
+- **Money back (OTA)**: after a refresh your budget uses the amount after money back, so there are no false over-budget alerts (`SPL-003`).
+- **Gullak (OTA)**: a deposit you deleted no longer comes back. From this update on, the same is true when you delete it on another phone. A deposit added while the app loads is kept.
+- **Weekly and Monthly history (OTA)**: finished weeks and months are now saved to your account, so they are there on a new phone.
+- **Your settings (OTA)**: changing your name no longer brings back an old budget, and a budget of ₹500 that you chose stays ₹500 (`HEA-001`).
+- **Automatic Logging (OTA)**: a bank SMS that arrives late is no longer logged twice (`AUT-001`).
+- **Notifications (OTA)**: messages about carried money, such as "Add only ₹200 today", are now kept in the bell too (`CAR-001`).
+
 ### Added (Budget switch)
 - **A simpler budget switch (OTA)**: all six switches between Daily, Weekly and Monthly use one short sheet. Start tomorrow, or on
   Monday or the 1st. If the new budget starts inside a week or month, give it an amount for only the days left or the full amount. Choose where

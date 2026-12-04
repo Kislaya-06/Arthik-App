@@ -140,6 +140,7 @@ vi.mock('../src/store/categoryStore', () => ({
     getState: vi.fn(() => ({
       categories: [],
       syncPendingCategories: mockSyncPendingCategories,
+      syncPendingCategoryAdds: async () => {},
     })),
   },
   registerCategoryDeleteCallback: vi.fn(),

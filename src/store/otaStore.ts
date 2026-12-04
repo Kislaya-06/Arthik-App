@@ -28,6 +28,7 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
       ? ota.highlights
       : [
           'Switching your budget is simpler: choose when it starts, how much the first days get, and where the money left goes. Cancel any time before it starts',
+          'Safer offline and past days: deleted or edited entries no longer come back, a past expense uses the budget of its own day, deleted Gullak deposits stay deleted, and a late bank SMS is not logged twice',
           'Changed your budget in the middle of a week or month? Insights now shows each budget on its own, and Home no longer says over budget by mistake',
           'Home: see what is in your Gullak, and recent transactions show the date under each amount. Savings history says "No budget" for Pure Mode days. The card stays the same size on All, Daily, Weekly and Monthly. Words in the switches are bigger',
           'Add Transaction: the note is in the details card, "Enter an amount" opens the keypad, your usual category comes first and the payment way follows your last one for it',

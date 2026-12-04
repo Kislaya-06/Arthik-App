@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { runExclusive } from '../../lib/queueLock';
+import { getStoredList } from '../../lib/asyncStorageList';
 import type {
   Expense,
   FailedSyncItem,
@@ -15,6 +16,12 @@ export const getPendingUpdatesKey = (userId: string) => `@arthik_pending_updates
 export const getPendingDeletesKey = (userId: string) => `@arthik_pending_deletes_${userId}`;
 export const getCachedStorageKey = (userId: string) => `@arthik_cached_expenses_${userId}`;
 export const getFailedSyncStorageKey = (userId: string) => `@arthik_failed_sync_${userId}`;
+
+export const getPendingCatAddsKey = (userId: string) => `@arthik_pending_cat_adds_${userId}`;
+
+/** True while a category made on this phone is not on the server yet (a row that points to it is refused). */
+export const isCategoryAddPending = async (userId: string, categoryId: string): Promise<boolean> =>
+  (await getStoredList<{ id: string }>(getPendingCatAddsKey(userId))).some((c) => c.id === categoryId);
 
 export const MAX_SYNC_RETRIES = 5;
 
@@ -124,6 +131,44 @@ export const removePendingDelete = async (userId: string, id: string): Promise<v
     }
   });
 };
+
+export interface PendingExpenseWork {
+  deletes: Set<string>;
+  updates: Map<string, ExpenseUpdatePayload>;
+  adds: Expense[];
+}
+
+/** Everything about expenses that still waits for the server. */
+export const readPendingExpenseWork = async (userId: string): Promise<PendingExpenseWork> => {
+  const work: PendingExpenseWork = { deletes: new Set(), updates: new Map(), adds: [] };
+  try {
+    const [del, upd, add] = await AsyncStorage.multiGet([
+      getPendingDeletesKey(userId),
+      getPendingUpdatesKey(userId),
+      getPendingStorageKey(userId),
+    ]);
+    if (del?.[1]) {
+      const parsed: (string | PendingDelete)[] = JSON.parse(del[1]);
+      work.deletes = new Set(parsed.map((item) => (typeof item === 'string' ? item : item.id)));
+    }
+    if (upd?.[1]) work.updates = new Map((JSON.parse(upd[1]) as PendingUpdate[]).map((u) => [u.id, u.payload]));
+    if (add?.[1]) work.adds = JSON.parse(add[1]);
+  } catch {}
+  return work;
+};
+
+/**
+ * Server (or cached) rows as the user left them: without the rows deleted here, with the edits made here (OFL-001).
+ * A queued `amount` is the amount PAID, so a cached row that already had money back taken off restarts from it (SPL-003).
+ */
+export const applyPendingExpenseWork = (rows: Expense[], { deletes, updates }: PendingExpenseWork): Expense[] =>
+  rows
+    .filter((e) => !deletes.has(e.id))
+    .map((e) => {
+      const patch = updates.get(e.id);
+      if (!patch) return e;
+      return patch.amount === undefined ? { ...e, ...patch } : { ...e, ...patch, gross_amount: patch.amount };
+    });
 
 /** Reads the queued update for `id` (or null). Used to remember what was there before a write-ahead. */
 export const readPendingUpdate = async (userId: string, id: string): Promise<PendingUpdate | null> => {

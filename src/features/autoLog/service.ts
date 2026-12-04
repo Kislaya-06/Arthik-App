@@ -138,16 +138,24 @@ export const dismissDataLoss = async (userId: string) => {
 
 interface QueueLine { type: 'sms' | 'notification' | 'email'; address?: string; body?: string; date?: number; app?: string; title?: string }
 
-const catchUpInbox = async (since: number, notify: boolean) => {
-  if (!(await hasSmsPermission()) || !ArthikAutoLog) return;
+const readInbox = async (from: number, to: number): Promise<RawSms[]> => {
   const collected: RawSms[] = [];
-  let before = Date.now() + 60_000;
+  let before = to;
   for (let i = 0; i < 5; i++) {
-    const page = await ArthikAutoLog.readSmsPage(since, before, 200);
+    const page = await ArthikAutoLog!.readSmsPage(from, before, 200);
     collected.push(...page.messages.map((m) => ({ address: m.address, body: m.body, date: m.date })));
     if (page.done) break;
     before = page.oldest;
   }
+  return collected;
+};
+
+/** How long the network can hold an SMS back (phone off / no signal). */
+const SMS_MAX_DELAY_MS = 2 * DAY;
+
+const catchUpInbox = async (since: number, notify: boolean) => {
+  if (!(await hasSmsPermission()) || !ArthikAutoLog) return;
+  const collected = await readInbox(since, Date.now() + 60_000);
   collected.sort((a, b) => a.date - b.date);
 
   // The receiver already stored most of these. Skip exactly as many identical messages as we already have,
@@ -164,7 +172,18 @@ const catchUpInbox = async (since: number, notify: boolean) => {
   for (const [fp, list] of groups) {
     const from = list[0].date - 2 * 60_000; // receiver time vs inbox time can differ by seconds
     const stored = await db.findEvents("source = 'sms' AND fingerprint = ? AND occurred_at >= ?", fp, from);
-    toProcess.push(...list.slice(Math.min(stored.length, list.length)));
+    let known = stored.length;
+    if (known < list.length) {
+      // A late SMS: the receiver stored it with the bank's SEND time, the inbox shows when it ARRIVED. Count over the
+      // longest delay instead, minus the older identical messages that are in the inbox themselves.
+      const lateFrom = list[0].date - SMS_MAX_DELAY_MS;
+      const all = await db.findEvents("source = 'sms' AND fingerprint = ? AND occurred_at >= ?", fp, lateFrom);
+      if (all.length > known) {
+        const older = (await readInbox(lateFrom, list[0].date)).filter((m) => smsFingerprint(m.address, m.body) === fp);
+        known = Math.max(known, all.length - older.length);
+      }
+    }
+    toProcess.push(...list.slice(Math.min(known, list.length)));
   }
   toProcess.sort((a, b) => a.date - b.date);
   for (const m of toProcess) {

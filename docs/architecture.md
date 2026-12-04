@@ -129,7 +129,7 @@ Optimistic update in Zustand state (pending: true for adds)
                                         │
                                  On reconnect / before every online fetch (networkStore, fetchExpenses)
                                         │
-                                 syncPendingExpenses(): deletes → adds → updates → flushSideQueues
+                                 syncPendingExpenses(): new categories → deletes → adds → updates → flushSideQueues
                                  (settings, daily records, periods, plan changes, Gullak, categories, profile, cache)
                                  retry with exponential backoff [2s, 5s, 15s, 30s, 60s], max 5 attempts
                                         │
@@ -143,8 +143,15 @@ budget periods, Gullak adds / deletes, category adds / updates / deletes and rem
 writes back the copy it read BEFORE the request: it re-reads the queue under the lock and removes only the items the
 server confirmed (`removeFromStoredList`, `clearSentPendingSettings`), so something queued while the request was in
 flight is kept. Any queued profile setting is sent on reconnect (weekly / monthly amount, cadence and mode too), and
-remembered transfer notes (`syncPendingTransferRules`) are sent BEFORE the expenses that point to them. Adds are idempotent (`upsert … ignoreDuplicates` + `.maybeSingle()`: a row already on the server
+remembered transfer notes (`syncPendingTransferRules`) and categories made offline (`syncPendingCategoryAdds`) are sent BEFORE the expenses that point to them. Adds are idempotent (`upsert … ignoreDuplicates` + `.maybeSingle()`: a row already on the server
 counts as saved, OPT-62).
+
+While an add is being sent (first save or the queue) it is in `inFlightAdds` (`saveGuards.ts`): an edit or delete made
+meanwhile is queued again after the answer (`settleInFlightAdd`), because a repeated add never changes a row that is
+already there. Saved and downloaded lists always get the waiting edits and deletes applied before they are shown
+(`applyPendingExpenseWork`, `applyPendingCategories`, `OFL-001`). A failed edit keeps its values, so Retry can send it.
+Gullak deletes are queued before the request. `budget_periods` rows are sent without `id` (`budgetPeriodRow`); one
+period is one entry by `cadence + activeStart` (`mergePeriods`).
 
 **AsyncStorage keys per user:**
 

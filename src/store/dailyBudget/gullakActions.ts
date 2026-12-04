@@ -5,7 +5,7 @@ import { useAuthStore } from '../authStore';
 import type { GullakDepositSource, GullakDeposit } from './types';
 import * as Crypto from 'expo-crypto';
 import { useNetworkStore } from '../networkStore';
-import { getPendingGullakAddsKey, getPendingGullakDeletesKey, getStoredList, savePendingGullakAdd, tryRemovePendingGullakAdd, savePendingGullakDelete, removeSyncedFromQueue } from './pendingStorage';
+import { getPendingGullakAddsKey, getPendingGullakDeletesKey, getStoredList, savePendingGullakAdd, tryRemovePendingGullakAdd, savePendingGullakDelete, removeSyncedFromQueue, deletedGullakDeposits } from './pendingStorage';
 import { supabase } from '../../config/supabase';
 import { isNetworkFailure } from '../../lib/networkUtils';
 import type { DailyBudgetState } from './types';
@@ -17,7 +17,11 @@ import type { DailyBudgetState } from './types';
 export const createGullakActions = (
   set: StoreApi<DailyBudgetState>['setState'],
   get: StoreApi<DailyBudgetState>['getState']
-): Pick<DailyBudgetState, 'addGullakDeposit' | 'removeGullakDeposit' | 'updateGullakDepositAmount' | 'syncPendingGullakDeposits'> => ({
+): Pick<DailyBudgetState, 'addGullakDeposit' | 'removeGullakDeposit' | 'updateGullakDepositAmount' | 'syncPendingGullakDeposits'> => {
+  const markSynced = (ids: string[]) =>
+    set((s) => ({ gullakDeposits: s.gullakDeposits.map((d) => (ids.includes(d.id) ? { ...d, synced: true as const } : d)) }));
+
+  return {
   addGullakDeposit: (amount: number, note?: string, source: GullakDepositSource = 'external') => {
     if (!amount || amount <= 0) return;
     const newDeposit: GullakDeposit = {
@@ -60,6 +64,10 @@ export const createGullakActions = (
           } else if (__DEV__) {
             console.error('[dailyBudgetStore] Error inserting gullak_deposit:', error);
           }
+        } else if (deletedGullakDeposits.has(newDeposit.id)) {
+          savePendingGullakDelete(userId, newDeposit.id); // deleted while it was being saved
+        } else {
+          markSynced([newDeposit.id]);
         }
       });
   },
@@ -72,15 +80,11 @@ export const createGullakActions = (
     const userId = useAuthStore.getState().user?.id;
     if (!userId) return;
 
-    // If the deposit was never synced (still in pending-add queue), just remove it there.
-    // Otherwise queue a server delete for when we reconnect.
-    tryRemovePendingGullakAdd(userId, id).then((wasPending) => {
-      if (wasPending) return;
-
-      if (useNetworkStore.getState().isOffline) {
-        savePendingGullakDelete(userId, id);
-        return;
-      }
+    // Queue the delete BEFORE the request (and also for a queued add, which may be on its way to the server right
+    // now). Until the server confirms, the queue keeps the deposit from coming back.
+    deletedGullakDeposits.add(id);
+    Promise.all([tryRemovePendingGullakAdd(userId, id), savePendingGullakDelete(userId, id)]).then(() => {
+      if (useNetworkStore.getState().isOffline) return;
 
       supabase
         .from('gullak_deposits')
@@ -88,12 +92,10 @@ export const createGullakActions = (
         .eq('id', id)
         .eq('user_id', userId)
         .then(({ error }) => {
-          if (error) {
-            if (isNetworkFailure(error)) {
-              savePendingGullakDelete(userId, id);
-            } else if (__DEV__) {
-              console.error('[dailyBudgetStore] Error deleting gullak_deposit:', error);
-            }
+          if (!error) {
+            void removeSyncedFromQueue<string>(getPendingGullakDeletesKey(userId), (d) => d === id);
+          } else if (__DEV__ && !isNetworkFailure(error)) {
+            console.error('[dailyBudgetStore] Error deleting gullak_deposit:', error);
           }
         });
     });
@@ -153,10 +155,16 @@ export const createGullakActions = (
             },
             { onConflict: 'id', ignoreDuplicates: true }
           );
-          if (!error) synced.push(d.id);
+          if (!error) {
+            synced.push(d.id);
+            if (deletedGullakDeposits.has(d.id)) await savePendingGullakDelete(userId, d.id); // deleted while sending
+          }
         } catch {}
       }
-      if (synced.length) await removeSyncedFromQueue<GullakDeposit>(addsKey, (d) => synced.includes(d.id));
+      if (synced.length) {
+        await removeSyncedFromQueue<GullakDeposit>(addsKey, (d) => synced.includes(d.id));
+        markSynced(synced);
+      }
     }
 
     // 2. Flush pending deletes
@@ -173,4 +181,5 @@ export const createGullakActions = (
       if (synced.length) await removeSyncedFromQueue<string>(delsKey, (id) => synced.includes(id));
     }
   },
-});
+  };
+};

@@ -156,6 +156,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         return <CalendarDays size={20} color={iconColor} strokeWidth={2.2} />;
       case 'daily_reminder':
       case 'pure_deficit_balanced':
+      case 'carry_cover':
         return <Coins size={20} color={iconColor} strokeWidth={2.2} />;
       case 'autolog_digest':
         return <Zap size={20} color={iconColor} strokeWidth={2.2} />;
@@ -176,6 +177,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
       case 'weekly_recap':
       case 'monthly_recap':
       case 'pure_deficit_balanced':
+      case 'carry_cover':
       case 'autolog_digest':
         return '#B8D4F4';
       case 'daily_reminder':
@@ -189,6 +191,10 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
     markAsRead(notif.id);
     if (notif.type === 'weekly_recap' || notif.type === 'monthly_recap') {
       navigation.navigate('AppTabs', { screen: 'Insights' });
+      return;
+    }
+    if (notif.type === 'carry_cover') {
+      navigation.navigate('AppTabs', { screen: 'Home' });
       return;
     }
     if (notif.type === 'autolog_digest') {
