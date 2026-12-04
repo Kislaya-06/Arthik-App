@@ -9,6 +9,7 @@ vi.useFakeTimers({ toFake: ['Date'] });
 const h = vi.hoisted(() => ({
   user: { id: 'u', created_at: '2026-01-01T00:00:00Z' },
   runs: 0,
+  results: [] as unknown[],
   notified: [] as string[],
 }));
 
@@ -38,7 +39,9 @@ vi.mock('../src/lib/moneyWaterfall', async (original) => {
     ...real,
     computeWaterfallFromState: (input: Parameters<typeof real.computeWaterfallFromState>[0]) => {
       h.runs++;
-      return real.computeWaterfallFromState(input);
+      const result = real.computeWaterfallFromState(input);
+      h.results.push(result);
+      return result;
     },
   };
 });
@@ -129,6 +132,19 @@ it('calculates again when the caller passes another list than the store has', ()
   settle();
   expect(runsDuring(() => st().syncWithExpenses([...expenses, entry('b', 10, '2026-11-03')]))).toBeGreaterThan(0);
   expect(st().dailyRecords['2026-11-03'].spent).toBe(10);
+});
+
+it.each([
+  ['daily', {}],
+  ['weekly', { budgetCadence: 'weekly', weeklyBudgetAmount: 700, planChanges: [plan('2026-11-01', 'weekly', 700)] }],
+] as const)('%s: a run whose records did not change works the money out only once', (_name, state) => {
+  start(state);
+  settle();
+  expenses = [...expenses];
+  h.results = [];
+  st().checkAndRollover(expenses);
+  expect(h.results.length).toBeGreaterThan(1);
+  expect(new Set(h.results).size).toBe(1);
 });
 
 it('nothing runs for a user whose budget is not loaded, and the first run after that is not skipped', () => {

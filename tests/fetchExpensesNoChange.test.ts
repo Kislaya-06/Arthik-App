@@ -123,6 +123,21 @@ describe('OPT-20: fetchExpenses keeps the same list when nothing changed', () =>
     expect(useExpenseStore.getState().isExpensesLoaded).toBe(true);
   });
 
+  it('SPL-003: identical rows with money back keep the SAME array (the list holds counted amounts)', async () => {
+    const withMoneyBack = (): Expense[] => [
+      ...rows(),
+      { id: 'r1', user_id: TEST_USER_ID, amount: 40, expense_date: '2026-10-03', payment_mode: 'upi', type: 'income', transaction_class: 'recovery', recovery_kind: 'refund', recovery_allocations: [{ expense_id: 'e1', amount: 40 }] } as Expense,
+    ];
+    serve(withMoneyBack());
+    await useExpenseStore.getState().fetchExpenses();
+    const first = useExpenseStore.getState().expenses;
+    expect(first.find((e) => e.id === 'e1')?.amount).toBe(60);
+
+    serve(withMoneyBack());
+    await useExpenseStore.getState().fetchExpenses();
+    expect(useExpenseStore.getState().expenses).toBe(first);
+  });
+
   it('skips the identical cache write on the second fetch', async () => {
     serve(rows());
     await useExpenseStore.getState().fetchExpenses();

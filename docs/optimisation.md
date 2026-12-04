@@ -120,6 +120,7 @@ Not done (owner decision, 22 Nov 2026): hide Recents preview / block screenshots
 | OPT-77 | No whole-list stringify for a list that was already written | `src/lib/expenseCacheMemo.ts` |
 | OPT-78 | Facade split of the oversized stores, libs and screens (code moved verbatim, old import paths re-exported) | ADR 0013, AGENTS.md §6.1 |
 | OPT-79 | `syncWithExpenses` / `checkAndRollover` are skipped when nothing they read changed since a run that changed nothing (compared by reference). Longest pause on coming back, emulator, release-style JS, 221 entries: Home 170-200 → ~97 ms, Savings 215-240 → ~65 ms, Insights 217-225 → 99-117 ms | `src/store/dailyBudget/settledInputs.ts`, `tests/settledBudgetSync.test.ts` |
+| OPT-80 | Less repeated work at start: (1) the download is compared with the list in the same form (money back applied), so identical data keeps the same array; (2) a budget run whose records did not change passes the store's own records on (`reuseRecords`), so the waterfall result is reused. Emulator, release-style JS, 221 entries, 6 cold starts: green start screen about 1.47 → 1.20 s (median; runs vary by about 0.4 s) | `expenseStore.ts` (`fetchExpenses`), `settledInputs.ts`, `syncActions.ts` |
 
 ---
 
