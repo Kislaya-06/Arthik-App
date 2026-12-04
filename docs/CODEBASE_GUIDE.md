@@ -302,7 +302,7 @@ Big screens keep styles in `<Screen>.styles.ts` and rows in a folder: `home/Home
 
 **Components**
 - *Home*: `BrandedHeroCard`, `HeroDetailsSheet`, `DonutChart`, `RollingText`, `TransactionRow`, `PullToHistoryList` +
-  `PullToHistoryIndicator`, `WelcomeBackGapModal`, `BouncyFilterToggle`; `ExpenseFundingCard` on Expense Detail.
+  `PullToHistoryIndicator`, `WelcomeBackGapModal`, `SavingsCelebration` (confetti after a budget saved; `useSavingsCelebration`, `lib/savingsCelebration.ts`), `BouncyFilterToggle`; `ExpenseFundingCard` on Expense Detail.
 - *Budget / Savings*: `BudgetEditModal`, `CadenceSwitchModal`, `PeriodRenewalModal`, `DepositGullakModal`,
   `StreakCalendarModal`, `StreakFlame`, `VaultSpendingGuardModal`, `MoneyExplainerModal`, `PiggyBankCoinIcon`,
   `SavingsRecordRow`, `GullakDepositRow`,

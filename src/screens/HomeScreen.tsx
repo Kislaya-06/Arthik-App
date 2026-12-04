@@ -5,7 +5,7 @@ import { PressableOpacity } from '../components/ui/PressableOpacity';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBar } from 'expo-status-bar';
 import { AmbientBackground } from '../components/AmbientBackground';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,6 +20,8 @@ import { BrandedHeroCard } from '../components/BrandedHeroCard';
 import { AutoLogHomeBanner } from '../components/autolog/AutoLogHomeBanner';
 import { PeriodRenewalModal } from '../components/PeriodRenewalModal';
 import { WelcomeBackGapModal } from '../components/WelcomeBackGapModal';
+import { SavingsCelebration } from '../components/SavingsCelebration';
+import { useSavingsCelebration } from '../hooks/useSavingsCelebration';
 import { PullToHistoryList, PullToHistoryListHandle } from '../components/PullToHistoryList';
 import { RefreshScrollShell } from '../components/RefreshScrollShell';
 import { usePullRefresh } from '../hooks/usePullRefresh';
@@ -179,12 +181,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       loadData(false);
       // Back on Home: list at the top, nothing pulled, footer hidden behind the nav bar again.
       listRef.current?.reset();
-      // "What's new" tour: once after an update, when Home has settled and no lock screen / update popup is up.
-      const tourTimer = setTimeout(() => {
-        if (useAppLockStore.getState().isLocked || useOtaStore.getState().visible) return;
-        maybeStartWhatsNewTour(useExpenseStore.getState().expenses.length > 0);
-      }, 1200);
-      return () => clearTimeout(tourTimer);
     }, [loadData, showNavBar])
   );
 
@@ -261,6 +257,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   // "Not now" only hides the popup until the app is opened again: an undecided choice stays undecided.
   const shouldShowGapModal = !!absence && !gapModalDismissed;
+
+  // Confetti once after a budget saved money. It waits for the absence popup and goes before the renewal popup.
+  const savingsStreak = useDailyBudgetStore((s) => s.savingsStreak);
+  const hasUncheckedAbsence = useDailyBudgetStore((s) => s.absences.some((a) => a.status === 'unchecked'));
+  const isFocused = useIsFocused();
+  const { celebration, celebrationDue, closeCelebration } = useSavingsCelebration({
+    today: todayKey,
+    focused: isFocused,
+    blocked: shouldShowGapModal || hasUncheckedAbsence,
+  });
+
+  // "What's new" tour: once after an update, when Home has settled and no lock screen, update popup or celebration is up.
+  useEffect(() => {
+    if (!isFocused || celebrationDue) return;
+    const timer = setTimeout(() => {
+      if (useAppLockStore.getState().isLocked || useOtaStore.getState().visible) return;
+      maybeStartWhatsNewTour(useExpenseStore.getState().expenses.length > 0);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [isFocused, celebrationDue]);
 
   const handleAddExpenseForGap = useCallback((targetDate: string) => {
     setGapModalDismissed(true);
@@ -704,7 +720,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       </View>
 
       <PeriodRenewalModal
-        visible={shouldShowRenewalModal}
+        visible={shouldShowRenewalModal && !celebrationDue}
         cadence={budgetCadence === 'monthly' ? 'monthly' : 'weekly'}
         budgetAmount={
           cadencePeriodSummary?.budget ||
@@ -717,6 +733,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         onConfirmKeep={handleConfirmKeepRenewal}
         onChangeBudget={handleChangeBudgetRenewal}
         onClose={handleCloseRenewalModal}
+      />
+
+      <SavingsCelebration
+        data={celebration}
+        today={todayKey}
+        streak={savingsStreak}
+        onClose={closeCelebration}
       />
 
       <HeroDetailsSheet
