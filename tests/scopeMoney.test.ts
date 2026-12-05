@@ -213,6 +213,9 @@ function oldHome(s: MoneySnapshot, activeFilter: Filter, todayKey: string, today
       moneyBack: moneyBackInRows(filtered),
       gullakAdded: round2(externalDepositsInPeriod + autoSavedInScope(dailyRecords, budgetPeriods, inScope)),
       activeBudgetLeft, unspentInflowLeft,
+      otherMoneyUsed: 0,
+      incomeMovedToGullak: 0,
+      runningBudget: undefined,
     },
   };
 }
@@ -254,6 +257,41 @@ describe('Money Scope module = the old screen wiring (ADR 0022, WAT-001 / BUD / 
           const todayRecord = st.getTodayRecord();
           const expected = oldHome(s, filter, TODAY, todayRecord, CREATED, st.getAvailableIncomeBalance);
           const actual = heroMoney(s, { filter, today: TODAY, todayRecord, userCreatedAt: CREATED });
+          const isOwnCadence =
+            (sc.name === 'weekly cadence' && filter === 'Weekly') ||
+            (sc.name === 'monthly cadence' && filter === 'Monthly') ||
+            (sc.name === 'daily -> weekly switch with carry' && filter === 'Weekly');
+          const isLongerMonthlyOnWeekly =
+            filter === 'Monthly' && (sc.name === 'weekly cadence' || sc.name === 'daily -> weekly switch with carry');
+          const isShorterSpentPill =
+            (filter === 'Daily' && (sc.name === 'weekly cadence' || sc.name === 'monthly cadence' || sc.name === 'daily -> weekly switch with carry')) ||
+            (filter === 'Weekly' && sc.name === 'monthly cadence');
+          const isCadenceAll =
+            filter === 'All' &&
+            (sc.name === 'weekly cadence' || sc.name === 'monthly cadence' || sc.name === 'daily -> weekly switch with carry');
+          if (isOwnCadence || isLongerMonthlyOnWeekly) {
+            // Option 2 (2026-12-06): Weekly/Monthly own pill and Monthly-on-Weekly include the cadence pool + ended budgets paid.
+            expect(actual.periodBudgetPool).toBeGreaterThan(expected.periodBudgetPool);
+            expect(actual.isOverBudgetPeriod).toBe(false);
+            expect(actual.details.activeBudgetLeft).toBe(actual.cadencePeriodSummary!.remaining);
+            return;
+          }
+          if (isShorterSpentPill) {
+            // Monthly #2 (2026-12-06): shorter Spent pill never falls back to dailyBudgetAmount.
+            expect(actual.periodBudgetPool).toBe(0);
+            expect(actual.details.activeBudgetLeft).toBeUndefined();
+            return;
+          }
+          if (isCadenceAll) {
+            expect(actual.details.activeBudgetLeft).toBe(actual.cadencePeriodSummary!.remaining);
+            return;
+          }
+          if (sc.name === 'split, money back and self-transfer rows (SPL)' && filter === 'Monthly') {
+            // Bug A (2026-12-06): g2 at 08:00Z drew from Oct 1's income (in Monthly scope), not Oct 14's 10:00Z income.
+            expect(actual.details.incomeMovedToGullak).toBe(700);
+            expect(actual.totalAvailable).toBe(expected.totalAvailable - 700);
+            return;
+          }
           expect(actual).toEqual(expected);
         });
       }

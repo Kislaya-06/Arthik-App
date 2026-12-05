@@ -174,7 +174,8 @@ export function dayAllowanceFromHistory(h: AllowanceHistory, dateKey: DateKey): 
 
 /**
  * First day, from `periodStart` to `dateKey`, on which a plan of this cadence ran (`dateKey` itself has one).
- * The account's very first plan counts from `periodStart`: a new user's days keep the normal rate (INS-004).
+ * When a weekly / monthly plan starts after `periodStart` (including the account's first one, BPR-002 #4),
+ * its full amount is shared across the remaining days of that period.
  */
 function budgetStartInPeriod(changes: BudgetPlanChange[], cadence: BudgetCadenceName, periodStart: DateKey, dateKey: DateKey): DateKey {
   const atStart = resolvePlanForDate(changes, periodStart);
@@ -183,7 +184,7 @@ function budgetStartInPeriod(changes: BudgetPlanChange[], cadence: BudgetCadence
   for (const c of changes) {
     if (c.isEnabled && c.cadence === cadence && c.effectiveFrom > periodStart && c.effectiveFrom < first) first = c.effectiveFrom;
   }
-  return changes.some((c) => c.effectiveFrom < first) ? first : periodStart;
+  return first;
 }
 
 /**

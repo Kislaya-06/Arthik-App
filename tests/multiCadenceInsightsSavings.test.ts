@@ -155,6 +155,13 @@ describe('FIN-04: Multi-Cadence Insights Savings & Option 2 Monthly Share (INS-0
       expect(computeWeeklyShareOfMonthlyBudget(15000, 30000).pillText).toBe('High Burn');
     });
 
+    it('partial mid-month start keeps On Track within the week fair share even above 25%', () => {
+      // 16-31 Dec (16 days) with ₹3,100 monthly budget -> 5-day week share is ₹968.75 (31.25%).
+      // Spending ₹800 (26%) is within ₹968.75 -> On Track; ₹1,000 (> ₹968.75) -> High Burn.
+      expect(computeWeeklyShareOfMonthlyBudget(800, 3100, 968.75)).toMatchObject({ status: 'on_track', pillText: 'On Track' });
+      expect(computeWeeklyShareOfMonthlyBudget(1000, 3100, 968.75)).toMatchObject({ status: 'heavy', pillText: 'High Burn' });
+    });
+
     it('produces intelligent contextual takeaway for monthly users on weekly tab', () => {
       const normalShare = computeWeeklyShareOfMonthlyBudget(6000, 30000);
       const takeawayNormal = computeSmartWeeklyTakeaway({

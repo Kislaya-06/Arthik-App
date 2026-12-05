@@ -12,6 +12,13 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Fix (OTA): Home Weekly and Monthly cards now show the full week / month consistently after a mid-period switch**
+  and use the same all-in-one formula as Daily (`Left = available − spent`, showing `"Budget used up"` when income
+  covers spending past the budget, and counting earlier ended budgets only for what they paid so Gullak savings are
+  never counted twice; `UX-005`, `INS-004`). The details sheet now shows `"From earlier balance"` when older money
+  funded spending in the period, `All` keeps your active Weekly/Monthly remaining budget separate from unspent income,
+  `Weekly guide` never exceeds the remaining monthly budget in the last 6 days of a month, cross-tab details sheets
+  no longer show a stale daily budget (showing your active Monthly/Weekly budget context instead), `Month budget share` stays `On Track` within a partial month's fair weekly share, `"from income"` Gullak deposits reduce only that period's spendable income on Daily/Weekly/Monthly (never `All`) and appear as `"Moved to Gullak"`, shorter-period details sheets keep draws from earlier Gullak visible, and Insights matches Home's full Weekly/Monthly budget in a new account's first period (`BUD-009`, `INS-004`).
 - **Change (OTA): the app opens a little faster.** The green start screen is shorter: a fresh download that matches your
   saved entries no longer redraws everything, and a budget update works your money out once instead of twice.
   Amounts are the same as before.

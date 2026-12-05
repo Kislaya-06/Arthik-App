@@ -102,7 +102,11 @@ export function computeEffectiveMonthBudget(
   const effectiveBudget = round2(
     history
       ? allowanceFromHistory(history, firstActiveDateKey, endStr)
-      : budgetAllowedBetweenDates(budgetPlan, firstActiveDateKey, endStr)
+      : cadence === 'monthly'
+        ? activeDays > 0
+          ? Number(monthlyAmount) || 0
+          : 0
+        : budgetAllowedBetweenDates(budgetPlan, firstActiveDateKey, endStr)
   );
 
   return { effectiveBudget, activeDays, totalDays, isPartialFirstMonth };

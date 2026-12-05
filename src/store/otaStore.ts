@@ -23,11 +23,14 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
   const ota = (manifest?.extra?.expoClient?.extra || manifest?.extra || Constants.expoConfig?.extra)?.otaUpdate;
   return {
     version: ota?.version || manifest?.runtimeVersion || Constants.expoConfig?.version || '2.1.0',
-    title: ota?.title || 'Smoother Switching',
+    title: ota?.title || 'Cleaner Numbers & Fixes',
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
-          'The app opens a little faster: the green start screen is shorter',
+          'Weekly and Monthly home cards now match the All-time numbers after mid-period budget changes',
+          'The details sheet clearly shows money moved to Gullak and any earlier balance used',
+          'Income saved directly to Gullak no longer looks like spendable money on Daily, Weekly, or Monthly tabs',
+          'Monthly insights and end-of-month weekly guidance are now more accurate',
         ],
   };
 };

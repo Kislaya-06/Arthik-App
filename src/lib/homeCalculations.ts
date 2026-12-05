@@ -111,8 +111,12 @@ export interface PeriodCalculationParams {
   allTimeBudgetTotal?: number;
   /** Weekly / Monthly view of a daily budget: what a weekly / monthly budget that ended inside the view paid. */
   endedBudgetPaid?: number;
-  /** Weekly / Monthly view of a daily budget: older money (income from before, Gullak) that paid its Pure Mode days. */
+  /** Pre-period money / Pure-mode Gullak draws that funded spending in the view. */
   pureDaysPaid?: number;
+  /** Income of this period moved to Gullak via manual "from income" deposits (reduces spendable income in Daily/Weekly/Monthly). */
+  incomeMovedToGullak?: number;
+  /** When provided (from Money Scope for Weekly/Monthly cadence views), replaces the daily-record loop for `periodBudgetPool`. */
+  periodBudgetOverride?: number;
 }
 
 /** Carried-over money inside each daily budget (see `PeriodCalculationParams.carryCoveredByDate`). */
@@ -280,15 +284,17 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
   periodBudget += params.endedBudgetPaid || 0;
 
   if (activeFilter === 'All' && params.allTimeBudgetTotal !== undefined) periodBudget = params.allTimeBudgetTotal;
+  if (params.periodBudgetOverride !== undefined) periodBudget = params.periodBudgetOverride;
 
   // A weekly / monthly user may have no daily budget at all, yet a budget IS configured.
-  if (activeFilter === 'All' && periodBudget > 0 && planChanges && planChanges.length > 0) {
+  if (periodBudget > 0 && planChanges && planChanges.length > 0) {
     const nowPlan = resolvePlanForDate(planChanges, todayStr);
     if (nowPlan && nowPlan.isEnabled && nowPlan.cadence !== 'daily') isBudgetConfigured = true;
   }
 
   const daysCount = periodDates.length;
-  const income = round2(totalIncome);
+  const movedToGullak = round2(Math.max(0, params.incomeMovedToGullak || 0));
+  const income = Math.max(0, round2(totalIncome - movedToGullak));
   const autoDeficitSum = (filtered || []).reduce((sum, e: any) => {
     if (isPureDeficitNote(e?.note)) {
       return sum + (Number(e.amount) || 0);
@@ -298,7 +304,13 @@ export const calculatePeriodSummary = (params: PeriodCalculationParams): PeriodS
   const periodIncome = Math.max(0, round2(income - autoDeficitSum));
   const spent = round2(totalSpent);
 
-  const budgetPool = round2(activeFilter === 'Daily' ? activeDailyBudget : periodBudget);
+  const budgetPool = round2(
+    params.periodBudgetOverride !== undefined
+      ? params.periodBudgetOverride
+      : activeFilter === 'Daily'
+        ? activeDailyBudget
+        : periodBudget
+  );
   const cycle = calculateCycleFinancials({
     scheduledBudget: budgetPool,
     eligibleIncome: income,

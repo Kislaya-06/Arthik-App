@@ -66,12 +66,12 @@ describe('Monthly Insights Pure Analytics & Engine', () => {
       expect(febBudget.effectiveBudget).toBe(14000); // 500 * 28
     });
 
-    it('prorates monthly budget when user registered mid-month', () => {
-      // Registered on Oct 16 in a 31-day month -> 16 active days (16..31)
-      const prorated = computeEffectiveMonthBudget('monthly', 500, 3500, 31000, '2026-10-16', octInterval);
-      expect(prorated.isPartialFirstMonth).toBe(true);
-      expect(prorated.activeDays).toBe(16);
-      expect(prorated.effectiveBudget).toBe(16000); // (31000 / 31) * 16
+    it('gives full monthly budget when user registered mid-month (BPR-002 #4)', () => {
+      // Registered on Oct 16 in a 31-day month -> 16 active days (16..31), full budget given (31000)
+      const firstMonth = computeEffectiveMonthBudget('monthly', 500, 3500, 31000, '2026-10-16', octInterval);
+      expect(firstMonth.isPartialFirstMonth).toBe(true);
+      expect(firstMonth.activeDays).toBe(16);
+      expect(firstMonth.effectiveBudget).toBe(31000);
     });
 
     it('evaluates budget health and safe daily pace accurately', () => {

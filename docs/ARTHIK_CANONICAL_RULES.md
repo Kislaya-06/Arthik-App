@@ -4,7 +4,7 @@
 > **Status:** ACTIVE — Governed by Owner Approval Protocol  
 > **Repository:** `Arthik-App` (this file lives at `docs/ARTHIK_CANONICAL_RULES.md`)  
 > **Initial Creation:** 2026-10-17  
-> **Last Updated:** 2026-12-04  
+> **Last Updated:** 2026-12-06  
 
 ---
 
@@ -123,7 +123,7 @@ This document is the **single authoritative canonical source of truth** for all 
   3. So a full calendar month is worth exactly the monthly amount, in every month, on every screen. A week of a 31-day month on a monthly budget of 3100 is worth 700.
   4. Only days after the user joined and up to today get allowance (`budgetAllowedForActiveDays`).
   5. Weekly, monthly and yearly insights, the month chart and the Home projected monthly budget all use this one function. Dividing a monthly budget by 30, or by 365/12, is forbidden.
-  6. **Budget switched to inside its week / month (owner decision 2026-12-04):** it was given in full (`BPR-002`), so for past and running days its amount is shared over the days from its start to the end of that week / month (₹300 from Friday = ₹100 a day for 3 days). From the next week / month the normal rate applies. The first budget of an account keeps the normal rate (`INS-004`, registration proration).
+  6. **Budget started or switched to inside its week / month (owner decision 2026-12-04; extended to first account budget 2026-12-06):** it was given in full (`BPR-002`), so for past and running days its amount is shared over the days from its start to the end of that week / month (₹300 from Friday = ₹100 a day for 3 days). From the next week / month the normal rate applies. Daily budgets still count only active days after registration (`INS-004`).
   7. **This rate is for budget lines only (owner decision 2026-12-04):** what a week, month or date range is judged by or may spend. "Money in" counts a budget when it was given (`INS-006` point 0), not by this rate.
 - **Code Enforcement:** `src/money/budgetAllowance.ts` (used by `weeklyInsightsUtils.ts`, `monthlyInsightsUtils.ts`, `yearlyInsightsUtils.ts`, `chartUtils.ts`, `budgetPeriods.ts`, `BrandedHeroCard.tsx`)
 - **Verified By:** `tests/money/budgetAllowance.test.ts`, `tests/money/goldenNumbers.test.ts`, `tests/budgetSwitchInsights.test.ts` (#6)
@@ -182,7 +182,7 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Status:** `APPROVED AS-IS` (Owner approved on 2026-10-17)
 - **Canonical Definition:**
   Users can manually allocate money into Gullak via two distinct sources:
-  1. **Source `'income'` (Transfer from Salary/Earned Income):** Decrements the Available Income pool and increments Gullak savings by equal amount. Total Account Remaining (`All` pill) is unchanged. Cannot exceed currently available income balance.
+  1. **Source `'income'` (Transfer from Salary/Earned Income):** Decrements the Available Income pool and increments Gullak savings by equal amount. Total Account Remaining (`All` pill) is unchanged. On `Daily` / `Weekly` / `Monthly` Home cards, the amount moved from that period's income into Gullak is deducted from that period's spendable income (and shown in `HeroDetailsSheet` as `"Moved to Gullak"`) so moving income to Gullak never leaves contradictory `"Left"` alongside `"taken from Gullak"`. Cannot exceed currently available income balance.
   2. **Source `'external'` (Fresh Outside Cash):** Fresh capital added to Gullak. Increments both Gullak savings AND Total Account Remaining (`All` pill).
   3. **Income Deletion / Reduction (changed 2026-11-28):** the check looks at the money, not at dates. If reducing or deleting income would take part of Gullak, a confirm popup says how much Gullak will drop (Cancel keeps the income). If even Gullak cannot cover it, the user must add income first (`SEC-001`). A "from income" deposit moves only income that exists.
   4. **Removing a wrong deposit** is a correction: "from income" returns to income, "new money" leaves the total.
@@ -469,7 +469,7 @@ This document is the **single authoritative canonical source of truth** for all 
      - **The period's own budget (owner decision 2026-12-04):** the kind of budget is the one of the period's last day (today for the running period), never today's budget for an old period. When nothing was saved under that kind but days were saved under another one, the badge shows the saved days.
   4. **Option 2 (Month Budget Share % on Weekly Tab for Monthly Users):**
      - When the shown week's last day (today for the current week) had a monthly budget, a full-width tile `Month budget share` with a ring stands under the first row (owner decision 2026-12-04: it no longer takes the place of the Gullak tile, which stays "Added to Gullak" for every kind of budget), displaying the week's spending percentage of the total monthly budget (`percentage%`; the monthly budget that ruled that day; a week under a daily or weekly budget has no share, owner decision 2026-12-04, which replaces the 2026-11-28 fallback to today's amount; after a switch only the days of the monthly budget count), a status pill with a coloured dot instead of an emoji (`On Track` with a mint dot if $\le 25\%$ and within the week's part, `High Burn` with a coral dot if $> 25\%$, `Critical Burn` if $> 50\%$), and dynamic subtext (`₹X of ₹Y budget`).
-     - **Week's part (owner decision 2026-12-04):** `On Track` and "Healthy pace" also need the week's spending to be within the week's own part of the monthly budget (`BUD-009`). Above it, up to 25%, the pill is `High Burn` and the summary line is the over-budget line (or "within income", `INS-001`).
+     - **Week's part (owner decision 2026-12-04; partial-month fair share 2026-12-06):** `On Track` and "Healthy pace" also need the week's spending to be within the week's own part of the monthly budget (`BUD-009`). Above it, up to 25%, the pill is `High Burn` and the summary line is the over-budget line (or "within income", `INS-001`). When a partial first or switched month makes the week's own fair share exceed 25% (e.g. 31% for 5 of 16 days), spending within that fair share stays `On Track`.
      - Accompanied by intelligent cadence-aware discipline takeaways.
 - **Code Enforcement:** `src/lib/weeklyInsightsUtils.ts` (`computeWeeklyGullakSavings`, `computeWeeklyShareOfMonthlyBudget`, `computeSmartWeeklyTakeaway`), `src/money/gullakSaved.ts`, `src/lib/charts/gullakMilestones.ts`, `src/lib/heroDetails.ts`, `src/lib/monthlyInsightsUtils.ts` (`computeMonthlyGullakSavings`, `computeSmartMonthlyTakeaway`), `src/components/BreathingStripShell.tsx` (`secondTile`), `src/components/WeeklyBreathingStrip.tsx`, `src/components/MonthlyBreathingStrip.tsx`, `src/screens/insights/useInsightsData.ts`, `src/screens/InsightsScreen.tsx`
 - **Verified By:** `tests/multiCadenceInsightsSavings.test.ts`, `tests/weeklyInsightsData.test.ts`, `tests/monthlyInsightsData.test.ts`, `tests/insightsChartHistory.test.ts`, `tests/gullakSavedDate.test.ts`, `tests/insightsTruth.test.ts`, `tests/insightsOwnBudget.test.ts`, `tests/breathingStrips.test.ts`
@@ -481,11 +481,9 @@ This document is the **single authoritative canonical source of truth** for all 
 - **Code Enforcement:** `src/lib/monthlyInsightsUtils.ts`, `src/lib/yearlyInsightsUtils.ts`
 
 #### `INS-004`: Mid-Period Registration Proration
-- **Status:** `AMENDED` (Owner approved on 2026-10-17; points 4 and 6 on budget switches and point 7 approved 2026-12-04)
+- **Status:** `AMENDED` (Owner approved on 2026-10-17; points 4 and 6 on budget switches and point 7 approved 2026-12-04; Weekly/Monthly first-period full alignment approved 2026-12-06)
 - **Canonical Definition:**
-  For users who registered mid-week or mid-month, effective budget pacing is prorated to active registered days:
-  `Effective Budget = (Target Budget / Total Days) * Active Registered Days`
-  Prevents false deficit or artificially skewed pacing warnings for new users.
+  For users who registered mid-week or mid-month on a **Daily** budget, effective budget pacing is prorated to active registered days (`Daily Budget * Active Registered Days`). For **Weekly** and **Monthly** budgets, even the first period of a mid-period registration receives the full set budget (`BPR-002` #4, `BUD-009` #6) so Insights matches Home and Gullak.
   **Only real Budget Mode days count (owner decision 2026-11-25):** each active day is priced from the plan history
   (`planChanges`) and the day's own record, never from today's rate:
   1. A Pure Mode day (plan off) is worth ₹0.
@@ -521,6 +519,7 @@ This document is the **single authoritative canonical source of truth** for all 
      - Home, Weekly / Monthly pill, daily budget now and Pure Mode days earlier in the same view: what income from
        before the view or Gullak paid on those days counts as money of the view ("Budget + other money"), so it never
        shows as over budget. Income of the view is already counted and is not added again.
+     - **Home, Weekly / Monthly pill, weekly / monthly budget after a mid-period switch (owner decision 2026-12-06):** Home's Weekly / Monthly pill shows the whole week / month up to today (matching `UX-005` #8), never mixing activeStart spending with full-week income: the running pool counts in full, earlier ended budgets in the view count with what they paid (`fromBudget`, so their Gullak savings are not double-counted), and pre-period income used in the view + Pure Mode Gullak draws count as `"Budget + other money"`. Insights' top card and parts card continue to show the running budget alone and each part separately.
   7. **The mode of today never changes an old period (owner decision 2026-12-04):** a finished week, month or year is judged
      by the budget it had, also in Pure Mode: its verdict, its parts, the daily line of the weekly chart and the
      Consistency Score stay. A running week / month has a budget to spend only in Budget Mode; after a switch to Pure Mode its
@@ -838,16 +837,17 @@ This document is the **single authoritative canonical source of truth** for all 
 ---
 
 #### `UX-005`: Four Home Pills, One Rule
-- **Status:** `APPROVED BY OWNER` (2026-12-04)
+- **Status:** `APPROVED BY OWNER` (2026-12-04; unified all-in-one style for Weekly / Monthly own pill approved 2026-12-06)
 - **Canonical Definition (Budget Mode):**
   1. Only the pill of the running budget and All say "Left". Home opens on the running budget's pill: on start, when that budget changes and each time the app is opened again (changed 2026-12-04: the dot under the pill was removed). Daily budget: Daily. Weekly: Weekly. Monthly: Monthly.
   2. Every other pill says "Spent" and shows what was spent. No budget is ever estimated for it. Its ring is the share of the biggest category in that spending ("38% Food", entries without one are "Other"; nothing spent: empty ring, "No spend").
-  3. A pill shorter than the budget shows the guide ("Daily guide" / "Weekly guide", the safe pace) and "Left this week / month". When the budget is over it shows "Over this week / month" and the budget.
+  3. A pill shorter than the budget shows the guide ("Daily guide" / "Weekly guide", the safe pace — capped at the remaining budget when fewer than 7 days remain in the month) and "Left this week / month". When the budget is over it shows "Over this week / month" and the budget.
   4. A longer pill shows "Daily average" (spent ÷ days of the view up to today, from sign-up if later) and "Income added".
   5. All shows "Left in total" with "Spent" and "Money in" (`BAL-001`). The Gullak row is the same on every pill.
   6. Pure Mode is unchanged (Inflow / Outflow).
   7. Display only: no balance, budget or Gullak number changes.
-- **Code Enforcement:** `src/lib/heroCardCopy.ts`, `src/components/BrandedHeroCard.tsx`, `src/screens/HomeScreen.tsx`
+  8. **Unified all-in-one formula on the running budget's own pill (owner decision 2026-12-06):** Daily, Weekly and Monthly own pills follow one rule (`Left = totalAvailable − spent` when money covers spending, showing `"Budget used up"` once the running budget is gone while income / other money still remains, and `"Over budget"` only when spending exceeds `totalAvailable`), including the whole week / month after a mid-period switch (`INS-004` point 6). The Gullak strip at the bottom still shows the running budget's own unspent savings (`"Unspent ₹X goes to Gullak on Sunday / at month end"`). In `HeroDetailsSheet`, any pre-period balance / Pure-mode Gullak draw used in the period appears under Money in as `"From earlier balance"`, `"From income"` Gullak deposits appear as `"Moved to Gullak"`, `Withdrawn from Gullak` is capped at `Saved to Gullak` only on `All` (outside `All`, draws from earlier Gullak stay visible), `All` preserves the active Weekly / Monthly remaining budget as `activeBudgetLeft`, `Monthly` on a Weekly cadence counts the month's share of the running week plus ended budgets paid, and shorter `Spent` pills never fall back to a stale daily budget amount (showing the active Monthly / Weekly `runningBudget` context in `HeroDetailsSheet` when `budgetGiven` is `0`).
+- **Code Enforcement:** `src/lib/heroCardCopy.ts`, `src/components/BrandedHeroCard.tsx`, `src/screens/HomeScreen.tsx`, `src/money/scopeMoney.ts`
 - **Verified By:** `tests/heroCardCopy.test.ts`, `tests/topCategoryShare.test.ts`
 
 ---

@@ -178,19 +178,16 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   // UX-005: a pill that is not the running budget's own shows what was spent, with no ring.
   const budgetPill = budgetPillOf(budgetCadence);
   const spentPill = isBudgetModeEnabled && isSpentPill(activeFilter, budgetPill);
-  const ownPeriod = isCadenceMode && activeFilter === budgetPill ? cadencePeriodSummary ?? null : null;
   const effectivePrimaryAmount = !isBudgetModeEnabled
     ? pureMetrics.totalRemaining
     : spentPill
       ? periodSpent
-      : ownPeriod
-        ? ownPeriod.isOver ? ownPeriod.overBy : ownPeriod.remaining
-        : primaryAmount;
+      : primaryAmount;
   const effectiveIsOver = !isBudgetModeEnabled
     ? pureMetrics.isDeficit
     : spentPill
       ? false
-      : ownPeriod ? ownPeriod.isOver : isOverBudgetPeriod;
+      : isOverBudgetPeriod;
 
   // Budget Mode words and columns. Pure Mode keeps its own title and Inflow / Outflow.
   const budgetCopy = useMemo(
@@ -228,8 +225,8 @@ const BrandedHeroCardBase: React.FC<BrandedHeroCardProps> = ({
   const textColorPrimary = colors.forestGreen;
   const textColorSecondary = isDark ? 'rgba(26, 43, 76, 0.85)' : 'rgba(26, 43, 76, 0.80)';
 
-  // The ring reads the spending of the same stretch as the card: the running budget period, or the pill.
-  const ringSpent = !isBudgetModeEnabled ? pureMetrics.outflow : ownPeriod ? ownPeriod.spent : periodSpent;
+  // The ring reads the spending of the same stretch as the card: the pill (Weekly/Monthly/Daily/All).
+  const ringSpent = !isBudgetModeEnabled ? pureMetrics.outflow : periodSpent;
 
   // Numbers are handed to <RollingText/> as their FINAL value. Each digit rolls on its own (odometer style,
   // native thread) whenever the value changes. Numbers render statically on screen entry without focus delay.

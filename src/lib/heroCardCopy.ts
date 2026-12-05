@@ -113,7 +113,7 @@ export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
     if (c && shorter) {
       const pace = i.filter === 'Daily'
         ? { label: 'Daily guide', amount: c.suggestedDailyPace }
-        : { label: 'Weekly guide', amount: c.suggestedWeeklyPace ?? Math.round((c.remaining / c.remainingDays) * 7) };
+        : { label: 'Weekly guide', amount: c.suggestedWeeklyPace ?? Math.round((c.remaining / c.remainingDays) * Math.min(7, c.remainingDays)) };
       columns = c.isOver
         ? [{ label: `Over ${period}`, amount: c.overBy }, { label: c.cadence === 'weekly' ? 'Weekly budget' : 'Monthly budget', amount: c.budget }]
         : [pace, { label: `Left ${period}`, amount: c.remaining }];
@@ -126,25 +126,11 @@ export function heroCardCopy(i: HeroCardCopyInput): HeroCardCopy {
     return { title: `Spent ${when}`, caption: gullakCaption, columns, strip };
   }
 
-  if (c && i.filter !== 'All') {
-    const period = c.cadence === 'weekly' ? 'this week' : 'this month';
-    const extra = round2(i.periodIncome + i.remainingDeposits);
-    return {
-      title: c.isOver ? `Over budget ${period}` : `Left ${period}`,
-      // The big number is the budget alone, so income that is still there is told beside it.
-      caption: gullakCaption ?? (i.remainingIncome > 0 ? { text: `+ ${formatCurrency(i.remainingIncome)} income left`, fromGullak: false } : null),
-      columns: [
-        { label: 'Spent', amount: c.spent },
-        { label: budgetLabel(extra, i.periodIncome), amount: round2(c.budget + extra) },
-      ],
-      strip,
-    };
-  }
-
   const hasMoney = i.totalAvailable > 0 || i.isOver;
-  // More spent than the period had (or than today's budget), yet income is left: say why the budget is gone.
+  // More spent than the period had (or than the active budget), yet income is left: say why the budget is gone.
+  const budgetUsedUp = c ? c.spent >= c.budget : i.periodSpent >= i.budgetPool;
   const usedUp =
-    !i.isOver && i.budgetPool > 0 && (i.periodSpent > i.totalAvailable || (i.filter === 'Daily' && i.periodSpent >= i.budgetPool));
+    !i.isOver && i.budgetPool > 0 && (i.periodSpent > i.totalAvailable || (i.filter !== 'All' && budgetUsedUp));
 
   return {
     title: !hasMoney ? `Spent ${when}` : i.isOver ? `Over budget ${when}` : `Left ${when}`,

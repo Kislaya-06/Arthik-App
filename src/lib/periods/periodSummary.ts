@@ -146,10 +146,10 @@ export function getCurrentPeriodSummary(
   // Suggested Daily Pace to stay within budget
   const suggestedDailyPace = Math.round(remaining / remainingDays);
 
-  // If Monthly mode: Suggested Weekly Pace
+  // If Monthly mode: Suggested Weekly Pace (capped at remaining days so the last 6 days never exceed what is left)
   let suggestedWeeklyPace: number | undefined;
   if (owner === 'monthly') {
-    suggestedWeeklyPace = Math.round((remaining / remainingDays) * 7);
+    suggestedWeeklyPace = Math.round((remaining / remainingDays) * Math.min(7, remainingDays));
   }
 
   // If Weekly mode: Projected Monthly Budget based on actual calendar days in current month (28, 29, 30, or 31 days)
