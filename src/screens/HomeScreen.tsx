@@ -475,6 +475,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       gullakNow: activeFilter === 'All' ? totalAccumulatedSavings : null,
       activeBudgetLeft: hero.details.activeBudgetLeft,
       unspentInflowLeft: hero.details.unspentInflowLeft,
+      otherMoneyUsed: hero.details.otherMoneyUsed,
+      incomeMovedToGullak: hero.details.incomeMovedToGullak,
+      runningBudget: hero.details.runningBudget,
     });
   }, [showHeroDetails, activeFilter, isBudgetModeEnabled, periodBudgetPool, periodSpent, periodIncome, remainingIncome, hero.details, gullakDrawnAmount, totalAccumulatedSavings]);
 

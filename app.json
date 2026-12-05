@@ -63,9 +63,12 @@
       },
       "otaUpdate": {
         "version": "2.1.0",
-        "title": "Smoother Switching",
+        "title": "Cleaner Numbers & Fixes",
         "highlights": [
-          "The app opens a little faster: the green start screen is shorter"
+          "Weekly and Monthly home cards now match the All-time numbers after mid-period budget changes",
+          "The details sheet clearly shows money moved to Gullak and any earlier balance used",
+          "Income saved directly to Gullak no longer looks like spendable money on Daily, Weekly, or Monthly tabs",
+          "Monthly insights and end-of-month weekly guidance are now more accurate"
         ]
       }
     }

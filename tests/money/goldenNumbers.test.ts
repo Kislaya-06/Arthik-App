@@ -107,7 +107,7 @@ describe('golden numbers: budget allowance for daily and weekly budgets (unchang
     expect(computeEffectiveMonthBudget('weekly', 0, 700, 0, null, month).effectiveBudget).toBe(3100);
     expect(computeEffectiveMonthBudget('monthly', 0, 0, 3100, null, month).effectiveBudget).toBe(3100);
     expect(computeEffectiveMonthBudget('monthly', 0, 0, 3100, '2026-10-16', month)).toEqual({
-      effectiveBudget: 1600, activeDays: 16, totalDays: 31, isPartialFirstMonth: true,
+      effectiveBudget: 3100, activeDays: 16, totalDays: 31, isPartialFirstMonth: true,
     });
   });
 

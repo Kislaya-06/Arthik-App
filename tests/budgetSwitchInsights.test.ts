@@ -159,8 +159,9 @@ describe('Charts, Yearly and Custom date range after a switch (BUD-009 point 6, 
     expect(worth([plan('2026-12-07', 'weekly', 700), plan(TODAY, 'weekly', 350)], '2026-12-18', '2026-12-20')).toBeCloseTo(150, 6);
   });
 
-  it('the first budget of an account keeps the normal rate (registration proration)', () => {
-    expect(worth([plan(TODAY, 'weekly', 700)], '2026-12-18', '2026-12-20')).toBeCloseTo(300, 6);
+  it('the first budget of an account also shares its full amount over its remaining days (matches Home BPR-002 #4)', () => {
+    expect(worth([plan(TODAY, 'weekly', 700)], '2026-12-18', '2026-12-20')).toBeCloseTo(700, 6);
+    expect(worth([plan('2026-12-16', 'monthly', 3100)], '2026-12-16', '2026-12-31')).toBeCloseTo(3100, 6);
   });
 });
 
@@ -244,5 +245,169 @@ describe('Home after Pure Mode to daily (INS-004 point 6)', () => {
     const s = withIncome({ '2026-12-14': 60, '2026-12-15': 150 }, income('2026-11-20', 5000));
     s.planChanges = [plan('2026-11-30', 'weekly', 700), plan('2026-12-15', 'weekly', 700, { isEnabled: false }), plan('2026-12-17', 'daily', 100)];
     expect(home(s, 'Weekly')).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 200, periodSpent: 210 });
+  });
+});
+
+describe('Home Weekly pill after mid-week switch (whole week Option 2 + Case 4)', () => {
+  const row = (id: string, type: 'expense' | 'income', date: string, createdAt: string, amount: number) =>
+    ({ id, user_id: 'u', amount, type, expense_date: date, created_at: createdAt, category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null }) as any;
+
+  it('reconciles whole week (Pure + Daily + Weekly) with All pill and Gullak draw without double-counting', () => {
+    const sun = '2026-12-06';
+    const plans: BudgetPlanChange[] = [
+      plan('2026-11-29', 'daily', 0, { isEnabled: false }),
+      plan('2026-12-02', 'daily', 100),
+      plan('2026-12-04', 'weekly', 300),
+    ];
+    const expenses = [
+      row('i0', 'income', '2026-11-29', '2026-11-29T11:25:00Z', 457.09),
+      row('e0', 'expense', '2026-11-29', '2026-11-29T17:49:00Z', 80),
+      row('e1', 'expense', '2026-11-30', '2026-11-30T07:42:00Z', 16),
+      row('i1', 'income', '2026-11-30', '2026-11-30T15:51:00Z', 18),
+      row('e2', 'expense', '2026-11-30', '2026-11-30T15:54:00Z', 303),
+      row('i2', 'income', '2026-12-01', '2026-11-30T21:07:00Z', 100),
+      row('e3', 'expense', '2026-12-01', '2026-12-01T12:30:00Z', 130),
+      row('e4', 'expense', '2026-12-02', '2026-12-02T13:45:00Z', 141),
+      row('e5', 'expense', '2026-12-04', '2026-12-03T18:54:00Z', 358),
+      row('i3', 'income', '2026-12-04', '2026-12-04T09:33:00Z', 46),
+      row('e6', 'expense', '2026-12-04', '2026-12-04T10:48:00Z', 28),
+      row('e7', 'expense', '2026-12-05', '2026-12-05T13:54:00Z', 50),
+      row('i4', 'income', '2026-12-05', '2026-12-05T18:14:00Z', 107),
+      row('e8', 'expense', '2026-12-05', '2026-12-05T18:15:00Z', 122),
+    ];
+    const dailyRecords = {
+      '2026-12-02': { date: '2026-12-02', budget: 100, spent: 141, saved: 0, isFinalized: true, status: 'missed' },
+      '2026-12-03': { date: '2026-12-03', budget: 100, spent: 0, saved: 100, isFinalized: true, status: 'saved' },
+    } as any;
+    const snap = {
+      ...state(plans, {}, { expenses, dailyRecords, totalAccumulatedSavings: 0.09, dailyBudgetAmount: 100, weeklyBudgetAmount: 300 }),
+    };
+    const weekly = heroMoney(snap as any, {
+      filter: 'Weekly', today: sun, userCreatedAt: '2026-11-29',
+      todayRecord: { date: sun, budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+    });
+    const all = heroMoney(snap as any, {
+      filter: 'All', today: sun, userCreatedAt: '2026-11-29',
+      todayRecord: { date: sun, budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+    });
+    // Whole week: 100 (2 Dec paid) + 300 (weekly) = 400 budget; + 271 week income + 377.09 pre-week income = 1048.09.
+    expect(weekly).toMatchObject({
+      periodBudgetPool: 400,
+      periodIncome: 271,
+      periodSpent: 1148,
+      totalAvailable: 1048.09,
+      isOverBudgetPeriod: true,
+      primaryAmount: 99.91,
+      gullakDrawnAmount: 99.91,
+      remainingIncome: 0,
+      details: expect.objectContaining({ otherMoneyUsed: 377.09 }),
+    });
+    expect(all).toMatchObject({ isOverBudgetPeriod: false, primaryAmount: 0.09 });
+  });
+
+  it('All pill preserves Weekly/Monthly activeBudgetLeft instead of attributing it to unspent income', () => {
+    const s = state([plan('2026-12-14', 'weekly', 700)], { '2026-12-14': 300 }, {
+      expenses: [
+        ...spend({ '2026-12-14': 300 }),
+        { id: 'old_inc', user_id: 'u', amount: 5000, type: 'income', expense_date: '2026-11-10', created_at: '2026-11-10T08:00:00Z', category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null },
+        { id: 'old_exp', user_id: 'u', amount: 5000, type: 'expense', expense_date: '2026-11-10', created_at: '2026-11-10T09:00:00Z', category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null },
+      ],
+      dailyRecords: {},
+      totalAccumulatedSavings: 0,
+    });
+    const all = heroMoney(s as any, {
+      filter: 'All', today: TODAY, userCreatedAt: '2026-11-01',
+      todayRecord: { date: TODAY, budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+    });
+    expect(all.primaryAmount).toBe(400);
+    expect(all.details.activeBudgetLeft).toBe(400);
+    expect(all.details.unspentInflowLeft).toBe(0);
+  });
+
+  it('Case 4 normal full week: budget + income covers spending -> Left with remaining income', () => {
+    const s = state([plan('2026-12-14', 'weekly', 700)], { '2026-12-14': 500, '2026-12-15': 350 }, {
+      expenses: [
+        ...spend({ '2026-12-14': 500, '2026-12-15': 350 }),
+        { id: 'inc', user_id: 'u', amount: 200, type: 'income', expense_date: '2026-12-14', created_at: '2026-12-14T08:00:00Z', category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null },
+      ],
+      dailyRecords: {},
+    });
+    const r = home(s, 'Weekly');
+    expect(r).toMatchObject({
+      periodBudgetPool: 700,
+      periodIncome: 200,
+      periodSpent: 850,
+      totalAvailable: 900,
+      isOverBudgetPeriod: false,
+      primaryAmount: 50,
+      remainingIncome: 50,
+      gullakDrawnAmount: 0,
+    });
+  });
+
+  it('Monthly #1: Weekly guide in the last 6 days of a month never exceeds remaining monthly budget', async () => {
+    const { getCurrentPeriodSummary } = await import('../src/lib/budgetPeriods');
+    const summary = getCurrentPeriodSummary([plan('2026-12-01', 'monthly', 3000)], { '2026-12-10': 2400 }, '2026-12-29');
+    expect(summary?.remainingDays).toBe(3);
+    expect(summary?.remaining).toBe(600);
+    expect(summary?.suggestedWeeklyPace).toBe(600); // capped at remaining, never 1400
+  });
+
+  it('Monthly #2: cross-month week on Monthly tab uses only this month share + remaining, and shorter Spent pill drops daily fallback', () => {
+    // Running week 30 Nov - 6 Dec (₹700), 500 spent on 30 Nov, 100 spent on 1 Dec. Today = 2 Dec.
+    const s = state([plan('2026-11-30', 'weekly', 700)], { '2026-11-30': 500, '2026-12-01': 100 }, {
+      dailyBudgetAmount: 100, dailyRecords: {},
+    });
+    const monthlyOnWeekly = heroMoney(s as any, {
+      filter: 'Monthly', today: '2026-12-02', userCreatedAt: '2026-11-01',
+      todayRecord: { date: '2026-12-02', budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+    });
+    // In Dec: 100 paid in Dec + 100 remaining in the running week = 200 budget pool, 100 spent in Dec -> 100 left.
+    expect(monthlyOnWeekly.periodBudgetPool).toBe(200);
+    expect(monthlyOnWeekly.periodSpent).toBe(100);
+    expect(monthlyOnWeekly.primaryAmount).toBe(100);
+
+    // Monthly user on Weekly / Daily Spent pill never picks up stale dailyBudgetAmount (100).
+    const m = state([plan('2026-12-01', 'monthly', 3000)], { '2026-12-02': 250 }, {
+      dailyBudgetAmount: 100, dailyRecords: {},
+    });
+    for (const f of ['Daily', 'Weekly'] as const) {
+      const r = heroMoney(m as any, {
+        filter: f, today: '2026-12-02', userCreatedAt: '2026-11-01',
+        todayRecord: { date: '2026-12-02', budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+      });
+      expect(r.periodBudgetPool).toBe(0);
+      expect(r.details.activeBudgetLeft).toBeUndefined();
+      expect(r.details.runningBudget).toEqual({ title: 'Monthly budget', budget: 3000, spent: 250, remaining: 2750 });
+    }
+  });
+
+  it('Bug A: "from income" Gullak deposit reduces liquid income in Weekly/Daily without changing All pill', () => {
+    const s = state([plan('2026-12-14', 'weekly', 300)], {}, {
+      expenses: [
+        { id: 'inc', user_id: 'u', amount: 500, type: 'income', expense_date: '2026-12-14', created_at: '2026-12-14T08:00:00Z', category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null },
+        { id: 'exp', user_id: 'u', amount: 450, type: 'expense', expense_date: '2026-12-15', created_at: '2026-12-15T10:00:00Z', category_id: null, transaction_class: 'normal', payment_mode: 'upi', note: null },
+      ],
+      gullakDeposits: [{ id: 'dep', amount: 400, date: '2026-12-14', source: 'income', created_at: '2026-12-14T09:00:00Z' }],
+      dailyRecords: {},
+      totalAccumulatedSavings: 350,
+    });
+    const weekly = home(s, 'Weekly');
+    expect(weekly).toMatchObject({
+      periodBudgetPool: 300,
+      periodIncome: 100,
+      totalAvailable: 400,
+      periodSpent: 450,
+      isOverBudgetPeriod: true,
+      primaryAmount: 50,
+      gullakDrawnAmount: 50,
+      details: expect.objectContaining({ incomeMovedToGullak: 400 }),
+    });
+    const all = heroMoney(s as any, {
+      filter: 'All', today: TODAY, userCreatedAt: '2026-11-01',
+      todayRecord: { date: TODAY, budget: 0, spent: 0, saved: 0, isFinalized: false, status: 'active' } as any,
+    });
+    // All pill still sees full 300 + 500 - 450 = 350 (sitting in Gullak).
+    expect(all.primaryAmount).toBe(350);
   });
 });

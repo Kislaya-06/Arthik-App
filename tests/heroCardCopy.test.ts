@@ -82,20 +82,33 @@ describe('heroCardCopy: Budget Mode words, each number once', () => {
     expect(heroCardCopy(daily).title).toBe('Left today');
   });
 
-  it('weekly budget on its own pill', () => {
-    const own = { ...daily, filter: 'Weekly', cadence: weekly };
+  it('weekly budget on its own pill (daily/all-in-one style + whole week)', () => {
+    const own = { ...daily, filter: 'Weekly', totalAvailable: 2500, budgetPool: 2500, periodSpent: 1000, cadence: weekly };
     expect(heroCardCopy(own)).toEqual({
       title: 'Left this week',
       caption: null,
       columns: [{ label: 'Spent', amount: 1000 }, { label: 'Budget', amount: 2500 }],
       strip: 'Unspent ₹1,500 goes to Gullak on Sunday',
     });
-    // The big number is the budget alone: 1500 + 1000 income left = 3500 - 1000 spent still adds up on the card.
-    const withIncome = heroCardCopy({ ...own, periodIncome: 1000, remainingIncome: 1000 });
-    expect(withIncome.caption?.text).toBe('+ ₹1,000 income left');
-    expect(withIncome.columns[1]).toEqual({ label: 'Budget + income', amount: 3500 });
-    expect(heroCardCopy({ ...own, isOver: true, cadence: weeklyOver })).toMatchObject({
-      title: 'Over budget this week', strip: 'Nothing goes to Gullak on Sunday',
+    // Case 2: income added, budget still has room -> Budget + income, no "Budget used up" caption.
+    const withIncome = heroCardCopy({ ...own, totalAvailable: 3500, periodIncome: 1000, remainingIncome: 1000 });
+    expect(withIncome.caption).toBeNull();
+    expect(withIncome.columns).toEqual([{ label: 'Spent', amount: 1000 }, { label: 'Budget + income', amount: 3500 }]);
+    // Case 4: budget used up while income covers the rest -> "Budget used up" caption.
+    const usedUpByIncome = heroCardCopy({
+      ...own, totalAvailable: 3500, periodIncome: 1000, periodSpent: 2900, remainingIncome: 600, cadence: weeklyOver,
+    });
+    expect(usedUpByIncome).toMatchObject({
+      title: 'Left this week',
+      caption: { text: 'Budget used up', fromGullak: false },
+      columns: [{ label: 'Spent', amount: 2900 }, { label: 'Budget + income', amount: 3500 }],
+      strip: 'Nothing goes to Gullak on Sunday',
+    });
+    // Case 3: over budget + income -> Gullak draw caption.
+    expect(heroCardCopy({ ...own, isOver: true, periodSpent: 2900, gullakDrawn: 400, cadence: weeklyOver })).toMatchObject({
+      title: 'Over budget this week',
+      caption: { text: '₹400 taken from Gullak', fromGullak: true },
+      strip: 'Nothing goes to Gullak on Sunday',
     });
   });
 

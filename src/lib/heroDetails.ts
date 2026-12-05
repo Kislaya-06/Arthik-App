@@ -56,6 +56,12 @@ export interface HeroDetailsInput {
   activeBudgetLeft?: number;
   /** Real unspent inflow balance remaining (so All-time sheet agrees with All-time card). */
   unspentInflowLeft?: number;
+  /** Pre-period balance / Pure-mode Gullak draws used inside this period. */
+  otherMoneyUsed?: number;
+  /** Income of this period moved to Gullak via manual "from income" deposits. */
+  incomeMovedToGullak?: number;
+  /** Active Weekly / Monthly budget context when viewing a shorter Spent pill with no standalone budget. */
+  runningBudget?: { title: string; budget: number; spent: number; remaining: number };
 }
 
 export interface DetailRow {
@@ -98,27 +104,48 @@ export function buildHeroDetails(i: HeroDetailsInput): HeroDetails {
         { id: 'left', label: 'Remaining budget', amount: round2(budgetLeft), tone: 'good' },
       ],
     });
+  } else if (i.isBudgetMode && i.runningBudget && i.runningBudget.budget > 0) {
+    sections.push({
+      id: 'budget',
+      title: i.runningBudget.title,
+      rows: [
+        { id: 'given', label: 'Total budget', amount: round2(i.runningBudget.budget), tone: 'neutral' },
+        { id: 'used', label: 'Spent so far', amount: round2(i.runningBudget.spent), tone: 'bad' },
+        { id: 'left', label: 'Remaining', amount: round2(i.runningBudget.remaining), tone: 'good' },
+      ],
+    });
   }
 
+  const movedToGullak = round2(Math.max(0, i.incomeMovedToGullak || 0));
+  const grossIncomeReceived = round2(i.incomeReceived + movedToGullak);
   const rawIncomeLeft = i.unspentInflowLeft !== undefined
     ? round2(i.unspentInflowLeft)
     : round2(i.incomeLeft);
-  // Real money invariant: Money unspent cannot exceed money received
+  // Real money invariant: Money unspent cannot exceed liquid income received
   const effectiveIncomeLeft = Math.min(round2(i.incomeReceived), Math.max(0, rawIncomeLeft));
 
   // Same shape as Budget: white (came in) -> red (spent) -> green (left).
   // Money back is intentionally not shown here (it is never income and is already inside Total spent).
-  const moneyIn: DetailRow[] = [{ id: 'received', label: 'Income received', amount: round2(i.incomeReceived), tone: 'neutral' }];
+  const moneyIn: DetailRow[] = [{ id: 'received', label: 'Income received', amount: grossIncomeReceived, tone: 'neutral' }];
   if (i.isBudgetMode) {
+    if (movedToGullak > 0) {
+      moneyIn.push({ id: 'moved', label: 'Moved to Gullak', amount: movedToGullak, tone: 'neutral' });
+    }
     const spentFromIncome = round2(Math.max(0, i.incomeReceived - effectiveIncomeLeft));
     moneyIn.push({ id: 'spent', label: 'Spent from income', amount: spentFromIncome, tone: 'bad' });
     moneyIn.push({ id: 'left', label: 'Unspent income', amount: round2(effectiveIncomeLeft), tone: 'good' });
+    const earlierBalance = round2(Math.max(0, i.otherMoneyUsed || 0));
+    if (earlierBalance > 0) {
+      moneyIn.push({ id: 'earlier', label: 'From earlier balance', amount: earlierBalance, tone: 'neutral' });
+    }
   }
   sections.push({ id: 'money_in', title: 'Money in', rows: moneyIn });
 
   if (i.isBudgetMode) {
-    // Real money invariant: Money taken from Gullak cannot exceed money added to Gullak (no overdraft)
-    const effectiveGullakDrawn = Math.min(round2(i.gullakDrawn), round2(i.gullakAdded));
+    // On All time (`gullakNow !== null`), withdrawn cannot exceed total added. On shorter periods, draws can come from earlier Gullak.
+    const effectiveGullakDrawn = i.gullakNow !== null
+      ? Math.min(round2(i.gullakDrawn), round2(i.gullakAdded))
+      : round2(i.gullakDrawn);
     const gullak: DetailRow[] = [
       { id: 'added', label: 'Saved to Gullak', amount: round2(i.gullakAdded), tone: 'neutral' },
       { id: 'drawn', label: 'Withdrawn from Gullak', amount: round2(effectiveGullakDrawn), tone: 'bad' },

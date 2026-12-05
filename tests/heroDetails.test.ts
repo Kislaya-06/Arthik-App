@@ -130,6 +130,86 @@ describe('buildHeroDetails', () => {
     expect(gullakRows.find((r) => r.id === 'drawn')!.amount).toBe(1282);
     expect(gullakRows.some((r) => r.id === 'now')).toBe(false); // ₹0 rows are hidden
   });
+
+  it('shows "From earlier balance" under Money in when pre-period money funded spending in the view', () => {
+    const d = buildHeroDetails({
+      isBudgetMode: true,
+      budgetGiven: 400,
+      spent: 1148,
+      incomeReceived: 271,
+      incomeLeft: 0,
+      moneyBack: 0,
+      gullakAdded: 100,
+      gullakDrawn: 99.91,
+      gullakNow: null,
+      activeBudgetLeft: 0,
+      otherMoneyUsed: 377.09,
+    });
+    const moneyIn = d.sections.find((s) => s.id === 'money_in')!.rows;
+    expect(moneyIn.find((r) => r.id === 'earlier')).toEqual({
+      id: 'earlier', label: 'From earlier balance', amount: 377.09, tone: 'neutral',
+    });
+    expect(buildHeroDetails({ ...base, otherMoneyUsed: 0 }).sections.find((s) => s.id === 'money_in')!.rows.some((r) => r.id === 'earlier')).toBe(false);
+  });
+
+  it('shows active Monthly/Weekly running budget context on shorter Spent pills when budgetGiven is 0', () => {
+    const d = buildHeroDetails({
+      isBudgetMode: true,
+      budgetGiven: 0,
+      spent: 500,
+      incomeReceived: 0,
+      incomeLeft: 0,
+      moneyBack: 0,
+      gullakAdded: 0,
+      gullakDrawn: 0,
+      gullakNow: null,
+      runningBudget: { title: 'Monthly budget', budget: 3000, spent: 500, remaining: 2500 },
+    });
+    const budget = d.sections.find((s) => s.id === 'budget')!;
+    expect(budget.title).toBe('Monthly budget');
+    expect(budget.rows.map((r) => [r.label, r.amount])).toEqual([
+      ['Total budget', 3000],
+      ['Spent so far', 500],
+      ['Remaining', 2500],
+    ]);
+  });
+
+  it('Bug A: shows gross Income received and "Moved to Gullak" row when income was deposited to Gullak', () => {
+    const d = buildHeroDetails({
+      isBudgetMode: true,
+      budgetGiven: 300,
+      spent: 450,
+      incomeReceived: 100, // 500 gross - 400 moved to Gullak
+      incomeLeft: 0,
+      moneyBack: 0,
+      gullakAdded: 400,
+      gullakDrawn: 50,
+      gullakNow: null,
+      incomeMovedToGullak: 400,
+    });
+    const moneyIn = d.sections.find((s) => s.id === 'money_in')!.rows;
+    expect(moneyIn.map((r) => [r.label, r.amount])).toEqual([
+      ['Income received', 500],
+      ['Moved to Gullak', 400],
+      ['Spent from income', 100],
+    ]);
+  });
+
+  it('Bug B: does not hide Withdrawn from Gullak on shorter periods when savings came from an earlier period', () => {
+    const d = buildHeroDetails({
+      isBudgetMode: true,
+      budgetGiven: 300,
+      spent: 500,
+      incomeReceived: 0,
+      incomeLeft: 0,
+      moneyBack: 0,
+      gullakAdded: 0,
+      gullakDrawn: 200,
+      gullakNow: null, // Weekly / Monthly / Daily (not All)
+    });
+    const gullak = d.sections.find((s) => s.id === 'gullak')!.rows;
+    expect(gullak).toEqual([{ id: 'drawn', label: 'Withdrawn from Gullak', amount: 200, tone: 'bad' }]);
+  });
 });
 
 describe('period helpers', () => {

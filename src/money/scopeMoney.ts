@@ -16,8 +16,8 @@ import {
   getCarryCoveredByDate,
   PeriodSummary,
 } from '../lib/homeCalculations';
-import { getCurrentPeriodSummary, getDateOwner, allTimeBudget, PeriodSummaryInfo } from '../lib/budgetPeriods';
-import { computeWaterfallFromState, summarizeScope, ScopeFunding, WaterfallResult } from '../lib/moneyWaterfall';
+import { getCurrentPeriodSummary, getDateOwner, allTimeBudget, poolKeyFor, PeriodSummaryInfo } from '../lib/budgetPeriods';
+import { computeWaterfallFromState, classifyForWaterfall, summarizeScope, ScopeFunding, WaterfallResult } from '../lib/moneyWaterfall';
 import { moneyBackInRows, autoSavedInScope } from '../lib/heroDetails';
 import type { DailyRecord, TodayMetrics } from '../lib/budgetCalculations';
 import type { BudgetCadence, BudgetPlanChange, BudgetPeriodRecord } from '../types';
@@ -54,6 +54,8 @@ interface ScopeBase {
   carryCoveredByDate: Record<string, number>;
   /** date -> spending a weekly / monthly budget paid. */
   periodBudgetPaidByDate: Record<string, number>;
+  /** date -> spending a daily budget paid. */
+  dailyBudgetPaidByDate: Record<string, number>;
   /** Pure Mode date -> what income and Gullak paid of its spending. */
   purePaidByDate: Record<string, { income: number; gullak: number }>;
 }
@@ -105,6 +107,7 @@ function scopeBase(s: MoneySnapshot, today: string): ScopeBase {
   const carryCoveredByDate = getCarryCoveredByDate(s.planChanges, s.dailyRecords, s.dailyBudgetAmount, today);
 
   const periodBudgetPaidByDate: Record<string, number> = {};
+  const dailyBudgetPaidByDate: Record<string, number> = {};
   const purePaidByDate: ScopeBase['purePaidByDate'] = {};
   for (const e of s.expenses) {
     const funding = waterfall.byExpense[e.id];
@@ -119,11 +122,135 @@ function scopeBase(s: MoneySnapshot, today: string): ScopeBase {
     const paid = funding.fromBudget;
     if (!paid) continue;
     if (owner === 'weekly' || owner === 'monthly') periodBudgetPaidByDate[d] = round2((periodBudgetPaidByDate[d] || 0) + paid);
+    else if (owner === 'daily') dailyBudgetPaidByDate[d] = round2((dailyBudgetPaidByDate[d] || 0) + paid);
   }
 
-  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate, purePaidByDate };
+  const base = { spentByDate, waterfall, cadencePeriodSummary, carryCoveredByDate, periodBudgetPaidByDate, dailyBudgetPaidByDate, purePaidByDate };
   lastBase = { s, today, base };
   return base;
+}
+
+const enteredAt = (createdAt: string | undefined, fallback: number): number =>
+  (createdAt ? Date.parse(createdAt) : NaN) || fallback;
+const LAST = Number.MAX_SAFE_INTEGER;
+const usableFrom = (date: string, createdAt?: string): string => {
+  const added = createdAt ? toDateKey(new Date(createdAt)) : '';
+  return added > date ? added : date;
+};
+
+/**
+ * Chronological income & Pure-mode Gullak accounting for one Weekly / Monthly view after a switch:
+ * tracks how much of this view's own income remains unspent (`scopeIncomeRemaining`), how much pre-view
+ * income paid expenses in this view (`preScopeIncomeUsed`), and how much Gullak paid Pure Mode days in this view.
+ */
+function chronologicalScopeFunding(
+  s: MoneySnapshot,
+  waterfall: WaterfallResult,
+  inScope: (d: string) => boolean
+): { scopeIncomeRemaining: number; preScopeIncomeUsed: number; preScopeGullakOnPure: number; movedToGullakFromScopeIncome: number } {
+  type Step = { date: string; at: number; rank: 0 | 1 | 2; id: string; amount: number; ownDate: string };
+  const steps: Step[] = [];
+  for (const tx of classifyForWaterfall(s.expenses)) {
+    if (tx.kind === 'expense') {
+      steps.push({ date: tx.date, at: enteredAt(tx.createdAt, LAST), rank: 2, id: tx.id, amount: tx.amount, ownDate: tx.date });
+    } else if (tx.fixedDate) {
+      steps.push({ date: tx.date, at: 0, rank: 0, id: tx.id, amount: tx.amount, ownDate: tx.date });
+    } else {
+      steps.push({ date: usableFrom(tx.date, tx.createdAt), at: enteredAt(tx.createdAt, 0), rank: 0, id: tx.id, amount: tx.amount, ownDate: tx.date });
+    }
+  }
+  for (const d of s.gullakDeposits) {
+    const amount = Number(d.amount) || 0;
+    if (d.source !== 'income' || amount <= 0) continue;
+    const rawDate = d.date?.split('T')[0] || '9999-12-31';
+    const on = d.date ? usableFrom(rawDate, d.created_at) : rawDate;
+    steps.push({ date: on, at: enteredAt(d.created_at, LAST), rank: 1, id: '', amount, ownDate: rawDate });
+  }
+  steps.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at || a.rank - b.rank || a.id.localeCompare(b.id));
+
+  let deficit = 0;
+  let totalIncomeAvail = 0;
+  let scopeIncomeAvail = 0;
+  let preScopeIncomeUsed = 0;
+  let preScopeGullakOnPure = 0;
+  let movedToGullakFromScopeIncome = 0;
+
+  for (const step of steps) {
+    const inView = inScope(step.date);
+    if (step.rank === 0) {
+      const repaid = round2(Math.min(deficit, step.amount));
+      deficit = round2(deficit - repaid);
+      const usable = round2(step.amount - repaid);
+      totalIncomeAvail = round2(totalIncomeAvail + usable);
+      if (inView && inScope(step.ownDate)) {
+        scopeIncomeAvail = round2(scopeIncomeAvail + usable);
+      }
+      continue;
+    }
+    if (step.rank === 1) {
+      const moving = round2(Math.min(step.amount, totalIncomeAvail));
+      totalIncomeAvail = round2(totalIncomeAvail - moving);
+      if (inView) {
+        const movedFromScope = round2(Math.min(moving, scopeIncomeAvail));
+        scopeIncomeAvail = round2(scopeIncomeAvail - movedFromScope);
+        movedToGullakFromScopeIncome = round2(movedToGullakFromScopeIncome + movedFromScope);
+      }
+      continue;
+    }
+    const split = waterfall.byExpense[step.id];
+    if (!split) continue;
+    totalIncomeAvail = round2(Math.max(0, totalIncomeAvail - split.fromIncome));
+    if (inView) {
+      const fromScope = round2(Math.min(split.fromIncome, scopeIncomeAvail));
+      scopeIncomeAvail = round2(scopeIncomeAvail - fromScope);
+      preScopeIncomeUsed = round2(preScopeIncomeUsed + (split.fromIncome - fromScope));
+      if (getDateOwner(s.planChanges, step.date) === 'paused') {
+        preScopeGullakOnPure = round2(preScopeGullakOnPure + split.fromGullak);
+      }
+    }
+    deficit = round2(deficit + split.short);
+  }
+
+  return { scopeIncomeRemaining: scopeIncomeAvail, preScopeIncomeUsed, preScopeGullakOnPure, movedToGullakFromScopeIncome };
+}
+
+/**
+ * Sums budgets of the whole Weekly / Monthly view for a Weekly / Monthly cadence user:
+ * the running pool in full, plus what any earlier ended daily/weekly/monthly budgets in the view actually paid
+ * (their unspent leftovers are in Gullak or carry, so counting only `fromBudget` avoids double-counting).
+ */
+function ownCadencePeriodBudget(
+  s: MoneySnapshot,
+  base: ScopeBase,
+  today: string,
+  todayOwner: 'weekly' | 'monthly',
+  inScope: (d: string) => boolean,
+  includeRunningPool: boolean
+): number {
+  const ownPoolKey = poolKeyFor(todayOwner, today);
+  const summary = base.cadencePeriodSummary;
+  let total = 0;
+  let runningPaidInScope = 0;
+  for (const [d, paid] of Object.entries(base.periodBudgetPaidByDate)) {
+    if (!inScope(d)) continue;
+    const owner = getDateOwner(s.planChanges, d);
+    if (owner !== 'weekly' && owner !== 'monthly') continue;
+    if (poolKeyFor(owner, d) === ownPoolKey) {
+      runningPaidInScope = round2(runningPaidInScope + paid);
+    } else {
+      total = round2(total + paid);
+    }
+  }
+  if (includeRunningPool && summary) {
+    const runningBudget = inScope(summary.activeStart)
+      ? summary.budget
+      : Math.min(summary.budget, round2(runningPaidInScope + summary.remaining));
+    total = round2(total + runningBudget);
+  }
+  for (const [d, paid] of Object.entries(base.dailyBudgetPaidByDate)) {
+    if (d < today && inScope(d)) total = round2(total + paid);
+  }
+  return total;
 }
 
 /**
@@ -165,6 +292,12 @@ export interface HeroDetailsMoney {
   gullakAdded: number;
   activeBudgetLeft: number | undefined;
   unspentInflowLeft: number | undefined;
+  /** Pre-period balance / Pure-mode Gullak draws used inside this period (shown under Money in). */
+  otherMoneyUsed: number;
+  /** Income of this period moved to Gullak via manual "from income" deposits. */
+  incomeMovedToGullak: number;
+  /** Active Weekly / Monthly budget context when viewing a shorter Spent pill with no standalone budget. */
+  runningBudget?: { title: string; budget: number; spent: number; remaining: number };
 }
 
 export interface HeroMoney extends PeriodSummary {
@@ -202,7 +335,41 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
   const scopeFunding: ScopeFunding = summarizeScope(base.waterfall, inScope, filter === 'All');
 
   // Daily budget now, another budget or Pure Mode earlier in this week / month.
-  const isDailySoFar = !!period && period !== 'day' && getDateOwner(s.planChanges, today) === 'daily';
+  const todayOwner = getDateOwner(s.planChanges, today);
+  const isDailySoFar = !!period && period !== 'day' && todayOwner === 'daily';
+  const hasCadenceSummary = s.isBudgetModeEnabled && !!base.cadencePeriodSummary;
+  const isOwnCadencePill =
+    hasCadenceSummary &&
+    ((filter === 'Weekly' && todayOwner === 'weekly') || (filter === 'Monthly' && todayOwner === 'monthly'));
+  const isLongerMonthlyOnWeekly = hasCadenceSummary && filter === 'Monthly' && todayOwner === 'weekly';
+  const isShorterCadenceSpentPill =
+    hasCadenceSummary &&
+    ((todayOwner === 'monthly' && (filter === 'Weekly' || filter === 'Daily')) ||
+      (todayOwner === 'weekly' && filter === 'Daily'));
+  const useCadenceScope = isOwnCadencePill || isLongerMonthlyOnWeekly || isShorterCadenceSpentPill;
+  const hasIncomeDeposits = s.gullakDeposits.some((d) => d.source === 'income' && (Number(d.amount) || 0) > 0);
+  const scopeFlow =
+    useCadenceScope || (s.isBudgetModeEnabled && period !== null && hasIncomeDeposits)
+      ? chronologicalScopeFunding(s, base.waterfall, inScope)
+      : null;
+  const ownCadenceFunding = useCadenceScope ? scopeFlow : null;
+  const incomeMovedToGullak =
+    s.isBudgetModeEnabled && period !== null && scopeFlow ? scopeFlow.movedToGullakFromScopeIncome : 0;
+  const effectiveIncomeRemaining = ownCadenceFunding
+    ? ownCadenceFunding.scopeIncomeRemaining
+    : incomeMovedToGullak > 0 && scopeFlow
+      ? scopeFlow.scopeIncomeRemaining
+      : scopeFunding.incomeRemaining;
+
+  const pureDaysPaid = isDailySoFar
+    ? pureDaysPaidFromOutside(base, inScope)
+    : ownCadenceFunding
+      ? round2(ownCadenceFunding.preScopeIncomeUsed + ownCadenceFunding.preScopeGullakOnPure)
+      : 0;
+
+  const periodBudgetOverride = useCadenceScope
+    ? ownCadencePeriodBudget(s, base, today, todayOwner as 'weekly' | 'monthly', inScope, isOwnCadencePill || isLongerMonthlyOnWeekly)
+    : undefined;
 
   const summary = calculatePeriodSummary({
     activeFilter: filter,
@@ -230,31 +397,49 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
             base.waterfall.pools
           )
         : undefined,
+    periodBudgetOverride,
     planChanges: s.planChanges,
     // An earlier weekly / monthly budget counts with what it paid. Its leftover is in Gullak or in the carried money.
     endedBudgetPaid:
       isDailySoFar
         ? Object.entries(base.periodBudgetPaidByDate).reduce((sum, [d, paid]) => (inScope(d) ? sum + paid : sum), 0)
         : 0,
-    pureDaysPaid: isDailySoFar ? pureDaysPaidFromOutside(base, inScope) : 0,
+    pureDaysPaid,
+    incomeMovedToGullak,
     todaySpent: todayRecordSpent,
     spentByDate: base.spentByDate,
     availableIncomeBalance,
-    funding: { incomeRemaining: scopeFunding.incomeRemaining, gullakDrawn: scopeFunding.gullakDrawn },
+    funding: { incomeRemaining: effectiveIncomeRemaining, gullakDrawn: scopeFunding.gullakDrawn },
     carryCoveredByDate: base.carryCoveredByDate,
   });
 
   const activeBudgetLeft =
-    filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && !base.cadencePeriodSummary)
-      ? todayRemaining
-      : undefined;
+    (isOwnCadencePill || isLongerMonthlyOnWeekly) && base.cadencePeriodSummary
+      ? base.cadencePeriodSummary.remaining
+      : isShorterCadenceSpentPill
+        ? undefined
+        : filter === 'All' && s.isBudgetModeEnabled && base.cadencePeriodSummary
+          ? base.cadencePeriodSummary.remaining
+          : filter === 'Daily' || filter === 'All' || (s.isBudgetModeEnabled && !base.cadencePeriodSummary)
+            ? todayRemaining
+            : undefined;
   const totalRemainingBalance = summary.isOverBudgetPeriod ? 0 : summary.primaryAmount;
   const unspentInflowLeft =
     filter === 'All'
       ? Math.min(
           summary.periodIncome,
-          Math.max(0, round2(totalRemainingBalance - (todayRemaining || 0) - (s.totalAccumulatedSavings || 0)))
+          Math.max(0, round2(totalRemainingBalance - (activeBudgetLeft || 0) - (s.totalAccumulatedSavings || 0)))
         )
+      : undefined;
+
+  const runningBudget =
+    isShorterCadenceSpentPill && base.cadencePeriodSummary && summary.periodBudgetPool === 0
+      ? {
+          title: base.cadencePeriodSummary.cadence === 'monthly' ? 'Monthly budget' : 'Weekly budget',
+          budget: base.cadencePeriodSummary.budget,
+          spent: base.cadencePeriodSummary.spent,
+          remaining: base.cadencePeriodSummary.remaining,
+        }
       : undefined;
 
   return {
@@ -269,6 +454,9 @@ export function heroMoney(s: MoneySnapshot, input: HeroMoneyInput): HeroMoney {
       gullakAdded: round2(externalDepositsInPeriod + autoSavedInScope(s.dailyRecords, s.budgetPeriods, inScope)),
       activeBudgetLeft,
       unspentInflowLeft,
+      otherMoneyUsed: pureDaysPaid,
+      incomeMovedToGullak,
+      runningBudget,
     },
   };
 }

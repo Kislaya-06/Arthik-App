@@ -83,9 +83,7 @@ export function computeEffectiveWeekBudget(
   if (history) {
     effectiveBudget = round2(allowanceFromHistory(history, addDaysToDateKey(endStr, -(activeDays - 1)), endStr));
   } else if (cadence === 'weekly') {
-    effectiveBudget = isPartialFirstWeek
-      ? round2((weeklyAmount / 7) * activeDays)
-      : weeklyAmount;
+    effectiveBudget = activeDays > 0 ? weeklyAmount : 0;
   } else if (cadence === 'monthly') {
     // One rule for every screen (BUD-009): each day is worth monthly / the days of ITS OWN calendar month.
     // The active days are the LAST `activeDays` days of the week (the user joined mid-week).
@@ -160,9 +158,11 @@ export function computeWeeklyShareOfMonthlyBudget(
   }
 
   const percentage = Math.round((weekSpent / mBudget) * 100);
+  const fairPct = Number.isFinite(weekBudget) && weekBudget > 0 ? (weekBudget / mBudget) * 100 : 25;
+  const overWeek = weekSpent > weekBudget;
   const status: 'on_track' | 'heavy' | 'critical' =
-    percentage > 50 ? 'critical' : percentage > 25 || weekSpent > weekBudget ? 'heavy' : 'on_track';
-  // INS-002: On Track (<= 25% and within the week's part), High Burn (> 25%), Critical Burn (> 50%).
+    percentage > Math.max(50, fairPct) ? 'critical' : overWeek || percentage > Math.max(25, fairPct) ? 'heavy' : 'on_track';
+  // INS-002: On Track (within 25% or this week's fair share of a partial month), High Burn, Critical Burn (> 50%).
   const pillText = status === 'critical' ? 'Critical Burn' : status === 'heavy' ? 'High Burn' : 'On Track';
   const pillIcon: WeeklyMonthlyBudgetShare['pillIcon'] = status === 'on_track' ? 'onTrack' : 'highBurn';
   const subtext = `₹${formatAmountWithCommas(String(weekSpent))} of ₹${formatAmountWithCommas(String(mBudget))} budget`;
