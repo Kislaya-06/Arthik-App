@@ -12,6 +12,7 @@ Each entry says whether it ships by **OTA** (JS only) or needs a **new APK**.
 
 ## [Unreleased] — OTA updates on 2.1.0 (JS only, no new APK)
 
+- **Fix (OTA): Pending Review cards now clearly separate the amount from the payee name** (`AutoLogReviewScreen`) so they never run together (e.g. `₹46  Navi Limited` instead of `₹46Navi Limited`), with bolder amount hierarchy and clean multi-line alignment.
 - **Fix (OTA): Home Weekly and Monthly cards now show the full week / month consistently after a mid-period switch**
   and use the same all-in-one formula as Daily (`Left = available − spent`, showing `"Budget used up"` when income
   covers spending past the budget, and counting earlier ended budgets only for what they paid so Gullak savings are

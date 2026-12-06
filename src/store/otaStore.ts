@@ -27,6 +27,7 @@ const resolveOtaInfo = (manifest?: any): OtaUpdateInfo => {
     highlights: Array.isArray(ota?.highlights) && ota.highlights.length > 0
       ? ota.highlights
       : [
+          'Pending Review cards now clearly separate the amount from the payee name',
           'Weekly and Monthly home cards now match the All-time numbers after mid-period budget changes',
           'The details sheet clearly shows money moved to Gullak and any earlier balance used',
           'Income saved directly to Gullak no longer looks like spendable money on Daily, Weekly, or Monthly tabs',

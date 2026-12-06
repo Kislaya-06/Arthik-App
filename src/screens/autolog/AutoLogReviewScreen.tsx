@@ -21,7 +21,7 @@ import Trash2 from 'lucide-react-native/icons/trash';
 import { RootStackParamList } from '../../types';
 import { useTheme } from '../../store/themeStore';
 import { useAuthStore } from '../../store/authStore';
-import { Spacing, FontSize, FontFamily, BorderRadius } from '../../config/theme';
+import { amountTracking, Spacing, FontSize, FontFamily, BorderRadius } from '../../config/theme';
 import { AppButton } from '../../components/ui/AppButton';
 import { Body, Card, ScreenHeader } from '../../components/autolog/AutoLogUi';
 import { ReviewSheet } from '../../components/autolog/ReviewSheet';
@@ -445,9 +445,9 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semibold,
     letterSpacing: 0.4,
   },
-  rowTop: { flexDirection: 'row', alignItems: 'baseline' },
-  amount: { fontSize: FontSize.titleSmall, fontFamily: FontFamily.semibold },
-  title: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.semibold },
+  rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.element },
+  amount: { fontSize: FontSize.titleMedium, fontFamily: FontFamily.bold, letterSpacing: amountTracking(FontSize.titleMedium), flexShrink: 0 },
+  title: { flex: 1, fontSize: FontSize.body, fontFamily: FontFamily.semibold, paddingTop: Spacing.nano },
   sub: { fontSize: FontSize.caption, fontFamily: FontFamily.medium, marginTop: Spacing.micro },
   chip: { alignSelf: 'flex-start', marginTop: Spacing.element },
   chipText: { fontSize: FontSize.caption, fontFamily: FontFamily.semibold },
